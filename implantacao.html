@@ -151,6 +151,14 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .seg button.s-bad{background:var(--red);color:#fff}
 .pq input{width:100%;border:1px solid var(--border);border-radius:6px;padding:5px 8px;font-size:12px;margin-top:6px}
 .boxes{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:14px}
+.tl-m{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink3);font-weight:600;margin:16px 0 4px}
+.tl{display:grid;grid-template-columns:62px 1fr auto;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);font-size:13px;align-items:start}
+.tl:last-child{border-bottom:none}
+.tl .dt{font-family:var(--fs);font-size:19px;font-weight:500;line-height:1}
+.tl .dt small{display:block;font-family:var(--fn);font-size:10px;color:var(--ink3);margin-top:2px}
+.tl.prob{background:linear-gradient(90deg,var(--red-bg),transparent 40%)}
+.only-print{display:none}
+@media print{.top,.tabs,.banner,.np,.x,.btn{display:none!important}body{background:#fff}.card{box-shadow:none;break-inside:avoid}main{padding:0}.only-print{display:block}}
 @media (max-width:900px){.cic-p{grid-template-columns:repeat(4,1fr)}.boxes{grid-template-columns:repeat(3,1fr)}}
 @media (max-width:640px){.ciclo{grid-template-columns:repeat(4,1fr)}.cic-p{grid-template-columns:1fr 1fr}.boxes{grid-template-columns:1fr 1fr}}
 </style>
@@ -187,15 +195,19 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
   <section class="page" id="p-impl"><div id="impl-view"></div></section>
 
   <section class="page" id="p-lojas">
+    <div id="lj-det"></div>
+    <div id="lj-geral">
     <div class="ph"><div><h2>Acompanhamento por loja</h2><p>Em que ponto cada loja está em cada implantação.</p></div>
       <button class="btn p" onclick="formLoja()">+ Loja</button></div>
     <div class="boxes" id="lj-boxes"></div>
     <div class="card tw" id="lj-matriz"></div>
     <div class="grid3" id="lj-cards"></div>
     <div class="card"><div class="sec">Equipe<span class="sp"></span><button class="btn sm" onclick="formPessoa()">+ Pessoa</button></div><div id="pessoas-list"></div></div>
-    <div class="card"><div class="sec">Dados</div>
+    <div class="card"><div class="sec">Configurações e dados</div>
+      <div class="fg" style="max-width:320px"><label>Seu nome (registrado como “quem realizou” nas atividades automáticas)</label><input id="cfg-eu" onchange="S.eu=this.value.trim();salvar()"></div>
       <div class="row"><button class="btn" onclick="exportar()">Baixar backup (JSON)</button>
       <label class="btn">Restaurar backup<input type="file" accept=".json" style="display:none" onchange="importar(this)"></label></div></div>
+    </div>
   </section>
 
   <section class="page" id="p-pend">
@@ -259,12 +271,14 @@ var COR={'Diagnóstico':'b-gray','Planejamento':'b-gray','Configuração e teste
   'Não iniciada':'b-gray','Em implantação':'b-blue','Validada':'b-green',
   'Aberta':'b-red','Encaminhada ao TI':'b-amber','Resolvida':'b-green',
   'Enviado':'b-amber','Em correção':'b-blue','Em teste':'b-purple','Resolvido':'b-green',
-  'Crítica':'b-red','Alta':'b-amber','Média':'b-blue','Baixa':'b-gray','Concluída':'b-green','Ativa':'b-blue'};
+  'Crítica':'b-red','Alta':'b-amber','Média':'b-blue','Baixa':'b-gray','Concluída':'b-green','Ativa':'b-blue',
+  'Problema':'b-red','Chamado TI':'b-amber','Visita':'b-blue','Reunião':'b-blue','Configuração':'b-purple','Acompanhamento':'b-purple','Etapa':'b-green','Missão':'b-green','Status':'b-gray','Resultado':'b-green','Observação':'b-gray'};
 // Avaliação pós-implantação: [chave, pergunta, resposta esperada]
+var TIPOS_ATV=['Visita','Reunião','Configuração','Treinamento','Acompanhamento','Problema','Chamado TI','Etapa','Missão','Status','Resultado','Observação'];
 var AVAL=[['processo','O processo está funcionando?','Sim'],['uso','Os funcionários estão utilizando corretamente?','Sim'],
   ['gerentes','Os gerentes estão acompanhando?','Sim'],['dificuldades','Existem dificuldades recorrentes?','Não'],['resultado','A implantação trouxe o resultado esperado?','Sim']];
 
-var S=null, db=null, auth=null, user=null, saveTimer=null, cur=null;
+var S=null, db=null, auth=null, user=null, saveTimer=null, cur=null, curLoja=null;
 function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
 function $(i){ return document.getElementById(i); }
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
@@ -280,13 +294,15 @@ function nomeImpl(id){ var p=impl(id); return p?p.nome:'—'; }
 function acha(col,id){ return S[col].find(function(x){return x.id===id;}); }
 function missao(p,mid){ return p.missoes.find(function(m){return m.id===mid;}); }
 function qtdPessoas(t){ if(+t.qtd>0) return +t.qtd; return (t.pessoas||'').split(/[,\n;]/).filter(function(x){return x.trim();}).length; }
-function hist(p,txt){ if(p) p.historico.push({d:hojeISO(),txt:txt}); }
+// Histórico único: cada registro guarda data, implantação, loja, quem realizou e tipo
+function hist(p,txt,o){ o=o||{}; S.hist.push({id:uid(),d:o.d||hojeISO(),implId:p?p.id:(o.implId||''),lojaId:o.lojaId||'',autor:o.autor||S.eu||'',tipo:o.tipo||'Observação',txt:txt}); }
+function histDe(f){ var ix=new Map(S.hist.map(function(h,i){return [h,i];})); return S.hist.filter(f).sort(function(a,b){return a.d<b.d?1:a.d>b.d?-1:ix.get(b)-ix.get(a);}); }
 function situacao(p){ return p.pausada?'Pausada':p.fase; }
 function media(a){ return a.length? Math.round(a.reduce(function(x,y){return x+y;},0)/a.length*10)/10 : null; }
 
 // ================= MODELO =================
 function etapas(lista){ return lista.map(function(e){ return typeof e==='string'?{id:uid(),t:e,ok:false,data:''}:{id:uid(),t:e[0],ok:!!e[1],data:e[2]||''}; }); }
-function novaMissao(d){ return Object.assign({id:uid(),titulo:'',resultado:'',prazo:'',resp:'',feita:false,etapas:[]},d); }
+function novaMissao(d){ return Object.assign({id:uid(),titulo:'',resultado:'',prazo:'',resp:'',lojaId:'',feita:false,etapas:[]},d); }
 function novaImpl(d){
   var p=Object.assign({id:uid(),nome:'',tipo:'Sistema',sistema:'',resp:'',objetivo:'',fase:'Diagnóstico',pausada:false,concluida:false,inicio:'',prazo:'',conclusao:'',
     missoes:[],lojas:[],indicadores:[],avaliacao:{},historico:[]},d);
@@ -313,13 +329,13 @@ function seed(){
         historico:[{d:'2026-11-30',txt:'Missão da Central de Relacionamentos feita. Orçamentos atrasados e bloqueio da meta semanal passam a contar em 05/12. Dúvidas de tela vão para o TI.'}]}),
       novaImpl({nome:'Implantação da Logística',tipo:'Sistema',sistema:'Logística',resp:'Bruna',fase:'Diagnóstico',inicio:'2026-12-01',
         objetivo:'Implantar o sistema e padronizar os processos logísticos nas lojas.',
-        missoes:[{titulo:'Implantar a Logística na Loja do João',resultado:'Loja operando o sistema de Logística com o processo padronizado.',resp:'Bruna',
+        missoes:[{titulo:'Implantar a Logística na Loja do João',lojaId:joao,resultado:'Loja operando o sistema de Logística com o processo padronizado.',resp:'Bruna',
           etapas:etapas([['Diagnóstico da operação',false,'2026-12-01'],'Configuração do sistema','Testes com a equipe','Treinamento dos responsáveis','Validação da operação','Acompanhamento após implantação'])}],
         lojas:[{lojaId:joao,status:'Em implantação',previstos:''}],
         historico:[{d:'2026-11-30',txt:'Início combinado com o João para 01/12. Hoje não deu porque a loja está com a descarga de piso.'}]}),
       novaImpl({nome:'Sistema Fênix',tipo:'Sistema',sistema:'Fênix',resp:'Bruna',fase:'Configuração e testes',inicio:'2026-11-30',
         objetivo:'Testar o sistema com os vendedores, identificar problemas e levantar melhorias.',
-        missoes:[{titulo:'Validar o Fênix com os vendedores de CP',resultado:'Lista de ajustes priorizada, corrigida pelo TI e aprovada pelos usuários.',resp:'Bruna',
+        missoes:[{titulo:'Validar o Fênix com os vendedores de CP',lojaId:cp,resultado:'Lista de ajustes priorizada, corrigida pelo TI e aprovada pelos usuários.',resp:'Bruna',
           etapas:etapas(['Coletar observações dos vendedores','Registrar erros e melhorias','Classificar as demandas por prioridade','Encaminhar ajustes ao TI','Testar as correções','Validar com os usuários'])}],
         lojas:[{lojaId:cp,status:'Em implantação',previstos:''}],
         historico:[{d:'2026-11-30',txt:'Testes do Fênix iniciados em CP.'}]})
@@ -327,8 +343,12 @@ function seed(){
     trein:[], pend:[], chamados:[]};
 }
 function norm(s){
-  s=s||{}; ['lojas','pessoas','impl','trein','pend','chamados'].forEach(function(k){ if(!Array.isArray(s[k])) s[k]=[]; });
-  s.impl=s.impl.map(novaImpl); s.v=3; return s;
+  s=s||{}; ['lojas','pessoas','impl','trein','pend','chamados','hist'].forEach(function(k){ if(!Array.isArray(s[k])) s[k]=[]; });
+  if(s.eu==null) s.eu='Bruna';
+  s.impl=s.impl.map(novaImpl);
+  // versões anteriores guardavam o histórico dentro de cada implantação
+  s.impl.forEach(function(p){ (p.historico||[]).forEach(function(h){ s.hist.push({id:uid(),d:h.d,implId:p.id,lojaId:p.lojas.length===1?p.lojas[0].lojaId:'',autor:s.eu,tipo:'Observação',txt:h.txt}); }); p.historico=[]; });
+  s.v=3; return s;
 }
 
 // ================= PERSISTENCIA =================
@@ -368,7 +388,9 @@ function irAba(p){
   document.querySelectorAll('.page').forEach(function(x){x.classList.toggle('on',x.id==='p-'+p);});
   window.scrollTo(0,0);
 }
-document.querySelectorAll('.tab').forEach(function(b){ b.onclick=function(){ if(b.dataset.p==='impl'){ cur=null; renderImpl(); } irAba(b.dataset.p); }; });
+document.querySelectorAll('.tab').forEach(function(b){ b.onclick=function(){ if(b.dataset.p==='impl'){ cur=null; renderImpl(); } if(b.dataset.p==='lojas'){ curLoja=null; renderLojas(); } irAba(b.dataset.p); }; });
+function abrirLoja(id){ curLoja=id; FL={impl:'',tipo:'',autor:'',de:'',ate:''}; renderLojas(); irAba('lojas'); }
+var FL={impl:'',tipo:'',autor:'',de:'',ate:''};
 function abrir(id){ cur=id; renderImpl(); irAba('impl'); }
 
 // ================= CALCULOS =================
@@ -483,11 +505,11 @@ function renderImpl(){
       return '<div class="mis'+(m.feita?' feita':'')+'"><div class="row"><h4 class="sp">'+esc(m.titulo)+'</h4>'+bd(m.feita?'Concluída':'Ativa')+
         '<button class="btn sm" onclick="formMissao(\''+id+'\',\''+m.id+'\')">Editar</button><button class="x" onclick="rmMissao(\''+id+'\',\''+m.id+'\')">×</button></div>'+
         '<div class="meta" style="margin-top:3px"><b>Resultado esperado:</b> '+(esc(m.resultado)||'—')+'</div>'+
-        '<div class="meta">'+(m.resp?'Resp.: '+esc(m.resp)+' · ':'')+'Prazo: '+(m.prazo?'<span style="'+(!m.feita&&q<0?'color:var(--red)':'')+'">'+fmt(m.prazo)+'</span>':'—')+'</div>'+
+        '<div class="meta">'+(m.lojaId?'Loja: '+esc(nomeLoja(m.lojaId))+' · ':'')+(m.resp?'Resp.: '+esc(m.resp)+' · ':'')+'Prazo: '+(m.prazo?'<span style="'+(!m.feita&&q<0?'color:var(--red)':'')+'">'+fmt(m.prazo)+'</span>':'—')+'</div>'+
         '<div class="bar"><i style="width:'+pc+'%"></i></div>'+
         m.etapas.map(function(e,k){ var n=e.data?dias(e.data):null;
           return '<div class="chk'+(e.ok?' done':'')+'"><input type="checkbox" '+(e.ok?'checked':'')+' onchange="togEtapa(\''+id+'\',\''+m.id+'\','+k+')"><span class="t">'+esc(e.t)+'</span>'+
-            (e.data?'<span class="meta" style="'+(!e.ok&&n<0?'color:var(--red)':'')+'">'+fmt(e.data).slice(0,5)+'</span>':'')+
+            (e.ok&&e.feitoEm?'<span class="meta">✓ '+fmt(e.feitoEm).slice(0,5)+(e.feitoPor?' · '+esc(e.feitoPor):'')+'</span>':e.data?'<span class="meta" style="'+(!e.ok&&n<0?'color:var(--red)':'')+'">'+fmt(e.data).slice(0,5)+'</span>':'')+
             '<button class="x" title="Subir" onclick="moveEtapa(\''+id+'\',\''+m.id+'\','+k+')">↑</button><button class="x" title="Remover" onclick="rmEtapa(\''+id+'\',\''+m.id+'\','+k+')">×</button></div>'; }).join('')+
         '<div class="row" style="margin-top:8px"><input id="ne-'+m.id+'" placeholder="Nova etapa" style="flex:1;min-width:140px;border:1px solid var(--border2);border-radius:8px;padding:6px 9px" onkeydown="if(event.key===\'Enter\')addEtapa(\''+id+'\',\''+m.id+'\')">'+
         '<input id="ned-'+m.id+'" type="date" class="mini-s"><button class="btn sm" onclick="addEtapa(\''+id+'\',\''+m.id+'\')">+ Etapa</button>'+
@@ -522,9 +544,8 @@ function renderImpl(){
       ? '<p class="ok" style="font-size:13px;margin-top:10px">✓ Concluída e validada em '+fmt(p.conclusao)+'. Agora em melhoria contínua.</p><button class="btn sm" style="margin-top:8px" onclick="reabrir(\''+id+'\')">Reabrir implantação</button>'
       : '<div style="margin-top:12px">'+(falta.length? '<div class="meta" style="margin-bottom:6px">Para concluir falta:</div><ul class="meta" style="margin:0 0 10px 18px">'+falta.map(function(f){return '<li class="nok">'+esc(f)+'</li>';}).join('')+'</ul>':'<p class="ok" style="font-size:13px;margin-bottom:8px">Tudo confirmado. Pronta para concluir.</p>')+
         '<button class="btn g" '+(falta.length?'disabled':'')+' onclick="concluir(\''+id+'\')">Concluir e validar implantação</button></div>')+'</div>'+
-    '<div class="card"><div class="sec">Histórico de atividades</div>'+
-    '<div class="row"><input id="nh" placeholder="O que aconteceu hoje?" style="flex:1;border:1px solid var(--border2);border-radius:8px;padding:7px 9px" onkeydown="if(event.key===\'Enter\')addHist(\''+id+'\')"><button class="btn sm p" onclick="addHist(\''+id+'\')">Anotar</button></div>'+
-    (p.historico.slice().reverse().map(function(d){return '<div class="log"><b>'+fmt(d.d)+'</b>'+esc(d.txt)+'</div>';}).join('')||'<div class="empty">Sem registros.</div>')+'</div></div>';
+    '<div class="card"><div class="sec">Histórico de atividades<span class="sp"></span><button class="btn sm p" onclick="formAtividade(null,\''+id+'\')">+ Registrar atividade</button></div>'+
+    (histDe(function(h){return h.implId===id;}).map(function(h){return histItem(h,{impl:false});}).join('')||'<div class="empty">Sem registros.</div>')+'</div></div>';
   el.innerHTML=h;
 }
 function leitura(ind){
@@ -576,6 +597,11 @@ function renderTrein(){
     : '<tr><td colspan="8" class="empty">Nenhum treinamento registrado.</td></tr>';
 }
 function renderLojas(){
+  if(curLoja && !acha('lojas',curLoja)) curLoja=null;
+  $('lj-geral').style.display=curLoja?'none':'block';
+  if(curLoja){ renderLojaDet(); return; }
+  $('lj-det').innerHTML='';
+  if(document.activeElement!==$('cfg-eu')) $('cfg-eu').value=S.eu||'';
   var vin=vinculos();
   $('lj-boxes').innerHTML=ST_LOJA.filter(function(s){return s!=='Não iniciada';}).map(function(st){
       var n=vin.filter(function(x){return x.st===st;}).length; return kpi(n,st==='Em implantação'?'Receberam / em implantação':st==='Validada'?'Validadas':'Em '+st.toLowerCase()); }).join('')+
@@ -583,12 +609,12 @@ function renderLojas(){
   var cols=S.impl.filter(function(p){return p.lojas.length;});
   $('lj-matriz').innerHTML='<div class="sec">Loja × implantação</div>'+(cols.length&&S.lojas.length? '<table class="mtx"><thead><tr><th>Loja</th>'+cols.map(function(p){return '<th class="click" onclick="abrir(\''+p.id+'\')">'+esc(p.nome)+'</th>';}).join('')+'<th>Avanço</th><th>Pend.</th></tr></thead><tbody>'+
     S.lojas.map(function(l){ var r=pctLoja(l.id), pa=pendAbertas(function(x){return x.lojaId===l.id;}).length;
-      return '<tr><td><b>'+esc(l.nome)+'</b></td>'+cols.map(function(p){ var v=p.lojas.find(function(x){return x.lojaId===l.id;});
+      return '<tr><td><b class="click" onclick="abrirLoja(\''+l.id+'\')">'+esc(l.nome)+'</b></td>'+cols.map(function(p){ var v=p.lojas.find(function(x){return x.lojaId===l.id;});
         return '<td>'+(v?bd(p.concluida?'Validada':v.status):'<span class="meta">—</span>')+'</td>'; }).join('')+
         '<td>'+(r?r.pct+'%':'—')+'</td><td>'+(pa?'<span class="bd b-red">'+pa+'</span>':'0')+'</td></tr>'; }).join('')+'</tbody></table>'
     : '<div class="empty">Vincule lojas às implantações para ver a matriz.</div>');
   $('lj-cards').innerHTML=S.lojas.map(function(l){ var r=pctLoja(l.id);
-    return '<div class="card"><div class="row"><h3 class="sp">'+esc(l.nome)+'</h3><button class="btn sm" onclick="formLoja(\''+l.id+'\')">Editar</button><button class="x" onclick="apagarLoja(\''+l.id+'\')">×</button></div>'+
+    return '<div class="card"><div class="row"><h3 class="sp click" onclick="abrirLoja(\''+l.id+'\')">'+esc(l.nome)+'</h3><button class="btn sm p" onclick="abrirLoja(\''+l.id+'\')">Histórico</button><button class="btn sm" onclick="formLoja(\''+l.id+'\')">Editar</button><button class="x" onclick="apagarLoja(\''+l.id+'\')">×</button></div>'+
       '<div class="meta">'+esc([l.cidade,l.contato&&('Contato: '+l.contato),l.func&&(l.func+' funcionários')].filter(Boolean).join(' · ')||'Sem detalhes')+'</div>'+
       (r?'<div class="bar"><i style="width:'+r.pct+'%"></i></div><div class="meta">'+r.pct+'% de avanço em '+r.n+' implantação(ões)</div>':'<div class="meta" style="margin-top:6px">Nenhuma implantação nesta loja.</div>')+'</div>';
   }).join('');
@@ -631,12 +657,87 @@ function renderInd(){
   $('ind-view').innerHTML=h;
 }
 
+// ================= HISTORICO POR LOJA =================
+var MESES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+function histItem(h,o){ o=o||{};
+  return '<div class="tl'+(h.tipo==='Problema'?' prob':'')+'"><div class="dt">'+fmt(h.d).slice(0,5)+'<small>'+h.d.slice(0,4)+'</small></div>'+
+    '<div>'+bd(h.tipo)+' <span>'+esc(h.txt)+'</span><div class="meta" style="margin-top:3px">'+
+    [h.autor?'Por <b>'+esc(h.autor)+'</b>':'Sem responsável', o.impl!==false&&h.implId?'<span class="click" onclick="abrir(\''+h.implId+'\')">'+esc(nomeImpl(h.implId))+'</span>':'', o.loja!==false&&h.lojaId?esc(nomeLoja(h.lojaId)):''].filter(Boolean).join(' · ')+'</div></div>'+
+    '<div class="np" style="white-space:nowrap"><button class="x" title="Editar" onclick="formAtividade(\''+h.id+'\')">✎</button><button class="x" title="Excluir" onclick="apagar(\'hist\',\''+h.id+'\')">×</button></div></div>';
+}
+function histLojaFiltrado(id){
+  return histDe(function(h){ return h.lojaId===id && (!FL.impl||h.implId===FL.impl) && (!FL.tipo||h.tipo===FL.tipo) && (!FL.autor||h.autor===FL.autor) && (!FL.de||h.d>=FL.de) && (!FL.ate||h.d<=FL.ate); });
+}
+function setFL(k,v){ FL[k]=v; renderLojaDet(); }
+function renderLojaDet(){
+  var l=acha('lojas',curLoja), id=l.id, r=pctLoja(id), vin=vinculos().filter(function(x){return x.l.lojaId===id;});
+  var tr=S.trein.filter(function(t){return t.lojaId===id;}), pd=S.pend.filter(function(x){return x.lojaId===id;}).sort(ordPend), ch=S.chamados.filter(function(x){return x.lojaId===id;});
+  var todos=histDe(function(h){return h.lojaId===id;}), H=histLojaFiltrado(id);
+  var autores=todos.map(function(h){return h.autor;}).filter(function(x,k,a){return x&&a.indexOf(x)===k;});
+  var h='<div class="row np" style="margin-bottom:12px"><button class="btn sm" onclick="curLoja=null;renderLojas()">← Todas as lojas</button><span class="sp"></span>'+
+    '<button class="btn sm" onclick="copiarRelLoja()">Copiar relatório</button><button class="btn sm" onclick="window.print()">Imprimir / PDF</button><button class="btn sm p" onclick="formAtividade(null,\'\',\''+id+'\')">+ Registrar atividade</button></div>'+
+    '<div class="only-print meta">ORST Hub · Gestão de Implantação · emitido em '+fmt(hojeISO())+'</div>'+
+    '<div class="ph"><div><div class="meta">Histórico de implantação da loja</div><h2>'+esc(l.nome)+'</h2><p>'+esc([l.cidade,l.contato&&('Contato: '+l.contato),l.func&&(l.func+' funcionários')].filter(Boolean).join(' · '))+'</p></div></div>';
+  h+='<div class="kpis">'+kpi(r?r.pct+'%':'—','Avanço da loja')+kpi(vin.length,'Implantações')+kpi(vin.filter(function(x){return x.st==='Validada';}).length,'Validadas')+
+    kpi(tr.reduce(function(a,t){return a+qtdPessoas(t);},0),'Pessoas treinadas')+kpi(pd.length,'Problemas encontrados')+kpi(pd.filter(function(x){return x.status!=='Resolvida';}).length,'Ainda em aberto',true)+'</div>';
+  h+='<div class="grid2"><div class="card"><div class="sec">Implantações nesta loja</div>'+(vin.length? vin.map(function(x){ var s=stats(x.p);
+      return '<div class="li click" onclick="abrir(\''+x.p.id+'\')"><div class="sp"><b>'+esc(x.p.nome)+'</b><div class="meta">Fase: '+esc(situacao(x.p))+' · '+treinadas(x.p.id,id)+(x.l.previstos?'/'+x.l.previstos:'')+' treinadas</div></div>'+bd(x.st)+'</div>'; }).join('')
+    : '<div class="empty">Nenhuma implantação vinculada.</div>')+'</div>'+
+    '<div class="card"><div class="sec">Treinamentos realizados</div>'+(tr.length? tr.slice().sort(function(a,b){return a.data<b.data?1:-1;}).map(function(t){
+      return '<div class="li"><div class="cd">'+fmt(t.data).slice(0,5)+'<small>'+t.data.slice(0,4)+'</small></div><div class="sp"><b>'+esc(nomeImpl(t.implId))+'</b> · '+esc(t.publico||'')+' · '+qtdPessoas(t)+' pessoa(s)<div class="meta">'+esc(t.pessoas)+(t.obs?' · '+esc(t.obs):'')+'</div></div></div>'; }).join('')
+    : '<div class="empty">Nenhum treinamento registrado.</div>')+'</div></div>';
+  h+='<div class="card"><div class="sec">Problemas encontrados</div>'+(pd.length? '<div class="tw"><table><thead><tr><th>Data</th><th>Implantação</th><th>Problema</th><th>Prioridade</th><th>Situação</th><th>Chamado TI</th></tr></thead><tbody>'+
+    pd.map(function(x){ var c=x.chamadoId?acha('chamados',x.chamadoId):null;
+      return '<tr><td>'+fmt(x.data)+'</td><td>'+esc(nomeImpl(x.implId))+'</td><td><b>'+esc(x.tipo)+(x.tela?' · '+esc(x.tela):'')+'</b><br>'+esc(x.desc)+(x.quem?'<div class="meta">Relatado por '+esc(x.quem)+'</div>':'')+'</td><td>'+bd(x.prioridade)+'</td><td>'+bd(x.status)+(x.resolvidaEm?'<div class="meta">em '+fmt(x.resolvidaEm)+'</div>':'')+'</td>'+
+        '<td>'+(c?(c.numero?'Nº '+esc(c.numero)+'<br>':'')+bd(c.status)+(c.retorno?'<div class="meta">'+esc(c.retorno)+'</div>':''):'<span class="meta">—</span>')+'</td></tr>'; }).join('')+'</tbody></table></div>'
+    : '<div class="empty">Nenhum problema registrado nesta loja.</div>')+(ch.filter(function(c){return !c.pendId;}).length?'<p class="meta" style="margin-top:8px">+ '+ch.filter(function(c){return !c.pendId;}).length+' chamado(s) TI sem pendência de origem.</p>':'')+'</div>';
+  h+='<div class="card"><div class="sec">Linha do tempo<span class="sp"></span><span class="meta" style="text-transform:none;letter-spacing:0;font-weight:400">'+H.length+' de '+todos.length+' registro(s)</span></div>'+
+    '<div class="filters np">'+
+      '<select onchange="setFL(\'impl\',this.value)"><option value="">Todas as implantações</option>'+opts(vin.map(function(x){return [x.p.id,x.p.nome];}),FL.impl)+'</select>'+
+      '<select onchange="setFL(\'tipo\',this.value)"><option value="">Todos os tipos</option>'+opts(TIPOS_ATV,FL.tipo)+'</select>'+
+      '<select onchange="setFL(\'autor\',this.value)"><option value="">Todos os responsáveis</option>'+opts(autores,FL.autor)+'</select>'+
+      '<input type="date" value="'+FL.de+'" title="De" onchange="setFL(\'de\',this.value)" style="border:1px solid var(--border2);border-radius:8px;padding:6px 8px">'+
+      '<input type="date" value="'+FL.ate+'" title="Até" onchange="setFL(\'ate\',this.value)" style="border:1px solid var(--border2);border-radius:8px;padding:6px 8px">'+
+    '</div>';
+  if(!H.length) h+='<div class="empty">'+(todos.length?'Nenhum registro com esses filtros.':'Nenhuma atividade registrada nesta loja ainda.')+'</div>';
+  var mes='';
+  H.forEach(function(x){ var m=x.d.slice(0,7); if(m!==mes){ mes=m; h+='<div class="tl-m">'+MESES[+m.slice(5,7)-1]+' de '+m.slice(0,4)+'</div>'; } h+=histItem(x,{loja:false}); });
+  h+='</div>';
+  $('lj-det').innerHTML=h;
+}
+function copiarRelLoja(){
+  var l=acha('lojas',curLoja), id=l.id, r=pctLoja(id), vin=vinculos().filter(function(x){return x.l.lojaId===id;});
+  var pd=S.pend.filter(function(x){return x.lojaId===id;}), H=histLojaFiltrado(id);
+  var t='*Histórico de implantação — '+l.nome+'*\nEmitido em '+fmt(hojeISO())+(r?' · Avanço: '+r.pct+'%':'')+'\n';
+  if(vin.length) t+='\n*Implantações*\n'+vin.map(function(x){return '• '+x.p.nome+': '+x.st+' (fase '+situacao(x.p)+')';}).join('\n')+'\n';
+  if(pd.length) t+='\n*Problemas encontrados*\n'+pd.map(function(x){return '• '+fmt(x.data)+' — '+x.desc+' ['+x.prioridade+', '+x.status+']';}).join('\n')+'\n';
+  if(H.length) t+='\n*Atividades*\n'+H.slice().reverse().map(function(h){return '• '+fmt(h.d)+' — '+h.tipo+': '+h.txt+(h.autor?' (por '+h.autor+')':'');}).join('\n')+'\n';
+  copiar(t,'Relatório copiado');
+}
+function formAtividade(hid,implId,lojaId){
+  var h=hid?acha('hist',hid):{d:hojeISO(),implId:implId||'',lojaId:lojaId||'',autor:S.eu||'',tipo:'Visita',txt:''};
+  if(!hid && !h.lojaId && implId){ var p=impl(implId); if(p&&p.lojas.length===1) h.lojaId=p.lojas[0].lojaId; }
+  abre(hid?'Editar atividade':'Registrar atividade',
+    '<div class="f3">'+campo('Data',inp('f-dt',h.d,'date'))+campo('Tipo',sel('f-tp',opts(TIPOS_ATV,h.tipo)))+campo('Quem realizou',inp('f-au',h.autor,'text','list="dl-pes"')+pessoasDl())+'</div>'+
+    '<div class="f2">'+campo('Loja',sel('f-lj',lojasOpts(h.lojaId,'Sem loja específica')))+campo('Implantação',sel('f-im',implSel(h.implId)))+'</div>'+
+    campo('O que aconteceu',ta('f-tx',h.txt))+
+    (hid?'':'<label class="chk" style="border:none"><input type="checkbox" id="f-pd"><span class="t">É um problema: registrar também como pendência</span></label>'),
+    function(){ if(!v('f-tx')){ alert('Descreva a atividade.'); return false; }
+      var d={d:v('f-dt')||hojeISO(),tipo:v('f-tp'),autor:v('f-au'),lojaId:v('f-lj'),implId:v('f-im'),txt:v('f-tx')};
+      if(hid){ Object.assign(h,d); return; }
+      if($('f-pd').checked){
+        var x={id:uid(),data:d.d,implId:d.implId,lojaId:d.lojaId,tipo:'Erro',prioridade:'Média',tela:'',quem:d.autor,desc:d.txt,status:'Aberta',chamadoId:'',resolvidaEm:''};
+        S.pend.push(x); d.tipo='Problema'; toast('Atividade e pendência registradas');
+      }
+      d.id=uid(); S.hist.push(d); });
+}
+
 // ================= ACOES =================
-function togEtapa(id,mid,k){ var p=impl(id), m=missao(p,mid), e=m.etapas[k]; e.ok=!e.ok; hist(p,(e.ok?'Etapa concluída: ':'Etapa reaberta: ')+e.t);
+function togEtapa(id,mid,k){ var p=impl(id), m=missao(p,mid), e=m.etapas[k]; e.ok=!e.ok; e.feitoEm=e.ok?hojeISO():''; e.feitoPor=e.ok?S.eu:''; hist(p,(e.ok?'Etapa concluída: ':'Etapa reaberta: ')+e.t+' ('+m.titulo+')',{tipo:'Etapa',lojaId:m.lojaId});
   var todas=m.etapas.every(function(x){return x.ok;});
-  if(todas&&!m.feita){ m.feita=true; hist(p,'Missão concluída: '+m.titulo); toast('Missão concluída!'); }
+  if(todas&&!m.feita){ m.feita=true; hist(p,'Missão concluída: '+m.titulo,{tipo:'Missão',lojaId:m.lojaId}); toast('Missão concluída!'); }
   if(!todas) m.feita=false; salvar(); }
-function togMissao(id,mid){ var p=impl(id), m=missao(p,mid); m.feita=!m.feita; hist(p,(m.feita?'Missão concluída: ':'Missão reaberta: ')+m.titulo); salvar(); }
+function togMissao(id,mid){ var p=impl(id), m=missao(p,mid); m.feita=!m.feita; hist(p,(m.feita?'Missão concluída: ':'Missão reaberta: ')+m.titulo,{tipo:'Missão',lojaId:m.lojaId}); salvar(); }
 function addEtapa(id,mid){ var t=$('ne-'+mid).value.trim(); if(!t) return; var m=missao(impl(id),mid); m.etapas.push({id:uid(),t:t,ok:false,data:$('ned-'+mid).value}); m.feita=false; salvar(); setTimeout(function(){ var e=$('ne-'+mid); if(e) e.focus(); },0); }
 function rmEtapa(id,mid,k){ if(!confirm('Remover esta etapa?')) return; missao(impl(id),mid).etapas.splice(k,1); salvar(); }
 function moveEtapa(id,mid,k){ var a=missao(impl(id),mid).etapas; if(k<1) return; var t=a[k]; a[k]=a[k-1]; a[k-1]=t; salvar(); }
@@ -644,9 +745,9 @@ function rmMissao(id,mid){ if(!confirm('Excluir esta missão e suas etapas?')) r
 function setFase(id,k){ var p=impl(id);
   if(p.concluida){ alert('Implantação concluída. Use “Reabrir implantação” para voltar ao ciclo.'); return; }
   if(k===6){ alert('Melhoria contínua começa quando a implantação é concluída e validada pela avaliação pós-implantação.'); return; }
-  if(FASES[k]===p.fase) return; hist(p,'Fase: '+p.fase+' → '+FASES[k]); p.fase=FASES[k]; salvar(); }
-function pausar(id){ var p=impl(id); p.pausada=!p.pausada; hist(p,p.pausada?'Implantação pausada.':'Implantação retomada.'); salvar(); }
-function setLojaSt(id,k,v){ var p=impl(id); p.lojas[k].status=v; hist(p,nomeLoja(p.lojas[k].lojaId)+': '+v); salvar(); }
+  if(FASES[k]===p.fase) return; histLojas(p,'Fase do ciclo: '+p.fase+' → '+FASES[k]); p.fase=FASES[k]; salvar(); }
+function pausar(id){ var p=impl(id); p.pausada=!p.pausada; histLojas(p,p.pausada?'Implantação pausada.':'Implantação retomada.'); salvar(); }
+function setLojaSt(id,k,v){ var p=impl(id); p.lojas[k].status=v; hist(p,'Situação da loja: '+v,{tipo:'Status',lojaId:p.lojas[k].lojaId}); salvar(); }
 function setPrev(id,k,v){ impl(id).lojas[k].previstos=v; salvar(); }
 function rmLojaImpl(id,k){ if(!confirm('Desvincular esta loja da implantação?')) return; impl(id).lojas.splice(k,1); salvar(); }
 function setAval(id,k,v){ var p=impl(id); p.avaliacao[k].r=p.avaliacao[k].r===v?'':v; salvar(); }
@@ -654,13 +755,14 @@ function setAvalObs(id,k,v){ impl(id).avaliacao[k].obs=v; salvar(); }
 function concluir(id){ var p=impl(id); if(faltaConcluir(p).length) return;
   if(!confirm('Concluir e validar “'+p.nome+'”? Ela passa para Melhoria contínua.')) return;
   p.concluida=true; p.pausada=false; p.conclusao=hojeISO(); p.fase='Melhoria contínua';
-  hist(p,'Implantação concluída e validada pela avaliação pós-implantação.'); salvar(); toast('Implantação concluída e validada!'); }
-function reabrir(id){ var p=impl(id); p.concluida=false; p.conclusao=''; p.fase='Validação'; hist(p,'Implantação reaberta.'); salvar(); }
-function addHist(id){ var v=$('nh').value.trim(); if(!v) return; hist(impl(id),v); salvar(); }
+  histLojas(p,'Implantação concluída e validada pela avaliação pós-implantação.'); salvar(); toast('Implantação concluída e validada!'); }
+function reabrir(id){ var p=impl(id); p.concluida=false; p.conclusao=''; p.fase='Validação'; histLojas(p,'Implantação reaberta.'); salvar(); }
+// registra o evento em cada loja da implantação (ou sem loja, se não houver)
+function histLojas(p,txt){ if(!p.lojas.length) hist(p,txt,{tipo:'Status'}); p.lojas.forEach(function(l){ hist(p,txt,{tipo:'Status',lojaId:l.lojaId}); }); }
 function rmInd(id,iid){ if(!confirm('Remover indicador?')) return; var p=impl(id); p.indicadores=p.indicadores.filter(function(x){return x.id!==iid;}); salvar(); }
-function resolverPend(pid){ var x=acha('pend',pid); x.status='Resolvida'; x.resolvidaEm=hojeISO(); hist(impl(x.implId),'Pendência resolvida: '+x.desc.slice(0,80)); salvar(); }
+function resolverPend(pid){ var x=acha('pend',pid); x.status='Resolvida'; x.resolvidaEm=hojeISO(); hist(impl(x.implId),'Problema resolvido: '+x.desc.slice(0,80),{tipo:'Problema',lojaId:x.lojaId}); salvar(); }
 function reabrirPend(pid){ var x=acha('pend',pid); x.status=x.chamadoId&&acha('chamados',x.chamadoId)&&acha('chamados',x.chamadoId).status!=='Resolvido'?'Encaminhada ao TI':'Aberta'; x.resolvidaEm=''; salvar(); }
-function avancaCham(cid){ var c=acha('chamados',cid); c.status=ST_CHAM[ST_CHAM.indexOf(c.status)+1]; sincCham(c); hist(impl(c.implId),'Chamado TI “'+c.titulo.slice(0,60)+'” → '+c.status); salvar(); }
+function avancaCham(cid){ var c=acha('chamados',cid); c.status=ST_CHAM[ST_CHAM.indexOf(c.status)+1]; sincCham(c); hist(impl(c.implId),'Chamado TI “'+c.titulo.slice(0,60)+'” → '+c.status,{tipo:'Chamado TI',lojaId:c.lojaId}); salvar(); }
 function sincCham(c){ // chamado resolvido resolve a pendência de origem
   if(c.status==='Resolvido'){ c.resolvidoEm=c.resolvidoEm||hojeISO(); } else c.resolvidoEm='';
   var x=c.pendId?acha('pend',c.pendId):null; if(!x) return;
@@ -680,7 +782,7 @@ function copiarCham(id){ var c=acha('chamados',id), x=c.pendId?acha('pend',c.pen
 function copiarResumo(){
   var t='*Gestão de Implantação — '+fmt(hojeISO())+'*\n';
   FASES.forEach(function(f){ var l=S.impl.filter(function(p){return p.fase===f;}); if(!l.length) return;
-    t+='\n*'+f+'*\n'+l.map(function(p){ var s=stats(p), u=p.historico[p.historico.length-1];
+    t+='\n*'+f+'*\n'+l.map(function(p){ var s=stats(p), u=histDe(function(h){return h.implId===p.id;})[0];
       return '• '+p.nome+(p.pausada?' (pausada)':'')+' — '+s.misOk+'/'+s.mis+' missões, '+s.pct+'% das etapas'+(s.abertas?', '+s.abertas+' pendência(s)':'')+(!p.concluida&&u?'\n  Último: '+u.txt:''); }).join('\n')+'\n'; });
   var ev=eventos().filter(function(e){var n=dias(e.d);return n>=0&&n<=7;});
   if(ev.length) t+='\n*Próximos 7 dias*\n'+ev.map(function(e){return '• '+fmt(e.d).slice(0,5)+' — '+e.t;}).join('\n')+'\n';
@@ -725,7 +827,7 @@ function formImpl(id){
       if(!id){ p.fase=v('f-fase');
         p.lojas=[].slice.call(document.querySelectorAll('.f-lj:checked')).map(function(c){return {lojaId:c.value,status:'Não iniciada',previstos:''};});
         if(v('f-mis')) p.missoes.push(novaMissao({titulo:v('f-mis'),resp:d.resp}));
-        hist(p,'Implantação criada.'); S.impl.push(p); cur=p.id; irAba('impl'); }
+        S.impl.push(p); histLojas(p,'Implantação criada.'); cur=p.id; irAba('impl'); }
     });
 }
 function formMissao(id,mid){
@@ -733,19 +835,19 @@ function formMissao(id,mid){
   abre(mid?'Editar missão':'Nova missão',
     campo('Missão (objetivo específico)',inp('f-t',m.titulo,'text','placeholder="Ex.: Contar orçamentos atrasados a partir de 05/12"'))+
     campo('Resultado esperado',ta('f-r',m.resultado))+
-    '<div class="f2">'+campo('Prazo',inp('f-p',m.prazo,'date'))+campo('Responsável',inp('f-rs',m.resp,'text','list="dl-pes"')+pessoasDl())+'</div>'+
+    '<div class="f3">'+campo('Loja',sel('f-lj',lojasOpts(m.lojaId,'Todas / nenhuma')))+campo('Prazo',inp('f-p',m.prazo,'date'))+campo('Responsável',inp('f-rs',m.resp,'text','list="dl-pes"')+pessoasDl())+'</div>'+
     (mid?'':campo('Etapas (uma por linha, opcional)',ta('f-et',''))),
     function(){ if(!v('f-t')){ alert('Informe a missão.'); return false; }
-      var d={titulo:v('f-t'),resultado:v('f-r'),prazo:v('f-p'),resp:v('f-rs')};
+      var d={titulo:v('f-t'),resultado:v('f-r'),prazo:v('f-p'),resp:v('f-rs'),lojaId:v('f-lj')};
       if(mid) Object.assign(m,d);
-      else { Object.assign(m,d); m.etapas=etapas(v('f-et').split('\n').map(function(t){return t.trim();}).filter(Boolean)); p.missoes.push(m); hist(p,'Missão criada: '+m.titulo); } });
+      else { Object.assign(m,d); m.etapas=etapas(v('f-et').split('\n').map(function(t){return t.trim();}).filter(Boolean)); p.missoes.push(m); hist(p,'Missão criada: '+m.titulo,{tipo:'Missão',lojaId:m.lojaId}); } });
 }
 function formLojaImpl(id){
   var p=impl(id), livres=S.lojas.filter(function(l){return !p.lojas.some(function(x){return x.lojaId===l.id;});});
   if(!livres.length){ alert('Todas as lojas já estão nesta implantação. Cadastre novas lojas na aba Lojas.'); return; }
   abre('Vincular loja',campo('Loja',sel('f-lj',opts(livres.map(function(l){return [l.id,l.nome];}))))+
     '<div class="f2">'+campo('Situação',sel('f-st',opts(ST_LOJA,'Não iniciada')))+campo('Pessoas a treinar',inp('f-pv','','number','min="0"'))+'</div>',
-    function(){ p.lojas.push({lojaId:v('f-lj'),status:v('f-st'),previstos:v('f-pv')}); hist(p,'Loja vinculada: '+nomeLoja(v('f-lj'))); });
+    function(){ p.lojas.push({lojaId:v('f-lj'),status:v('f-st'),previstos:v('f-pv')}); hist(p,'Loja incluída na implantação ('+v('f-st')+')',{tipo:'Status',lojaId:v('f-lj')}); });
 }
 function formIndicador(id,iid){
   var p=impl(id), i=iid?p.indicadores.find(function(x){return x.id===iid;}):{nome:'',antes:'',atual:'',meta:'',melhor:'menor'};
@@ -755,7 +857,7 @@ function formIndicador(id,iid){
     campo('O resultado melhora quando o número',sel('f-mel',opts([['menor','Diminui'],['maior','Aumenta']],i.melhor))),
     function(){ if(!v('f-n')){ alert('Informe o indicador.'); return false; }
       var d={nome:v('f-n'),antes:v('f-a'),atual:v('f-b'),meta:v('f-m'),melhor:v('f-mel')};
-      if(iid){ if(d.atual!==i.atual) hist(p,d.nome+': atual '+(d.atual||'—')); Object.assign(i,d); } else { d.id=uid(); p.indicadores.push(d); } });
+      if(iid){ if(d.atual!==i.atual) histLojas(p,'Resultado — '+d.nome+': '+(d.antes||'—')+' → '+(d.atual||'—')); Object.assign(i,d); } else { d.id=uid(); p.indicadores.push(d); } });
 }
 function primeiraLoja(implId){ var p=impl(implId); return p&&p.lojas[0]?p.lojas[0].lojaId:''; }
 function formTrein(id,implId){
@@ -767,7 +869,7 @@ function formTrein(id,implId){
     campo('Pessoas treinadas (separe por vírgula)',ta('f-ps',t.pessoas))+campo('Observações',inp('f-ob',t.obs)),
     function(){ var d={data:v('f-dt'),implId:v('f-im'),lojaId:v('f-lj'),publico:v('f-pu'),pessoas:v('f-ps'),qtd:v('f-q'),obs:v('f-ob')};
       if(!qtdPessoas(d)){ alert('Liste as pessoas ou informe a quantidade.'); return false; }
-      if(id) Object.assign(t,d); else { d.id=uid(); S.trein.push(d); hist(impl(d.implId),'Treinamento: '+qtdPessoas(d)+' pessoa(s) em '+nomeLoja(d.lojaId)); } });
+      if(id) Object.assign(t,d); else { d.id=uid(); S.trein.push(d); hist(impl(d.implId),'Treinamento ('+d.publico.toLowerCase()+'): '+qtdPessoas(d)+' pessoa(s)'+(d.pessoas?' — '+d.pessoas:''),{tipo:'Treinamento',lojaId:d.lojaId,d:d.data}); } });
 }
 function formPend(id,implId){
   var x=id?acha('pend',id):{data:hojeISO(),implId:implId||'',lojaId:'',tipo:'Erro',prioridade:'Média',tela:'',quem:'',desc:'',status:'Aberta',chamadoId:'',resolvidaEm:''};
@@ -779,12 +881,12 @@ function formPend(id,implId){
     function(){ if(!v('f-ds')){ alert('Descreva a pendência.'); return false; }
       var d={implId:v('f-im'),lojaId:v('f-lj'),tipo:v('f-tp'),prioridade:v('f-pr'),data:v('f-dt'),tela:v('f-tl'),quem:v('f-qm'),desc:v('f-ds')};
       if(id){ Object.assign(x,d); return; }
-      Object.assign(x,d); x.id=uid(); S.pend.push(x); hist(impl(x.implId),'Pendência registrada ('+x.prioridade+'): '+x.desc.slice(0,80));
+      Object.assign(x,d); x.id=uid(); S.pend.push(x); hist(impl(x.implId),'Problema encontrado ('+x.tipo+', '+x.prioridade+')'+(x.tela?' na tela '+x.tela:'')+': '+x.desc+(x.quem?' — relatado por '+x.quem:''),{tipo:'Problema',lojaId:x.lojaId,d:x.data});
       if($('f-ti').checked){ criarChamado(x,''); toast('Pendência e chamado TI criados'); } });
 }
 function criarChamado(x,numero){
   var c={id:uid(),pendId:x.id,implId:x.implId,lojaId:x.lojaId,titulo:(x.tipo+(x.tela?' · '+x.tela:'')+': '+x.desc).slice(0,90),desc:x.desc,numero:numero||'',prioridade:x.prioridade,status:'Enviado',enviadoEm:hojeISO(),resolvidoEm:'',retorno:''};
-  S.chamados.push(c); x.chamadoId=c.id; x.status='Encaminhada ao TI'; hist(impl(x.implId),'Encaminhado ao TI: '+c.titulo); return c;
+  S.chamados.push(c); x.chamadoId=c.id; x.status='Encaminhada ao TI'; hist(impl(x.implId),'Encaminhado ao TI'+(c.numero?' (chamado nº '+c.numero+')':'')+': '+c.titulo,{tipo:'Chamado TI',lojaId:x.lojaId}); return c;
 }
 function formChamado(id,pendId){
   if(!id){ var x=acha('pend',pendId);
