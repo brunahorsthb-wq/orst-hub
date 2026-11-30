@@ -239,6 +239,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 <div class="mb" id="mb" onclick="if(event.target===this)fecha()"><div class="md" id="md"></div></div>
 <div class="toast" id="toast"></div>
 
+<script src="orst-telemetria.js" data-app="implantacao"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -912,6 +913,19 @@ function formPessoa(id){
       if(id) Object.assign(p,d); else { d.id=uid(); S.pessoas.push(d); } });
 }
 document.addEventListener('keydown',function(e){ if(e.key==='Escape') fecha(); });
+// ================= TELEMETRIA (painel Usabilidade do Hub) =================
+(function(){
+  if(!window.orstTelemetria) return;
+  var ABAS={painel:'Painel',impl:'Implantações',lojas:'Lojas',pend:'Pendências e TI',trein:'Treinamentos',ind:'Indicadores'};
+  var _ir=irAba; irAba=function(p){ var r=_ir.apply(this,arguments); if(ABAS[p]) orstTelemetria.evento(ABAS[p]); return r; };
+  // Ações: registradas ao abrir o formulário/usar a função
+  var ACOES={formImpl:'Cadastro de implantação',formMissao:'Missões',togEtapa:'Etapa concluída',formPend:'Pendência registrada',
+    formChamado:'Chamado TI',formTrein:'Treinamento registrado',formAtividade:'Registro de atividade',abrirLoja:'Histórico da loja',
+    copiarRelLoja:'Relatório da loja',setAval:'Avaliação pós-implantação',concluir:'Conclusão de implantação',copiarResumo:'Resumo WhatsApp',exportar:'Backup'};
+  Object.keys(ACOES).forEach(function(fn){ var orig=window[fn]; if(typeof orig!=='function') return;
+    window[fn]=function(){ var r=orig.apply(this,arguments); try{ orstTelemetria.evento(ACOES[fn]); }catch(e){} return r; }; });
+  orstTelemetria.evento('Painel');
+})();
 iniciar();
 </script>
 </body>

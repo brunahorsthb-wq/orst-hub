@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0d2d4f">
+<title>ORST Usabilidade</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#0d2d4f;--cream:#f0ead8;--nude:#f5f0e8;--nude2:#ede6d8;--nude3:#e4dace;
+  --warm:#c4a882;--warm2:#a8896a;
+  --green:#5a7a5a;--green-bg:#edf2ed;--green-t:#2d5a2d;
+  --red:#c94040;--red-bg:#fce8e8;--red-t:#7a2020;
+  --amber-bg:#fef3e0;--amber-t:#6b3e06;--blue-bg:#e6f0fb;--blue-t:#0c3f6e;
+  --gray-bg:#efece6;--gray-t:#5d554c;
+  --ink:#1a1612;--ink2:#3d3630;--ink3:#7a6f64;
+  --surface:#fff;--border:rgba(26,22,18,0.08);--border2:rgba(26,22,18,0.15);
+  --shadow:0 2px 8px rgba(26,22,18,0.06),0 8px 24px rgba(26,22,18,0.04);
+  --r:12px;--fs:'Cormorant Garamond',serif;--fn:'DM Sans',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--fn);background:var(--nude);color:var(--ink);font-size:14px;min-height:100vh}
+button{font-family:inherit;cursor:pointer}
+input,select{font-family:inherit;font-size:13px;color:var(--ink)}
+.top{background:var(--navy);color:var(--cream);padding:14px 20px;display:flex;align-items:center;gap:12px}
+.top a.back{background:rgba(255,255,255,.1);color:var(--cream);text-decoration:none;padding:5px 13px;border-radius:100px;font-size:13px}
+.top .tt{flex:1}
+.top h1{font-family:var(--fs);font-weight:300;font-size:23px;line-height:1.1}
+.top .sub{font-size:10px;letter-spacing:.18em;color:var(--warm);margin-top:2px}
+.st{font-size:11px;opacity:.7;text-align:right}
+.tabs{display:flex;gap:4px;padding:10px 20px;background:var(--nude2);border-bottom:1px solid var(--border);overflow-x:auto;position:sticky;top:0;z-index:19}
+.tab{border:none;background:transparent;padding:8px 14px;border-radius:100px;font-size:13px;color:var(--ink3);white-space:nowrap}
+.tab.on{background:var(--navy);color:var(--cream)}
+main{max-width:1100px;margin:0 auto;padding:20px 16px 80px}
+.page{display:none}.page.on{display:block}
+.ph{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.ph h2{font-family:var(--fs);font-weight:400;font-size:30px;line-height:1.1}
+.ph p{color:var(--ink3);font-size:13px;margin-top:2px}
+.filtros{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:10px 12px;margin-bottom:16px;box-shadow:var(--shadow)}
+.seg{display:inline-flex;border:1px solid var(--border2);border-radius:8px;overflow:hidden}
+.seg button{border:none;background:#fff;padding:6px 12px;font-size:12.5px;border-right:1px solid var(--border2);color:var(--ink2)}
+.seg button:last-child{border-right:none}
+.seg button.on{background:var(--navy);color:var(--cream)}
+.filtros select,.filtros input{border:1px solid var(--border2);border-radius:8px;padding:6px 9px;background:#fff}
+.btn{border:1px solid var(--border2);background:var(--surface);padding:7px 13px;border-radius:9px;font-size:13px;color:var(--ink)}
+.btn.sm{padding:4px 10px;font-size:12px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:14px 16px;box-shadow:var(--shadow)}
+.kpi .v{font-family:var(--fs);font-size:40px;font-weight:500;line-height:1;font-variant-numeric:tabular-nums}
+.kpi .l{font-size:12px;color:var(--ink3);margin-top:4px}
+.kpi .d{font-size:11px;color:var(--ink3);margin-top:2px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:16px 18px;box-shadow:var(--shadow);margin-bottom:14px}
+.sec{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink3);margin-bottom:12px;font-weight:600;display:flex;align-items:center;gap:8px}
+.sec .sp{flex:1}
+.meta{font-size:12px;color:var(--ink3)}
+.bd{display:inline-block;font-size:11px;font-weight:600;padding:3px 9px;border-radius:100px;white-space:nowrap}
+.b-ok{background:var(--green-bg);color:var(--green-t)}.b-wait{background:var(--gray-bg);color:var(--gray-t)}.b-idle{background:var(--amber-bg);color:var(--amber-t)}
+.apps{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.app{display:flex;gap:14px;align-items:center;padding:14px;border:1px solid var(--border);border-radius:10px;cursor:pointer;background:var(--surface);transition:transform .15s}
+.app:hover{transform:translateY(-2px)}
+.app img{width:46px;height:46px;border-radius:9px;object-fit:cover;flex-shrink:0}
+.app .nm{font-weight:600;font-size:14px}
+.app .nums{display:flex;gap:14px;margin-top:4px;font-size:12px;color:var(--ink3)}
+.app .nums b{color:var(--ink);font-variant-numeric:tabular-nums}
+.stat{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border);font-size:13px}
+.stat:last-child{border-bottom:none}
+.stat b{font-variant-numeric:tabular-nums}
+.hb{display:grid;grid-template-columns:170px 1fr 56px;gap:10px;align-items:center;font-size:13px;padding:4px 0}
+.hb .tr{height:12px;background:var(--nude);border-radius:4px;overflow:hidden}
+.hb .tr i{display:block;height:100%;background:var(--navy);border-radius:0 4px 4px 0;min-width:2px}
+.hb .tr.z i{background:transparent}
+.hb .pv{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink2)}
+.hb .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chart{position:relative;height:200px;display:flex;align-items:flex-end;gap:2px;border-bottom:1px solid var(--border2);padding-top:8px}
+.chart .c{flex:1;height:100%;display:flex;align-items:flex-end;justify-content:center;cursor:default;position:relative}
+.chart .c i{display:block;width:100%;max-width:44px;background:var(--navy);border-radius:4px 4px 0 0;min-height:0}
+.chart .c:hover i{background:#1d4a78}
+.chart .grid{position:absolute;left:0;right:0;border-top:1px dashed var(--border);pointer-events:none}
+.chart .gl{position:absolute;left:0;font-size:10px;color:var(--ink3);transform:translateY(-100%);background:var(--surface);padding-right:4px}
+.xl{display:flex;justify-content:space-between;font-size:11px;color:var(--ink3);margin-top:6px}
+.tip{position:fixed;pointer-events:none;background:var(--ink);color:#fff;font-size:12px;padding:8px 10px;border-radius:8px;line-height:1.5;z-index:50;display:none;white-space:nowrap}
+.tip b{font-variant-numeric:tabular-nums}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink3);padding:8px;border-bottom:1px solid var(--border2);font-weight:600;white-space:nowrap}
+td{padding:8px;border-bottom:1px solid var(--border)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.tw{overflow-x:auto}
+.empty{text-align:center;color:var(--ink3);padding:26px 10px;font-size:13px}
+.aviso{background:var(--amber-bg);color:var(--amber-t);border-radius:10px;padding:14px 16px;font-size:13px;margin-bottom:16px;line-height:1.55}
+.aviso code,.card code{background:rgba(0,0,0,.06);padding:1px 5px;border-radius:4px;font-size:12px}
+.note{background:var(--nude);border-radius:9px;padding:10px 12px;font-size:12.5px;color:var(--ink2);line-height:1.5}
+.click{cursor:pointer}
+.ttl-app{display:flex;align-items:center;gap:12px}
+.ttl-app img{width:52px;height:52px;border-radius:10px}
+@media (max-width:760px){.kpis{grid-template-columns:1fr 1fr}.grid2,.apps{grid-template-columns:1fr}.hb{grid-template-columns:110px 1fr 46px}.top h1{font-size:19px}}
+</style>
+</head>
+<body>
+<div class="top">
+  <a class="back" href="index.html">&#8592; Hub</a>
+  <div class="tt"><h1>Usabilidade</h1><div class="sub">ECOSSISTEMA ORST • DADOS DE USO</div></div>
+  <div class="st" id="st">—</div>
+</div>
+<nav class="tabs">
+  <button class="tab on" data-p="geral">Visão geral</button>
+  <button class="tab" data-p="apps">Aplicativos</button>
+  <button class="tab" data-p="func">Funcionalidades</button>
+  <button class="tab" data-p="hist">Histórico</button>
+</nav>
+<main>
+  <div id="bloqueio"></div>
+  <div id="conteudo" style="display:none">
+    <div class="filtros">
+      <div class="seg" id="per">
+        <button data-v="hoje">Hoje</button><button data-v="7" class="on">Últimos 7 dias</button><button data-v="30">Últimos 30 dias</button><button data-v="custom">Personalizado</button>
+      </div>
+      <span id="custom" style="display:none"><input type="date" id="de"> até <input type="date" id="ate"> <button class="btn sm" onclick="carregar()">Aplicar</button></span>
+      <select id="fapp" onchange="render()"><option value="">Todos os aplicativos</option></select>
+      <span style="flex:1"></span>
+      <button class="btn sm" onclick="carregar()">Atualizar</button>
+    </div>
+
+    <section class="page on" id="p-geral">
+      <div class="kpis" id="kpis"></div><div id="trunc"></div>
+      <div class="card"><div class="sec">Aplicativos<span class="sp"></span><span class="meta" style="text-transform:none;letter-spacing:0;font-weight:400">Clique para ver o relatório</span></div><div class="apps" id="g-apps"></div></div>
+      <div class="grid2">
+        <div class="card"><div class="sec">Acessos por aplicativo</div><div id="g-rank"></div></div>
+        <div class="card"><div class="sec">Cliques nos cards do Hub</div><div id="g-hub"></div></div>
+      </div>
+      <div class="card"><div class="sec">Acessos por dia</div><div id="g-chart"></div></div>
+    </section>
+
+    <section class="page" id="p-apps"><div id="a-view"></div></section>
+
+    <section class="page" id="p-func">
+      <div class="ph"><div><h2>Funcionalidades</h2><p>O que é mais usado, e o que praticamente não é usado, em cada aplicativo.</p></div></div>
+      <div id="f-view"></div>
+    </section>
+
+    <section class="page" id="p-hist">
+      <div class="ph"><div><h2>Histórico</h2><p>Evolução do uso no período.</p></div>
+        <div class="seg" id="gran"><button data-v="dia" class="on">Diário</button><button data-v="semana">Semanal</button><button data-v="mes">Mensal</button></div></div>
+      <div class="card"><div class="sec">Acessos</div><div id="h-chart"></div></div>
+      <div class="card tw"><table><thead><tr><th>Período</th><th class="n">Usuários</th><th class="n">Acessos</th><th class="n">Ações</th><th class="n">Logins</th><th class="n">Tempo de uso</th></tr></thead><tbody id="h-tab"></tbody></table></div>
+    </section>
+
+    <div class="card"><div class="sec">Como os dados são coletados</div>
+      <p class="note">Cada aplicativo envia eventos anônimos: abertura (acesso), retorno em outro dia, login, funcionalidade usada e tempo de uso (só com a tela visível e com interação recente). <b>Usuário</b> = um aparelho/navegador, identificado por um código aleatório: não são coletados nome, e-mail, conta nem o que é digitado. Um novo <b>acesso</b> é contado após 30 minutos sem atividade. <b>Retenção</b> = parte dos usuários do período anterior (de mesmo tamanho) que voltaram neste período.</p>
+      <label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:13px"><input type="checkbox" id="off" onchange="orstTelemetria.desligar(this.checked)"> Não contabilizar o meu uso neste aparelho (Hub, Finanças e Implantação)</label>
+    </div>
+  </div>
+</main>
+<div class="tip" id="tip"></div>
+
+<script src="orst-apps.js"></script>
+<script src="orst-telemetria.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+var FB_CONFIG = {
+  apiKey:"AIzaSyDckc-dqMWclEyy5VD1e9atvA1Q-kHPaqk", authDomain:"orst-hub.firebaseapp.com", projectId:"orst-hub",
+  storageBucket:"orst-hub.firebasestorage.app", messagingSenderId:"1006455236726", appId:"1:1006455236726:web:b5c2e333e96648006c9757"
+};
+var APPS = window.ORST_APPS, LIMITE = 20000;
+var db, E = [], EP = [], INTEG = {}, PER = {v:'7'}, GRAN = 'dia', curApp = null, truncado = false;
+
+function $(i){ return document.getElementById(i); }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+function iso(d){ var t=new Date(d); t.setMinutes(t.getMinutes()-t.getTimezoneOffset()); return t.toISOString().slice(0,10); }
+function fmtD(s){ var p=s.split('-'); return p[2]+'/'+p[1]; }
+function fmtDH(d){ return d.toLocaleDateString('pt-BR')+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}); }
+function nApp(id){ if(id==='hub') return 'ORST Hub'; var a=APPS.find(function(x){return x.id===id;}); return a?a.nome:id; }
+function nf(n){ return (n||0).toLocaleString('pt-BR'); }
+function dur(s){ s=Math.round(s||0); if(!s) return '—'; if(s<60) return s+'s'; var m=Math.round(s/60); if(m<60) return m+' min'; var h=Math.floor(m/60); return h+'h'+(m%60?(' '+(m%60)+'min'):''); }
+function pct(a,b){ return b? Math.round(a*100/b)+'%' : '—'; }
+function uniq(arr){ return Object.keys(arr.reduce(function(o,x){o[x]=1;return o;},{})); }
+function quando(d){ if(!d) return 'Nunca'; var dias=Math.floor((Date.now()-d)/86400000); return dias<=0?'Hoje, '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):dias===1?'Ontem':'Há '+dias+' dias'; }
+
+// ============ ACESSO ============
+function bloquear(html){ $('conteudo').style.display='none'; $('bloqueio').innerHTML=html; }
+function iniciar(){
+  try{ $('off').checked = orstTelemetria.desligado(); }catch(e){}
+  if(typeof firebase==='undefined'){ bloquear('<div class="aviso">Sem conexão com o servidor. Verifique a internet e recarregue a página.</div>'); $('st').textContent='Offline'; return; }
+  firebase.initializeApp(FB_CONFIG); db=firebase.firestore();
+  firebase.auth().onAuthStateChanged(function(u){
+    if(!u){ bloquear('<div class="aviso">Entre no <a href="index.html">ORST Hub</a> com a conta de administradora para ver a Usabilidade.</div>'); $('st').textContent='Não conectada'; return; }
+    db.collection('users').doc(u.uid).get().then(function(d){
+      if(!d.exists || d.data().role!=='admin'){ bloquear('<div class="aviso">Esta área é restrita a administradores do ORST Hub.</div>'); $('st').textContent='Acesso restrito'; return; }
+      $('bloqueio').innerHTML=''; $('conteudo').style.display='block'; carregar();
+    }).catch(function(){ bloquear('<div class="aviso">Não foi possível verificar seu acesso. Tente novamente.</div>'); });
+  });
+}
+
+// ============ PERIODO ============
+function periodo(){
+  var hoje=new Date(); hoje.setHours(0,0,0,0); var ini, fim=new Date(hoje.getTime()+86400000);
+  if(PER.v==='hoje') ini=hoje;
+  else if(PER.v==='7') ini=new Date(hoje.getTime()-6*86400000);
+  else if(PER.v==='30') ini=new Date(hoje.getTime()-29*86400000);
+  else { if(!$('de').value||!$('ate').value) return null; ini=new Date($('de').value+'T00:00:00'); fim=new Date(new Date($('ate').value+'T00:00:00').getTime()+86400000); if(fim<=ini) return null; }
+  return {ini:ini,fim:fim,ant:new Date(ini.getTime()-(fim-ini))};
+}
+document.querySelectorAll('#per button').forEach(function(b){ b.onclick=function(){
+  document.querySelectorAll('#per button').forEach(function(x){x.classList.toggle('on',x===b);}); PER.v=b.dataset.v;
+  $('custom').style.display=PER.v==='custom'?'inline':'none';
+  if(PER.v==='custom'){ if(!$('de').value){ $('ate').value=iso(new Date()); $('de').value=iso(Date.now()-13*86400000); } }
+  carregar(); }; });
+document.querySelectorAll('#gran button').forEach(function(b){ b.onclick=function(){
+  document.querySelectorAll('#gran button').forEach(function(x){x.classList.toggle('on',x===b);}); GRAN=b.dataset.v; renderHist(); }; });
+document.querySelectorAll('.tab').forEach(function(b){ b.onclick=function(){
+  document.querySelectorAll('.tab').forEach(function(x){x.classList.toggle('on',x===b);});
+  document.querySelectorAll('.page').forEach(function(x){x.classList.toggle('on',x.id==='p-'+b.dataset.p);});
+  if(b.dataset.p==='apps'){ curApp=null; renderApps(); } window.scrollTo(0,0); }; });
+
+// ============ DADOS ============
+function erroRegras(e){
+  console.error(e);
+  bloquear('<div class="aviso"><b>O banco de dados ainda não permite ler a telemetria.</b><br>É preciso adicionar a regra da coleção <code>telemetria</code> no Firebase do ORST Hub (Console do Firebase → projeto orst-hub → Firestore → Regras). O texto da regra está no arquivo <code>firestore-telemetria.rules</code> do repositório e as instruções em <code>TELEMETRIA.md</code>.<br><span style="font-size:12px;opacity:.8">Detalhe técnico: '+esc(e.code||e.message)+'</span></div>');
+  $('st').textContent='Aguardando configuração';
+}
+function carregar(){
+  var p=periodo(); if(!p) return;
+  $('st').textContent='Carregando…';
+  var q=db.collection('telemetria').where('ts','>=',p.ant).where('ts','<',p.fim).orderBy('ts').limit(LIMITE);
+  var integ=Promise.all(APPS.concat([{id:'hub'}]).map(function(a){
+    if(INTEG[a.id]) return Promise.resolve();
+    return db.collection('telemetria').where('app','==',a.id).limit(1).get().then(function(s){ INTEG[a.id]=!s.empty; });
+  }));
+  Promise.all([q.get(),integ]).then(function(r){
+    var all=r[0].docs.map(function(d){ var x=d.data(); x.t=x.ts&&x.ts.toDate?x.ts.toDate():new Date(x.ts); return x; });
+    truncado=r[0].size>=LIMITE;
+    E=all.filter(function(x){return x.t>=p.ini;}); EP=all.filter(function(x){return x.t<p.ini;});
+    $('conteudo').style.display='block'; $('bloqueio').innerHTML='';
+    $('st').textContent='Atualizado '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+    render();
+  }).catch(erroRegras);
+}
+
+// ============ METRICAS ============
+function filtro(arr,app){ return arr.filter(function(x){ return app? x.app===app : x.app!=='hub'; }); }
+function metricas(ev,evAnt){
+  var us=uniq(ev.map(function(x){return x.vid;}));
+  var aces=ev.filter(function(x){return x.ev==='abertura';}).length;
+  var acoes=ev.filter(function(x){return x.ev==='funcionalidade';}).length;
+  var logins=ev.filter(function(x){return x.ev==='login';}).length;
+  var tempo=ev.filter(function(x){return x.ev==='tempo';}).reduce(function(a,x){return a+(x.seg||0);},0);
+  var voltaram=uniq(ev.filter(function(x){return x.ev==='retorno';}).map(function(x){return x.vid;})).length;
+  var diasPorUser={}; ev.forEach(function(x){ (diasPorUser[x.vid]=diasPorUser[x.vid]||{})[x.dia]=1; });
+  var dias=us.length? us.reduce(function(a,v){return a+Object.keys(diasPorUser[v]).length;},0)/us.length : 0;
+  var ant=evAnt? uniq(evAnt.map(function(x){return x.vid;})) : [];
+  var ret=ant.filter(function(v){return us.indexOf(v)>=0;}).length;
+  var ult=ev.reduce(function(m,x){return !m||x.t>m?x.t:m;},null);
+  return {usuarios:us.length,acessos:aces,acoes:acoes,logins:logins,tempo:tempo,voltaram:voltaram,
+    freq:us.length?aces/us.length:0, dias:dias, retBase:ant.length, ret:ret, ult:ult, tempoAcesso:aces?tempo/aces:0};
+}
+function funcs(ev){
+  var m={}; ev.filter(function(x){return x.ev==='funcionalidade'&&x.f;}).forEach(function(x){ var o=m[x.f]=m[x.f]||{n:0,u:{}}; o.n++; o.u[x.vid]=1; });
+  return Object.keys(m).map(function(k){return {f:k,n:m[k].n,u:Object.keys(m[k].u).length};}).sort(function(a,b){return b.n-a.n;});
+}
+function statusApp(id,m){
+  if(!INTEG[id]) return '<span class="bd b-wait">Aguardando integração</span>';
+  return m.usuarios? '<span class="bd b-ok">Integrado</span>' : '<span class="bd b-idle">Sem uso no período</span>';
+}
+
+// ============ RENDER ============
+function render(){
+  var s=$('fapp'), v=s.value;
+  s.innerHTML='<option value="">Todos os aplicativos</option>'+APPS.map(function(a){return '<option value="'+a.id+'">'+esc(a.nome)+'</option>';}).join(''); s.value=v;
+  renderGeral(); renderApps(); renderFunc(); renderHist();
+}
+function kpi(v,l,d){ return '<div class="kpi"><div class="v">'+v+'</div><div class="l">'+l+'</div>'+(d?'<div class="d">'+d+'</div>':'')+'</div>'; }
+function renderGeral(){
+  var fa=$('fapp').value, ev=filtro(E,fa), m=metricas(ev,filtro(EP,fa));
+  var integ=APPS.filter(function(a){return INTEG[a.id];}).length;
+  $('kpis').innerHTML=kpi(nf(m.usuarios),'Usuários ativos','aparelhos distintos')+kpi(nf(m.acessos),'Acessos aos apps',m.usuarios?(m.freq.toFixed(1).replace('.',',')+' por usuário'):'')+
+    kpi(APPS.length,'Aplicativos monitorados',integ+' com integração ativa')+kpi(nf(m.acoes),'Ações realizadas','funcionalidades usadas');
+  $('trunc').innerHTML=truncado?'<div class="aviso">O período tem mais de '+nf(LIMITE)+' eventos; os números mostram só os primeiros. Escolha um período menor.</div>':'';
+  $('g-apps').innerHTML=APPS.map(function(a){ var mm=metricas(filtro(E,a.id),filtro(EP,a.id));
+    return '<div class="app" onclick="abrirApp(\''+a.id+'\')"><img src="'+a.icone+'" alt=""><div style="flex:1;min-width:0"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="nm">'+esc(a.nome)+'</span>'+statusApp(a.id,mm)+'</div>'+
+      '<div class="nums"><span><b>'+nf(mm.usuarios)+'</b> usuários</span><span><b>'+nf(mm.acessos)+'</b> acessos</span><span><b>'+nf(mm.acoes)+'</b> ações</span></div>'+
+      '<div class="meta" style="margin-top:2px">Último acesso: '+(mm.ult?quando(mm.ult):(INTEG[a.id]?'fora do período':'—'))+'</div></div></div>'; }).join('');
+  var rk=APPS.map(function(a){ return {a:a,n:filtro(E,a.id).filter(function(x){return x.ev==='abertura';}).length}; }).sort(function(x,y){return y.n-x.n;});
+  var mx=Math.max.apply(null,rk.map(function(x){return x.n;}).concat([0]));
+  $('g-rank').innerHTML=mx? rk.map(function(x){ return hb(x.a.nome,x.n,mx,nf(x.n)+' acessos'); }).join('') : '<div class="empty">Nenhum acesso no período.</div>';
+  var hub=funcsHub();
+  var mh=hub.length?hub[0].n:0;
+  $('g-hub').innerHTML=hub.length? hub.map(function(x){ return hb(nApp(x.f),x.n,mh,nf(x.n)+' cliques · '+nf(x.u)+' usuários'); }).join('') : '<div class="empty">'+(INTEG.hub?'Nenhum clique nos cards no período.':'Aguardando os primeiros cliques nos cards do Hub.')+'</div>';
+  $('g-chart').innerHTML=chart(serie(ev,'dia'));
+}
+function funcsHub(){
+  var m={}; E.filter(function(x){return x.app==='hub'&&x.ev==='abrir_app';}).forEach(function(x){ var o=m[x.f]=m[x.f]||{n:0,u:{}}; o.n++; o.u[x.vid]=1; });
+  return Object.keys(m).map(function(k){return {f:k,n:m[k].n,u:Object.keys(m[k].u).length};}).sort(function(a,b){return b.n-a.n;});
+}
+function hb(nome,n,mx,tip){ return '<div class="hb" title="'+esc(nome+': '+tip)+'"><span class="nm">'+esc(nome)+'</span><div class="tr'+(n?'':' z')+'"><i style="width:'+(mx?Math.max(n?1:0,n*100/mx):0)+'%"></i></div><span class="pv">'+nf(n)+'</span></div>'; }
+
+function abrirApp(id){ curApp=id; document.querySelector('.tab[data-p=apps]').click(); curApp=id; renderApps(); }
+function renderApps(){
+  var el=$('a-view');
+  if(!curApp){
+    el.innerHTML='<div class="ph"><div><h2>Aplicativos</h2><p>Relatório individual de cada aplicativo no período.</p></div></div>'+
+      '<div class="card tw"><table><thead><tr><th>Aplicativo</th><th>Situação</th><th class="n">Usuários</th><th class="n">Acessos</th><th class="n">Ações</th><th class="n">Tempo de uso</th><th class="n">Retenção</th><th>Último acesso</th></tr></thead><tbody>'+
+      APPS.map(function(a){ var m=metricas(filtro(E,a.id),filtro(EP,a.id));
+        return '<tr class="click" onclick="abrirApp(\''+a.id+'\')"><td><b>'+esc(a.nome)+'</b></td><td>'+statusApp(a.id,m)+'</td><td class="n">'+nf(m.usuarios)+'</td><td class="n">'+nf(m.acessos)+'</td><td class="n">'+nf(m.acoes)+'</td><td class="n">'+dur(m.tempo)+'</td><td class="n">'+(m.retBase?pct(m.ret,m.retBase):'—')+'</td><td>'+(m.ult?quando(m.ult):'—')+'</td></tr>'; }).join('')+
+      '</tbody></table></div>';
+    return;
+  }
+  var a=APPS.find(function(x){return x.id===curApp;}), ev=filtro(E,a.id), m=metricas(ev,filtro(EP,a.id)), fs=funcs(ev);
+  var h='<div style="margin-bottom:12px"><button class="btn sm" onclick="curApp=null;renderApps()">← Todos os aplicativos</button></div>'+
+    '<div class="ph"><div class="ttl-app"><img src="'+a.icone+'" alt=""><div><h2>'+esc(a.nome)+'</h2><p>'+statusApp(a.id,m)+' <a href="'+a.url+'" target="_blank" rel="noopener" style="font-size:12px;color:var(--ink3)">abrir app ↗</a></p></div></div></div>';
+  if(!INTEG[a.id]){
+    el.innerHTML=h+'<div class="aviso">Este aplicativo ainda não enviou nenhum evento. Ele aparece com dados assim que a versão com o <code>orst-telemetria.js</code> for publicada e alguém usar o app.</div>'; return;
+  }
+  h+='<div class="kpis">'+kpi(nf(m.usuarios),'Usuários ativos')+kpi(nf(m.acessos),'Acessos',m.usuarios?m.freq.toFixed(1).replace('.',',')+' por usuário':'')+
+    kpi(dur(m.tempo),'Tempo de uso',m.acessos?dur(m.tempoAcesso)+' por acesso':'')+kpi(m.retBase?pct(m.ret,m.retBase):'—','Retenção',m.retBase?m.ret+' de '+m.retBase+' do período anterior':'sem usuários no período anterior')+'</div>';
+  h+='<div class="grid2"><div class="card"><div class="sec">Resumo do período</div>'+
+    stat('Último acesso',m.ult?fmtDH(m.ult):'—')+stat('Frequência',m.usuarios?m.dias.toFixed(1).replace('.',',')+' dia(s) de uso por usuário':'—')+
+    stat('Usuários que voltaram em outro dia',nf(m.voltaram))+stat('Logins',nf(m.logins))+stat('Ações realizadas',nf(m.acoes))+
+    stat('Acessos pelo celular',pct(ev.filter(function(x){return x.ev==='abertura'&&x.plat==='mobile';}).length,m.acessos))+
+    stat('Acessos pelo app instalado',pct(ev.filter(function(x){return x.ev==='abertura'&&x.pwa;}).length,m.acessos))+'</div>'+
+    '<div class="card"><div class="sec">Funcionalidades mais usadas</div>'+(fs.length? fs.slice(0,10).map(function(x){return hb(x.f,x.n,fs[0].n,nf(x.n)+' usos · '+nf(x.u)+' usuários');}).join('') : '<div class="empty">Nenhuma funcionalidade registrada no período.</div>')+'</div></div>';
+  var usadas=fs.map(function(x){return x.f;}), nao=(a.funcionalidades||[]).filter(function(f){return usadas.indexOf(f)<0;});
+  var pouco=fs.filter(function(x){return x.n<=2;});
+  h+='<div class="grid2"><div class="card"><div class="sec">Não usadas no período</div>'+(nao.length? '<div style="display:flex;flex-wrap:wrap;gap:6px">'+nao.map(function(f){return '<span class="bd b-wait">'+esc(f)+'</span>';}).join('')+'</div>' : '<div class="empty">Todas as funcionalidades catalogadas foram usadas.</div>')+'</div>'+
+    '<div class="card"><div class="sec">Pouco usadas (até 2 usos)</div>'+(pouco.length? '<div style="display:flex;flex-wrap:wrap;gap:6px">'+pouco.map(function(x){return '<span class="bd b-idle">'+esc(x.f)+' · '+x.n+'</span>';}).join('')+'</div>' : '<div class="empty">Nenhuma.</div>')+'</div></div>';
+  h+='<div class="card"><div class="sec">Evolução de acessos</div>'+chart(serie(ev,'dia'))+'</div>';
+  el.innerHTML=h;
+}
+function stat(l,v){ return '<div class="stat"><span>'+l+'</span><b>'+v+'</b></div>'; }
+function renderFunc(){
+  var fa=$('fapp').value, lista=fa?APPS.filter(function(a){return a.id===fa;}):APPS;
+  $('f-view').innerHTML=lista.map(function(a){
+    var fs=funcs(filtro(E,a.id)), mx=fs.length?fs[0].n:0, usadas=fs.map(function(x){return x.f;});
+    var nao=(a.funcionalidades||[]).filter(function(f){return usadas.indexOf(f)<0;});
+    if(!INTEG[a.id]) return '<div class="card"><div class="sec">'+esc(a.nome)+'<span class="sp"></span><span class="bd b-wait">Aguardando integração</span></div><div class="empty">Sem dados ainda.</div></div>';
+    return '<div class="card"><div class="sec">'+esc(a.nome)+'</div><div class="tw"><table><thead><tr><th>Funcionalidade</th><th style="width:40%"></th><th class="n">Usos</th><th class="n">Usuários</th></tr></thead><tbody>'+
+      fs.map(function(x){ return '<tr><td>'+esc(x.f)+'</td><td><div class="hb" style="grid-template-columns:1fr;padding:0"><div class="tr"><i style="width:'+(x.n*100/mx)+'%"></i></div></div></td><td class="n">'+nf(x.n)+'</td><td class="n">'+nf(x.u)+'</td></tr>'; }).join('')+
+      nao.map(function(f){ return '<tr><td style="color:var(--ink3)">'+esc(f)+'</td><td><span class="meta">não usada</span></td><td class="n">0</td><td class="n">0</td></tr>'; }).join('')+
+      (fs.length||nao.length?'':'<tr><td colspan="4" class="empty">Nenhuma funcionalidade registrada.</td></tr>')+'</tbody></table></div></div>';
+  }).join('');
+}
+// séries temporais
+function chave(dia,g){
+  if(g==='dia') return dia;
+  if(g==='mes') return dia.slice(0,7);
+  var d=new Date(dia+'T00:00:00'), w=(d.getDay()+6)%7; d.setDate(d.getDate()-w); return iso(d); // semana começa na segunda
+}
+function rotulo(k,g){ if(g==='dia') return fmtD(k); if(g==='mes'){ var m=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez']; return m[+k.slice(5,7)-1]+'/'+k.slice(2,4); } return 'sem. '+fmtD(k); }
+function serie(ev,g){
+  var p=periodo(), ks=[], seen={};
+  for(var d=new Date(p.ini); d<p.fim; d=new Date(d.getTime()+86400000)){ var k=chave(iso(d),g); if(!seen[k]){ seen[k]=1; ks.push(k); } }
+  var b={}; ks.forEach(function(k){ b[k]={k:k,acessos:0,acoes:0,logins:0,tempo:0,u:{}}; });
+  ev.forEach(function(x){ var o=b[chave(x.dia,g)]; if(!o) return; o.u[x.vid]=1;
+    if(x.ev==='abertura') o.acessos++; else if(x.ev==='funcionalidade') o.acoes++; else if(x.ev==='login') o.logins++; else if(x.ev==='tempo') o.tempo+=(x.seg||0); });
+  return {g:g,pts:ks.map(function(k){ var o=b[k]; o.usuarios=Object.keys(o.u).length; return o; })};
+}
+function chart(s){
+  var pts=s.pts, mx=Math.max.apply(null,pts.map(function(p){return p.acessos;}).concat([0]));
+  if(!mx) return '<div class="empty">Nenhum acesso no período.</div>';
+  var top=Math.max(1,Math.ceil(mx/ (mx>10?5:1))*(mx>10?5:1)), mid=Math.round(top/2);
+  var h='<div class="chart">'+[top,mid].map(function(v){ return '<div class="grid" style="bottom:'+(v*100/top)+'%"><span class="gl">'+v+'</span></div>'; }).join('')+
+    pts.map(function(p){ return '<div class="c" data-t="'+esc(rotulo(p.k,s.g))+'|'+p.acessos+'|'+p.usuarios+'|'+p.acoes+'"><i style="height:'+(p.acessos*100/top)+'%"></i></div>'; }).join('')+'</div>';
+  var n=pts.length, lab=n===1?[0]:n<=8?pts.map(function(_,i){return i;}):[0,Math.floor(n/2),n-1];
+  h+='<div class="xl">'+lab.map(function(i){return '<span>'+rotulo(pts[i].k,s.g)+'</span>';}).join('')+'</div>';
+  return h;
+}
+function renderHist(){
+  if(!E) return;
+  var fa=$('fapp').value, s=serie(filtro(E,fa),GRAN);
+  $('h-chart').innerHTML=chart(s);
+  $('h-tab').innerHTML=s.pts.slice().reverse().map(function(p){ return '<tr><td>'+rotulo(p.k,GRAN)+'</td><td class="n">'+nf(p.usuarios)+'</td><td class="n">'+nf(p.acessos)+'</td><td class="n">'+nf(p.acoes)+'</td><td class="n">'+nf(p.logins)+'</td><td class="n">'+dur(p.tempo)+'</td></tr>'; }).join('');
+}
+// tooltip das barras
+document.addEventListener('mousemove',function(e){
+  var c=e.target.closest&&e.target.closest('.chart .c'), t=$('tip');
+  if(!c){ t.style.display='none'; return; }
+  var d=c.dataset.t.split('|');
+  t.innerHTML='<div>'+esc(d[0])+'</div><div>Acessos <b>'+d[1]+'</b></div><div>Usuários <b>'+d[2]+'</b></div><div>Ações <b>'+d[3]+'</b></div>';
+  t.style.display='block'; var x=e.clientX+14, y=e.clientY+14;
+  if(x+t.offsetWidth>innerWidth-8) x=e.clientX-t.offsetWidth-14; t.style.left=x+'px'; t.style.top=y+'px';
+});
+iniciar();
+</script>
+</body>
+</html>
