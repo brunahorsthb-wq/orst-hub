@@ -1,5 +1,5 @@
 // ORST Hub — Service Worker v1.0
-var CACHE = 'orst-hub-v4';
+var CACHE = 'orst-hub-v5';
 var ASSETS = [
   '/orst-hub/',
   '/orst-hub/index.html',
@@ -7,7 +7,9 @@ var ASSETS = [
   '/orst-hub/implantacao.html',
   '/orst-hub/manifest.json',
   '/orst-hub/icon-192.png',
-  '/orst-hub/icon-512.png'
+  '/orst-hub/icon-512.png',
+  '/orst-hub/app-cafe.png',
+  '/orst-hub/app-dona.png'
 ];
 
 // Instala e cacheia os assets principais
