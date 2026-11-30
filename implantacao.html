@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0d2d4f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>ORST Implantação</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#0d2d4f;--navy2:#0f3460;--cream:#f0ead8;--nude:#f5f0e8;--nude2:#ede6d8;--nude3:#e4dace;
+  --warm:#c4a882;--warm2:#a8896a;
+  --green:#5a7a5a;--green-bg:#edf2ed;--green-t:#2d5a2d;
+  --red:#c94040;--red-bg:#fce8e8;--red-t:#7a2020;
+  --blue:#1e6faa;--blue-bg:#e6f0fb;--blue-t:#0c3f6e;
+  --amber:#9a6010;--amber-bg:#fef3e0;--amber-t:#6b3e06;
+  --gray-bg:#efece6;--gray-t:#5d554c;
+  --ink:#1a1612;--ink2:#3d3630;--ink3:#7a6f64;
+  --surface:#fff;--border:rgba(26,22,18,0.08);--border2:rgba(26,22,18,0.15);
+  --shadow:0 2px 8px rgba(26,22,18,0.06),0 8px 24px rgba(26,22,18,0.04);
+  --r:12px;--fs:'Cormorant Garamond',serif;--fn:'DM Sans',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--fn);background:var(--nude);color:var(--ink);font-size:14px;min-height:100vh}
+button{font-family:inherit;cursor:pointer}
+input,select,textarea{font-family:inherit;font-size:14px;color:var(--ink)}
+.top{background:var(--navy);color:var(--cream);padding:14px 20px;display:flex;align-items:center;gap:12px}
+.top a.back{background:rgba(255,255,255,.1);color:var(--cream);text-decoration:none;padding:5px 13px;border-radius:100px;font-size:13px}
+.top h1{font-family:var(--fs);font-weight:300;font-size:22px;flex:1}
+.top h1 em{font-style:italic;color:var(--warm)}
+.sync{font-size:11px;opacity:.7;text-align:right}
+.tabs{display:flex;gap:4px;padding:10px 20px;background:var(--nude2);border-bottom:1px solid var(--border);overflow-x:auto;position:sticky;top:0;z-index:19}
+.tab{border:none;background:transparent;padding:8px 14px;border-radius:100px;font-size:13px;color:var(--ink3);white-space:nowrap}
+.tab.on{background:var(--navy);color:var(--cream)}
+main{max-width:1080px;margin:0 auto;padding:20px 16px 90px}
+.page{display:none}.page.on{display:block}
+.ph{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.ph h2{font-family:var(--fs);font-weight:400;font-size:28px}
+.ph p{color:var(--ink3);font-size:13px}
+.btn{border:1px solid var(--border2);background:var(--surface);padding:8px 14px;border-radius:9px;font-size:13px;color:var(--ink)}
+.btn.p{background:var(--navy);border-color:var(--navy);color:var(--cream)}
+.btn.sm{padding:4px 10px;font-size:12px}
+.btn.dg{color:var(--red);border-color:rgba(201,64,64,.3)}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:14px 16px;box-shadow:var(--shadow)}
+.kpi .l{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink3)}
+.kpi .v{font-family:var(--fs);font-size:34px;font-weight:500;line-height:1.1;margin-top:4px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:16px 18px;box-shadow:var(--shadow);margin-bottom:12px}
+.card h3{font-size:15px;font-weight:600;margin-bottom:2px}
+.card .meta{font-size:12px;color:var(--ink3)}
+.sec{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink3);margin:6px 0 10px;font-weight:600}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sp{flex:1}
+.bd{display:inline-block;font-size:11px;font-weight:600;padding:3px 9px;border-radius:100px;white-space:nowrap}
+.b-gray{background:var(--gray-bg);color:var(--gray-t)}.b-blue{background:var(--blue-bg);color:var(--blue-t)}
+.b-amber{background:var(--amber-bg);color:var(--amber-t)}.b-green{background:var(--green-bg);color:var(--green-t)}
+.b-red{background:var(--red-bg);color:var(--red-t)}
+.bar{height:6px;background:var(--nude3);border-radius:10px;overflow:hidden;margin:10px 0 4px}
+.bar i{display:block;height:100%;background:var(--green);border-radius:10px}
+.chk{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:13px;cursor:pointer}
+.chk input{width:16px;height:16px;accent-color:var(--navy)}
+.chk.done span{text-decoration:line-through;color:var(--ink3)}
+.log{border-left:2px solid var(--nude3);padding:2px 0 2px 10px;margin:6px 0;font-size:13px}
+.log b{font-size:11px;color:var(--ink3);font-weight:500;display:block}
+.det{margin-top:12px;padding-top:12px;border-top:1px solid var(--border)}
+.empty{text-align:center;color:var(--ink3);padding:30px 10px;font-size:13px}
+.li{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);font-size:13px}
+.li:last-child{border-bottom:none}
+.cd{font-family:var(--fs);font-size:22px;font-weight:500;min-width:54px;text-align:center;line-height:1}
+.cd small{display:block;font-family:var(--fn);font-size:10px;color:var(--ink3)}
+.filters{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.filters select,.filters input{border:1px solid var(--border2);border-radius:8px;padding:7px 10px;background:var(--surface)}
+.banner{background:var(--amber-bg);color:var(--amber-t);border-radius:10px;padding:10px 14px;font-size:13px;margin-bottom:16px}
+.banner a{color:inherit;font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink3);padding:8px;border-bottom:1px solid var(--border2);font-weight:600}
+td{padding:9px 8px;border-bottom:1px solid var(--border);vertical-align:top}
+.tw{overflow-x:auto}
+/* modal */
+.mb{position:fixed;inset:0;background:rgba(13,45,79,.45);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+.mb.on{display:flex}
+.md{background:var(--surface);border-radius:14px;width:100%;max-width:520px;max-height:90vh;overflow:auto;padding:20px}
+.md h3{font-family:var(--fs);font-size:24px;font-weight:400;margin-bottom:14px}
+.fg{margin-bottom:12px}
+.fg label{display:block;font-size:12px;color:var(--ink3);margin-bottom:4px;font-weight:500}
+.fg input,.fg select,.fg textarea{width:100%;border:1px solid var(--border2);border-radius:8px;padding:9px 11px;background:#fff}
+.fg textarea{min-height:80px;resize:vertical}
+.f2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mf{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:100px;font-size:13px;opacity:0;transition:opacity .3s;z-index:60;pointer-events:none}
+.toast.on{opacity:1}
+@media (max-width:760px){
+  .kpis{grid-template-columns:1fr 1fr}.grid2{grid-template-columns:1fr}
+  .top h1{font-size:19px}.f2{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="top">
+  <a class="back" href="index.html">&#8592; Hub</a>
+  <h1>Implantação de <em>Tecnologia</em></h1>
+  <div class="sync" id="sync">—</div>
+</div>
+<nav class="tabs" id="tabs">
+  <button class="tab on" data-p="painel">Painel</button>
+  <button class="tab" data-p="impl">Implantações</button>
+  <button class="tab" data-p="missoes">Missões</button>
+  <button class="tab" data-p="trein">Treinamentos</button>
+  <button class="tab" data-p="ti">Chamados TI</button>
+  <button class="tab" data-p="lojas">Lojas & Equipe</button>
+</nav>
+<main>
+  <div id="login-banner" class="banner" style="display:none">Você não está conectado: os dados ficam só neste aparelho. <a href="index.html">Entre no ORST Hub</a> para sincronizar na nuvem.</div>
+
+  <!-- PAINEL -->
+  <section class="page on" id="p-painel">
+    <div class="ph"><div><h2>Painel</h2><p id="hoje"></p></div>
+      <div class="row"><button class="btn" onclick="copiarResumo()">Copiar resumo p/ WhatsApp</button></div></div>
+    <div class="kpis" id="kpis"></div>
+    <div class="grid2">
+      <div class="card"><div class="sec">Próximas datas</div><div id="agenda"></div></div>
+      <div class="card"><div class="sec">Implantações ativas</div><div id="ativas"></div></div>
+    </div>
+    <div class="card"><div class="sec">Chamados abertos com o TI</div><div id="ti-abertos"></div></div>
+  </section>
+
+  <!-- IMPLANTACOES -->
+  <section class="page" id="p-impl">
+    <div class="ph"><div><h2>Implantações</h2><p>Cada sistema em cada loja, com etapas, diário e responsável.</p></div>
+      <button class="btn p" onclick="formImpl()">+ Nova implantação</button></div>
+    <div class="filters">
+      <select id="fi-status" onchange="render()"><option value="">Todos os status</option></select>
+      <select id="fi-loja" onchange="render()"><option value="">Todas as lojas</option></select>
+      <select id="fi-resp" onchange="render()"><option value="">Todos os responsáveis</option></select>
+    </div>
+    <div id="impl-list"></div>
+  </section>
+
+  <!-- MISSOES -->
+  <section class="page" id="p-missoes">
+    <div class="ph"><div><h2>Missões</h2><p>Metas e regras novas, com data em que começam a contar.</p></div>
+      <button class="btn p" onclick="formMissao()">+ Nova missão</button></div>
+    <div id="missoes-list"></div>
+  </section>
+
+  <!-- TREINAMENTOS -->
+  <section class="page" id="p-trein">
+    <div class="ph"><div><h2>Treinamentos</h2><p>Quem foi treinado, em quê e quando.</p></div>
+      <button class="btn p" onclick="formTrein()">+ Registrar treinamento</button></div>
+    <div class="card tw"><table><thead><tr><th>Data</th><th>Loja</th><th>Assunto</th><th>Pessoas</th><th>Obs.</th><th></th></tr></thead><tbody id="trein-list"></tbody></table></div>
+  </section>
+
+  <!-- TI -->
+  <section class="page" id="p-ti">
+    <div class="ph"><div><h2>Chamados TI</h2><p>Dúvidas e ajustes de tela vindos das lojas, encaminhados ao TI.</p></div>
+      <button class="btn p" onclick="formTI()">+ Novo chamado</button></div>
+    <div id="ti-list"></div>
+  </section>
+
+  <!-- LOJAS -->
+  <section class="page" id="p-lojas">
+    <div class="ph"><div><h2>Lojas & Equipe</h2><p>Lojas, contatos e pessoas do time de tecnologia.</p></div>
+      <div class="row"><button class="btn" onclick="formPessoa()">+ Pessoa</button><button class="btn p" onclick="formLoja()">+ Loja</button></div></div>
+    <div class="grid2">
+      <div class="card"><div class="sec">Lojas</div><div id="lojas-list"></div></div>
+      <div class="card"><div class="sec">Equipe</div><div id="pessoas-list"></div></div>
+    </div>
+    <div class="card"><div class="sec">Dados</div>
+      <div class="row"><button class="btn" onclick="exportar()">Baixar backup (JSON)</button>
+      <label class="btn">Restaurar backup<input type="file" accept=".json" style="display:none" onchange="importar(this)"></label></div></div>
+  </section>
+</main>
+
+<div class="mb" id="mb" onclick="if(event.target===this)fecha()"><div class="md" id="md"></div></div>
+<div class="toast" id="toast"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+// ================= CONFIG =================
+var FB_CONFIG = {
+  apiKey:"AIzaSyDckc-dqMWclEyy5VD1e9atvA1Q-kHPaqk", authDomain:"orst-hub.firebaseapp.com", projectId:"orst-hub",
+  storageBucket:"orst-hub.firebasestorage.app", messagingSenderId:"1006455236726", appId:"1:1006455236726:web:b5c2e333e96648006c9757"
+};
+var LS_KEY = 'orst_implantacao_v1';
+var STATUS_IMPL = ['Planejada','Em andamento','Treinamento','Operação assistida','Concluída','Pausada'];
+var STATUS_COR  = {'Planejada':'b-gray','Em andamento':'b-blue','Treinamento':'b-amber','Operação assistida':'b-amber','Concluída':'b-green','Pausada':'b-red',
+                   'Aberto':'b-red','Enviado ao TI':'b-amber','Resolvido':'b-green','Ativa':'b-blue','Agendada':'b-gray'};
+var ETAPAS_PADRAO = ['Alinhar com o gerente da loja','Levantar processo atual da loja','Acessos e configuração prontos',
+  'Treinar a equipe','Operação assistida (acompanhar na loja)','Ajustes de tela com o TI','Validação final com a gerência'];
+
+var S = null, db = null, auth = null, user = null, saveTimer = null;
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+function $(i){ return document.getElementById(i); }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+function hojeISO(){ var d=new Date(); d.setMinutes(d.getMinutes()-d.getTimezoneOffset()); return d.toISOString().slice(0,10); }
+function fmt(iso){ if(!iso) return '—'; var p=iso.split('-'); return p[2]+'/'+p[1]+'/'+p[0]; }
+function dias(iso){ if(!iso) return null; return Math.round((new Date(iso+'T00:00:00') - new Date(hojeISO()+'T00:00:00'))/86400000); }
+function nomeLoja(id){ var l=S.lojas.find(function(x){return x.id===id;}); return l?l.nome:'—'; }
+function bd(t){ return '<span class="bd '+(STATUS_COR[t]||'b-gray')+'">'+esc(t)+'</span>'; }
+function toast(m){ var t=$('toast'); t.textContent=m; t.classList.add('on'); setTimeout(function(){t.classList.remove('on');},2200); }
+
+// ================= DADOS INICIAIS =================
+function seed(){
+  var cp = uid(), joao = uid();
+  return {
+    lojas:[{id:cp,nome:'CP',cidade:'',contato:''},{id:joao,nome:'Loja do João',cidade:'',contato:'João'}],
+    pessoas:[{id:uid(),nome:'Bruna',papel:'Implantação / conexão lojas'},{id:uid(),nome:'Vander',papel:'Processos e desenvolvimento'},{id:uid(),nome:'TI',papel:'Ajustes de tela e sistemas'}],
+    impl:[
+      {id:uid(),sistema:'Logística',lojaId:joao,resp:'Bruna',status:'Planejada',inicio:'2026-12-01',prazo:'',
+       etapas:ETAPAS_PADRAO.map(function(t){return {t:t,ok:false};}),
+       diario:[{d:'2026-11-30',txt:'Início combinado com o João para amanhã. Não fui hoje porque a loja está enrolada com a descarga de piso.'}]},
+      {id:uid(),sistema:'Fênix',lojaId:cp,resp:'Bruna',status:'Em andamento',inicio:'2026-11-30',prazo:'',
+       etapas:['Testar fluxos principais','Anotar dúvidas e erros de tela','Enviar ajustes ao TI','Validar correções'].map(function(t){return {t:t,ok:false};}),
+       diario:[{d:'2026-11-30',txt:'Aproveitando o dia em CP para testar o Fênix.'}]}
+    ],
+    missoes:[
+      {id:uid(),titulo:'Central de Relacionamentos',desc:'Missão concluída.',conta:'',prazo:'',status:'Concluída'},
+      {id:uid(),titulo:'Orçamentos em aberto atrasados',desc:'Passam a contar na meta. Treinar a equipe antes do início.',conta:'2026-12-05',prazo:'',status:'Agendada'},
+      {id:uid(),titulo:'Bloqueio da meta semanal',desc:'Começa a contar junto com os orçamentos atrasados. Treinar a equipe.',conta:'2026-12-05',prazo:'',status:'Agendada'},
+      {id:uid(),titulo:'Treinar equipes nas novas regras (orçamentos + bloqueio de meta)',desc:'Dúvidas na tela → abrir chamado para o TI.',conta:'',prazo:'2026-12-04',status:'Ativa'}
+    ],
+    trein:[], chamados:[]
+  };
+}
+
+// ================= PERSISTENCIA =================
+function setSync(t){ $('sync').textContent=t; }
+function loadLocal(){ try{ var r=localStorage.getItem(LS_KEY); return r?JSON.parse(r):null; }catch(e){ return null; } }
+function saveLocal(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(S)); }catch(e){} }
+function docRef(){ return db.collection('users').doc(user.uid).collection('implantacao').doc('estado'); }
+function salvar(){
+  S._upd = Date.now(); saveLocal(); render();
+  if(!user){ setSync('Salvo neste aparelho'); return; }
+  setSync('Salvando…'); clearTimeout(saveTimer);
+  saveTimer = setTimeout(function(){
+    docRef().set({json:JSON.stringify(S), _ts:firebase.firestore.FieldValue.serverTimestamp()})
+      .then(function(){ setSync('Sincronizado ✓'); })
+      .catch(function(e){ console.error(e); setSync('Erro ao sincronizar (salvo local)'); });
+  }, 600);
+}
+function norm(s){ ['lojas','pessoas','impl','missoes','trein','chamados'].forEach(function(k){ if(!Array.isArray(s[k])) s[k]=[]; }); return s; }
+function iniciar(){
+  S = norm(loadLocal() || seed()); saveLocal(); render();
+  try{
+    firebase.initializeApp(FB_CONFIG); auth=firebase.auth(); db=firebase.firestore();
+  }catch(e){ $('login-banner').style.display='block'; setSync('Offline'); return; }
+  auth.onAuthStateChanged(function(u){
+    user=u;
+    if(!u){ $('login-banner').style.display='block'; setSync('Salvo neste aparelho'); return; }
+    $('login-banner').style.display='none'; setSync('Carregando nuvem…');
+    docRef().get().then(function(d){
+      if(d.exists){
+        var remoto = norm(JSON.parse(d.data().json||'{}'));
+        if((remoto._upd||0) >= (S._upd||0)){ S=remoto; saveLocal(); render(); setSync('Sincronizado ✓'); }
+        else salvar();
+      } else salvar();
+    }).catch(function(e){ console.error(e); setSync('Sem acesso à nuvem (salvo local)'); });
+  });
+}
+
+// ================= NAVEGACAO =================
+document.querySelectorAll('.tab').forEach(function(b){
+  b.onclick=function(){
+    document.querySelectorAll('.tab').forEach(function(x){x.classList.remove('on');}); b.classList.add('on');
+    document.querySelectorAll('.page').forEach(function(x){x.classList.remove('on');}); $('p-'+b.dataset.p).classList.add('on');
+    window.scrollTo(0,0);
+  };
+});
+var abertos = {};
+
+// ================= RENDER =================
+function render(){
+  $('hoje').textContent = new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long',year:'numeric'});
+  renderPainel(); renderImpl(); renderMissoes(); renderTrein(); renderTI(); renderLojas();
+}
+function progresso(i){ if(!i.etapas.length) return 0; return Math.round(i.etapas.filter(function(e){return e.ok;}).length*100/i.etapas.length); }
+function eventos(){
+  var ev=[];
+  S.impl.forEach(function(i){
+    if(i.status==='Concluída') return;
+    if(i.inicio && dias(i.inicio)>=0) ev.push({d:i.inicio,t:'Início: '+i.sistema+' — '+nomeLoja(i.lojaId)});
+    if(i.prazo) ev.push({d:i.prazo,t:'Prazo: '+i.sistema+' — '+nomeLoja(i.lojaId)});
+  });
+  S.missoes.forEach(function(m){
+    if(m.status==='Concluída') return;
+    if(m.conta) ev.push({d:m.conta,t:'Começa a contar: '+m.titulo});
+    if(m.prazo) ev.push({d:m.prazo,t:'Prazo: '+m.titulo});
+  });
+  return ev.sort(function(a,b){return a.d<b.d?-1:1;});
+}
+function cdHtml(iso){
+  var n=dias(iso), txt = n===0?'hoje':n===1?'amanhã':n<0?'há '+(-n)+'d':'em '+n+'d';
+  var cor = n<0?'var(--red)':n<=2?'var(--amber)':'var(--ink)';
+  return '<div class="cd" style="color:'+cor+'">'+fmt(iso).slice(0,5)+'<small>'+txt+'</small></div>';
+}
+function renderPainel(){
+  var ativas=S.impl.filter(function(i){return i.status!=='Concluída';});
+  var concl=S.impl.length-ativas.length;
+  var tiAb=S.chamados.filter(function(c){return c.status!=='Resolvido';});
+  var pessoas=S.trein.reduce(function(a,t){return a+(t.pessoas?t.pessoas.split(',').filter(function(x){return x.trim();}).length:0);},0);
+  $('kpis').innerHTML=[['Implantações ativas',ativas.length],['Concluídas',concl],['Pessoas treinadas',pessoas],['Chamados TI abertos',tiAb.length]]
+    .map(function(k){return '<div class="kpi"><div class="l">'+k[0]+'</div><div class="v">'+k[1]+'</div></div>';}).join('');
+  var ev=eventos().filter(function(e){return dias(e.d)>=-7;}).slice(0,8);
+  $('agenda').innerHTML = ev.length? ev.map(function(e){return '<div class="li">'+cdHtml(e.d)+'<div>'+esc(e.t)+'</div></div>';}).join('') : '<div class="empty">Nada agendado.</div>';
+  $('ativas').innerHTML = ativas.length? ativas.map(function(i){var p=progresso(i);
+    return '<div class="li" style="display:block;cursor:pointer" onclick="irImpl(\''+i.id+'\')"><div class="row"><b>'+esc(i.sistema)+'</b><span class="meta">· '+esc(nomeLoja(i.lojaId))+'</span><span class="sp"></span>'+bd(i.status)+'</div><div class="bar"><i style="width:'+p+'%"></i></div><div class="meta" style="font-size:11px;color:var(--ink3)">'+p+'% das etapas · '+esc(i.resp||'')+'</div></div>';}).join('') : '<div class="empty">Nenhuma implantação ativa.</div>';
+  $('ti-abertos').innerHTML = tiAb.length? tiAb.map(function(c){return '<div class="li">'+bd(c.status)+'<div class="sp"><b>'+esc(c.sistema)+'</b> · '+esc(nomeLoja(c.lojaId))+' — '+esc(c.desc)+'</div><span class="meta">'+fmt(c.data)+'</span></div>';}).join('') : '<div class="empty">Nenhum chamado aberto.</div>';
+}
+function irImpl(id){ abertos[id]=true; document.querySelector('.tab[data-p=impl]').click(); render(); setTimeout(function(){ var e=$('impl-'+id); if(e) e.scrollIntoView({behavior:'smooth'}); },50); }
+function fillSel(id, vals, first){
+  var s=$(id), v=s.value; s.innerHTML='<option value="">'+first+'</option>'+vals.map(function(x){return '<option value="'+esc(x[0])+'">'+esc(x[1])+'</option>';}).join(''); s.value=v;
+}
+function renderImpl(){
+  fillSel('fi-status', STATUS_IMPL.map(function(x){return [x,x];}), 'Todos os status');
+  fillSel('fi-loja', S.lojas.map(function(l){return [l.id,l.nome];}), 'Todas as lojas');
+  var resps={}; S.impl.forEach(function(i){ if(i.resp) resps[i.resp]=1; });
+  fillSel('fi-resp', Object.keys(resps).map(function(x){return [x,x];}), 'Todos os responsáveis');
+  var fs=$('fi-status').value, fl=$('fi-loja').value, fr=$('fi-resp').value;
+  var lst=S.impl.filter(function(i){return (!fs||i.status===fs)&&(!fl||i.lojaId===fl)&&(!fr||i.resp===fr);});
+  $('impl-list').innerHTML = lst.length? lst.map(function(i){
+    var p=progresso(i), op=abertos[i.id];
+    var h='<div class="card" id="impl-'+i.id+'"><div class="row" style="cursor:pointer" onclick="abertos[\''+i.id+'\']=!abertos[\''+i.id+'\'];render()">'+
+      '<div class="sp"><h3>'+esc(i.sistema)+' — '+esc(nomeLoja(i.lojaId))+'</h3><div class="meta">Resp.: '+esc(i.resp||'—')+' · Início '+fmt(i.inicio)+' · Prazo '+fmt(i.prazo)+'</div></div>'+bd(i.status)+'<span class="meta">'+(op?'▲':'▼')+'</span></div>'+
+      '<div class="bar"><i style="width:'+p+'%"></i></div><div class="meta" style="font-size:11px">'+p+'% concluído</div>';
+    if(op){
+      h+='<div class="det"><div class="grid2"><div><div class="sec">Etapas</div>'+
+        i.etapas.map(function(e,k){return '<label class="chk'+(e.ok?' done':'')+'"><input type="checkbox" '+(e.ok?'checked':'')+' onchange="togEtapa(\''+i.id+'\','+k+')"><span>'+esc(e.t)+'</span></label>';}).join('')+
+        '<div class="row" style="margin-top:6px"><input id="ne-'+i.id+'" placeholder="Nova etapa" style="flex:1;border:1px solid var(--border2);border-radius:8px;padding:6px 9px"><button class="btn sm" onclick="addEtapa(\''+i.id+'\')">+</button></div></div>'+
+        '<div><div class="sec">Diário da implantação</div>'+
+        '<div class="row"><input id="nd-'+i.id+'" placeholder="O que aconteceu hoje?" style="flex:1;border:1px solid var(--border2);border-radius:8px;padding:6px 9px" onkeydown="if(event.key===\'Enter\')addDiario(\''+i.id+'\')"><button class="btn sm" onclick="addDiario(\''+i.id+'\')">Anotar</button></div>'+
+        (i.diario.slice().reverse().map(function(d){return '<div class="log"><b>'+fmt(d.d)+'</b>'+esc(d.txt)+'</div>';}).join('')||'<div class="empty">Sem anotações.</div>')+
+        '</div></div><div class="row" style="margin-top:12px"><span class="sp"></span><button class="btn sm" onclick="formImpl(\''+i.id+'\')">Editar</button><button class="btn sm dg" onclick="apagar(\'impl\',\''+i.id+'\')">Excluir</button></div></div>';
+    }
+    return h+'</div>';
+  }).join('') : '<div class="card empty">Nenhuma implantação. Clique em “+ Nova implantação”.</div>';
+}
+function renderMissoes(){
+  var ord={'Ativa':0,'Agendada':1,'Concluída':2};
+  var l=S.missoes.slice().sort(function(a,b){return (ord[a.status]||0)-(ord[b.status]||0);});
+  $('missoes-list').innerHTML = l.length? l.map(function(m){
+    var extra='';
+    if(m.conta && m.status!=='Concluída'){ var n=dias(m.conta); extra = n>0? 'Começa a contar em <b>'+n+' dia(s)</b> ('+fmt(m.conta)+')' : 'Contando desde <b>'+fmt(m.conta)+'</b>'; }
+    if(m.prazo && m.status!=='Concluída'){ var q=dias(m.prazo); extra += (extra?' · ':'')+(q<0?'<span style="color:var(--red)">Atrasada '+(-q)+'d</span>':'Prazo '+fmt(m.prazo)+' ('+(q===0?'hoje':q+'d')+')'); }
+    return '<div class="card"><div class="row"><div class="sp"><h3>'+esc(m.titulo)+'</h3><div class="meta">'+esc(m.desc||'')+'</div>'+(extra?'<div class="meta" style="margin-top:4px">'+extra+'</div>':'')+'</div>'+bd(m.status)+'</div>'+
+      '<div class="row" style="margin-top:10px"><span class="sp"></span>'+(m.status!=='Concluída'?'<button class="btn sm" onclick="concluirMissao(\''+m.id+'\')">Marcar concluída</button>':'')+
+      '<button class="btn sm" onclick="formMissao(\''+m.id+'\')">Editar</button><button class="btn sm dg" onclick="apagar(\'missoes\',\''+m.id+'\')">Excluir</button></div></div>';
+  }).join('') : '<div class="card empty">Nenhuma missão.</div>';
+}
+function renderTrein(){
+  var l=S.trein.slice().sort(function(a,b){return a.data<b.data?1:-1;});
+  $('trein-list').innerHTML = l.length? l.map(function(t){return '<tr><td>'+fmt(t.data)+'</td><td>'+esc(nomeLoja(t.lojaId))+'</td><td>'+esc(t.assunto)+'</td><td>'+esc(t.pessoas)+'</td><td>'+esc(t.obs)+'</td><td style="white-space:nowrap"><button class="btn sm" onclick="formTrein(\''+t.id+'\')">Editar</button> <button class="btn sm dg" onclick="apagar(\'trein\',\''+t.id+'\')">×</button></td></tr>';}).join('')
+    : '<tr><td colspan="6" class="empty">Nenhum treinamento registrado.</td></tr>';
+}
+function renderTI(){
+  var ord={'Aberto':0,'Enviado ao TI':1,'Resolvido':2};
+  var l=S.chamados.slice().sort(function(a,b){return (ord[a.status]-ord[b.status])||(a.data<b.data?1:-1);});
+  $('ti-list').innerHTML = l.length? l.map(function(c){
+    var prox = c.status==='Aberto'?'Enviado ao TI':c.status==='Enviado ao TI'?'Resolvido':null;
+    return '<div class="card"><div class="row"><div class="sp"><h3>'+esc(c.sistema)+(c.tela?' · '+esc(c.tela):'')+'</h3><div class="meta">'+esc(nomeLoja(c.lojaId))+' · '+fmt(c.data)+(c.quem?' · relatado por '+esc(c.quem):'')+'</div></div>'+bd(c.status)+'</div>'+
+      '<p style="margin-top:8px;font-size:13px">'+esc(c.desc)+'</p>'+(c.resp?'<p class="meta" style="margin-top:6px">Retorno TI: '+esc(c.resp)+'</p>':'')+
+      '<div class="row" style="margin-top:10px"><span class="sp"></span>'+(prox?'<button class="btn sm" onclick="avancaTI(\''+c.id+'\',\''+prox+'\')">→ '+prox+'</button>':'')+
+      '<button class="btn sm" onclick="copiarTI(\''+c.id+'\')">Copiar p/ enviar</button><button class="btn sm" onclick="formTI(\''+c.id+'\')">Editar</button><button class="btn sm dg" onclick="apagar(\'chamados\',\''+c.id+'\')">×</button></div></div>';
+  }).join('') : '<div class="card empty">Nenhum chamado.</div>';
+}
+function renderLojas(){
+  $('lojas-list').innerHTML = S.lojas.length? S.lojas.map(function(l){
+    var n=S.impl.filter(function(i){return i.lojaId===l.id;}).length;
+    return '<div class="li"><div class="sp"><b>'+esc(l.nome)+'</b><div class="meta" style="font-size:12px;color:var(--ink3)">'+esc([l.cidade,l.contato&&('Contato: '+l.contato)].filter(Boolean).join(' · '))+' · '+n+' implantação(ões)</div></div><button class="btn sm" onclick="formLoja(\''+l.id+'\')">Editar</button><button class="btn sm dg" onclick="apagar(\'lojas\',\''+l.id+'\')">×</button></div>';
+  }).join('') : '<div class="empty">Cadastre as lojas.</div>';
+  $('pessoas-list').innerHTML = S.pessoas.length? S.pessoas.map(function(p){
+    return '<div class="li"><div class="sp"><b>'+esc(p.nome)+'</b><div style="font-size:12px;color:var(--ink3)">'+esc(p.papel)+'</div></div><button class="btn sm" onclick="formPessoa(\''+p.id+'\')">Editar</button><button class="btn sm dg" onclick="apagar(\'pessoas\',\''+p.id+'\')">×</button></div>';
+  }).join('') : '<div class="empty">Cadastre a equipe.</div>';
+}
+
+// ================= ACOES =================
+function acha(col,id){ return S[col].find(function(x){return x.id===id;}); }
+function togEtapa(id,k){ var i=acha('impl',id); i.etapas[k].ok=!i.etapas[k].ok; salvar(); }
+function addEtapa(id){ var v=$('ne-'+id).value.trim(); if(!v) return; acha('impl',id).etapas.push({t:v,ok:false}); salvar(); }
+function addDiario(id){ var v=$('nd-'+id).value.trim(); if(!v) return; acha('impl',id).diario.push({d:hojeISO(),txt:v}); salvar(); }
+function concluirMissao(id){ acha('missoes',id).status='Concluída'; salvar(); toast('Missão concluída!'); }
+function avancaTI(id,st){ acha('chamados',id).status=st; salvar(); }
+function apagar(col,id){
+  if(col==='lojas' && S.impl.some(function(i){return i.lojaId===id;})){ alert('Essa loja tem implantações. Exclua ou mude elas antes.'); return; }
+  if(!confirm('Excluir este item?')) return;
+  S[col]=S[col].filter(function(x){return x.id!==id;}); salvar();
+}
+function copiar(txt,msg){
+  (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(function(){toast(msg||'Copiado!');})
+    .catch(function(){ prompt('Copie o texto:',txt); });
+}
+function copiarTI(id){
+  var c=acha('chamados',id);
+  copiar('*Chamado TI — '+c.sistema+'*\nLoja: '+nomeLoja(c.lojaId)+'\nTela: '+(c.tela||'—')+'\nData: '+fmt(c.data)+(c.quem?'\nRelatado por: '+c.quem:'')+'\n\n'+c.desc,'Chamado copiado');
+}
+function copiarResumo(){
+  var t='*Implantação de Tecnologia — '+fmt(hojeISO())+'*\n';
+  var at=S.impl.filter(function(i){return i.status!=='Concluída';});
+  if(at.length){ t+='\n*Implantações*\n'+at.map(function(i){var u=i.diario[i.diario.length-1];return '• '+i.sistema+' ('+nomeLoja(i.lojaId)+'): '+i.status+', '+progresso(i)+'%'+(u?' — '+u.txt:'');}).join('\n')+'\n'; }
+  var ms=S.missoes.filter(function(m){return m.status!=='Concluída';});
+  if(ms.length){ t+='\n*Missões*\n'+ms.map(function(m){return '• '+m.titulo+(m.conta?' (conta a partir de '+fmt(m.conta)+')':'')+(m.prazo?' (prazo '+fmt(m.prazo)+')':'');}).join('\n')+'\n'; }
+  var ok=S.missoes.filter(function(m){return m.status==='Concluída';});
+  if(ok.length) t+='\n*Concluídas*\n'+ok.map(function(m){return '✓ '+m.titulo;}).join('\n')+'\n';
+  var ti=S.chamados.filter(function(c){return c.status!=='Resolvido';});
+  if(ti.length) t+='\n*Pendências com TI:* '+ti.length+'\n';
+  copiar(t,'Resumo copiado');
+}
+function exportar(){
+  var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}));
+  a.download='implantacao-backup-'+hojeISO()+'.json'; a.click();
+}
+function importar(inp){
+  var f=inp.files[0]; if(!f) return; var r=new FileReader();
+  r.onload=function(){ try{ var d=norm(JSON.parse(r.result)); if(!confirm('Substituir todos os dados pelo backup?')) return; S=d; salvar(); toast('Backup restaurado'); }catch(e){ alert('Arquivo inválido.'); } };
+  r.readAsText(f); inp.value='';
+}
+
+// ================= FORMULARIOS =================
+function fecha(){ $('mb').classList.remove('on'); }
+function opts(arr,sel){ return arr.map(function(x){ var v=Array.isArray(x)?x[0]:x, l=Array.isArray(x)?x[1]:x; return '<option value="'+esc(v)+'"'+(v===sel?' selected':'')+'>'+esc(l)+'</option>'; }).join(''); }
+function lojasOpts(sel){ return opts(S.lojas.map(function(l){return [l.id,l.nome];}),sel); }
+function pessoasList(){ return '<datalist id="dl-p">'+S.pessoas.map(function(p){return '<option value="'+esc(p.nome)+'">';}).join('')+'</datalist>'; }
+function campo(lbl,html){ return '<div class="fg"><label>'+lbl+'</label>'+html+'</div>'; }
+function inp(id,v,t,extra){ return '<input id="'+id+'" type="'+(t||'text')+'" value="'+esc(v||'')+'" '+(extra||'')+'>'; }
+function abre(titulo,corpo,onSave){
+  $('md').innerHTML='<h3>'+titulo+'</h3>'+corpo+'<div class="mf"><button class="btn" onclick="fecha()">Cancelar</button><button class="btn p" id="m-ok">Salvar</button></div>';
+  $('mb').classList.add('on'); $('m-ok').onclick=function(){ if(onSave()!==false){ fecha(); salvar(); } };
+  var f=$('md').querySelector('input,select,textarea'); if(f) f.focus();
+}
+function v(id){ return $(id).value.trim(); }
+function precisaLoja(){ if(!S.lojas.length){ alert('Cadastre uma loja primeiro (aba Lojas & Equipe).'); formLoja(); return true; } }
+function formImpl(id){
+  if(precisaLoja()) return;
+  var i=id?acha('impl',id):{sistema:'',lojaId:'',resp:'Bruna',status:'Planejada',inicio:hojeISO(),prazo:''};
+  abre(id?'Editar implantação':'Nova implantação',
+    campo('Sistema / processo',inp('f-sis',i.sistema,'text','placeholder="Ex.: Logística, Fênix…" list="dl-s"')+'<datalist id="dl-s">'+opts(['Logística','Fênix','Central de Relacionamentos'])+'</datalist>')+
+    '<div class="f2">'+campo('Loja','<select id="f-loja">'+lojasOpts(i.lojaId)+'</select>')+campo('Responsável',inp('f-resp',i.resp,'text','list="dl-p"')+pessoasList())+'</div>'+
+    '<div class="f2">'+campo('Início',inp('f-ini',i.inicio,'date'))+campo('Prazo',inp('f-prz',i.prazo,'date'))+'</div>'+
+    campo('Status','<select id="f-st">'+opts(STATUS_IMPL,i.status)+'</select>')+
+    (id?'':campo('Etapas (uma por linha)','<textarea id="f-et">'+esc(ETAPAS_PADRAO.join('\n'))+'</textarea>')),
+    function(){
+      if(!v('f-sis')){ alert('Informe o sistema.'); return false; }
+      var d={sistema:v('f-sis'),lojaId:v('f-loja'),resp:v('f-resp'),inicio:v('f-ini'),prazo:v('f-prz'),status:v('f-st')};
+      if(id) Object.assign(i,d);
+      else { d.id=uid(); d.etapas=v('f-et').split('\n').map(function(t){return t.trim();}).filter(Boolean).map(function(t){return {t:t,ok:false};}); d.diario=[]; S.impl.push(d); abertos[d.id]=true; }
+    });
+}
+function formMissao(id){
+  var m=id?acha('missoes',id):{titulo:'',desc:'',conta:'',prazo:'',status:'Ativa'};
+  abre(id?'Editar missão':'Nova missão',
+    campo('Missão',inp('f-t',m.titulo))+campo('Descrição','<textarea id="f-d">'+esc(m.desc)+'</textarea>')+
+    '<div class="f2">'+campo('Começa a contar em',inp('f-c',m.conta,'date'))+campo('Prazo',inp('f-p',m.prazo,'date'))+'</div>'+
+    campo('Status','<select id="f-s">'+opts(['Ativa','Agendada','Concluída'],m.status)+'</select>'),
+    function(){ if(!v('f-t')){ alert('Informe a missão.'); return false; }
+      var d={titulo:v('f-t'),desc:v('f-d'),conta:v('f-c'),prazo:v('f-p'),status:v('f-s')};
+      if(id) Object.assign(m,d); else { d.id=uid(); S.missoes.push(d); } });
+}
+function formTrein(id){
+  if(precisaLoja()) return;
+  var t=id?acha('trein',id):{data:hojeISO(),lojaId:'',assunto:'',pessoas:'',obs:''};
+  abre(id?'Editar treinamento':'Registrar treinamento',
+    '<div class="f2">'+campo('Data',inp('f-dt',t.data,'date'))+campo('Loja','<select id="f-lj">'+lojasOpts(t.lojaId)+'</select>')+'</div>'+
+    campo('Assunto',inp('f-as',t.assunto,'text','placeholder="Ex.: Orçamentos atrasados + bloqueio de meta" list="dl-as"')+'<datalist id="dl-as">'+opts(S.missoes.map(function(m){return m.titulo;}).concat(S.impl.map(function(i){return i.sistema;})))+'</datalist>')+
+    campo('Pessoas treinadas (separe por vírgula)','<textarea id="f-ps">'+esc(t.pessoas)+'</textarea>')+campo('Observações',inp('f-ob',t.obs)),
+    function(){ if(!v('f-as')){ alert('Informe o assunto.'); return false; }
+      var d={data:v('f-dt'),lojaId:v('f-lj'),assunto:v('f-as'),pessoas:v('f-ps'),obs:v('f-ob')};
+      if(id) Object.assign(t,d); else { d.id=uid(); S.trein.push(d); } });
+}
+function formTI(id){
+  if(precisaLoja()) return;
+  var c=id?acha('chamados',id):{data:hojeISO(),lojaId:'',sistema:'',tela:'',quem:'',desc:'',status:'Aberto',resp:''};
+  abre(id?'Editar chamado':'Novo chamado para o TI',
+    '<div class="f2">'+campo('Data',inp('f-dt',c.data,'date'))+campo('Loja','<select id="f-lj">'+lojasOpts(c.lojaId)+'</select>')+'</div>'+
+    '<div class="f2">'+campo('Sistema',inp('f-sy',c.sistema,'text','list="dl-s2"')+'<datalist id="dl-s2">'+opts(S.impl.map(function(i){return i.sistema;}).filter(function(x,k,a){return a.indexOf(x)===k;}))+'</datalist>')+campo('Tela',inp('f-tl',c.tela))+'</div>'+
+    campo('Quem relatou',inp('f-qm',c.quem))+campo('Descrição da dúvida / problema','<textarea id="f-ds">'+esc(c.desc)+'</textarea>')+
+    '<div class="f2">'+campo('Status','<select id="f-st">'+opts(['Aberto','Enviado ao TI','Resolvido'],c.status)+'</select>')+campo('Retorno do TI',inp('f-rp',c.resp))+'</div>',
+    function(){ if(!v('f-ds')){ alert('Descreva o problema.'); return false; }
+      var d={data:v('f-dt'),lojaId:v('f-lj'),sistema:v('f-sy'),tela:v('f-tl'),quem:v('f-qm'),desc:v('f-ds'),status:v('f-st'),resp:v('f-rp')};
+      if(id) Object.assign(c,d); else { d.id=uid(); S.chamados.push(d); } });
+}
+function formLoja(id){
+  var l=id?acha('lojas',id):{nome:'',cidade:'',contato:''};
+  abre(id?'Editar loja':'Nova loja', campo('Nome da loja',inp('f-n',l.nome))+'<div class="f2">'+campo('Cidade',inp('f-c',l.cidade))+campo('Contato (gerente)',inp('f-ct',l.contato))+'</div>',
+    function(){ if(!v('f-n')){ alert('Informe o nome.'); return false; } var d={nome:v('f-n'),cidade:v('f-c'),contato:v('f-ct')};
+      if(id) Object.assign(l,d); else { d.id=uid(); S.lojas.push(d); } });
+}
+function formPessoa(id){
+  var p=id?acha('pessoas',id):{nome:'',papel:''};
+  abre(id?'Editar pessoa':'Nova pessoa', campo('Nome',inp('f-n',p.nome))+campo('Papel',inp('f-pp',p.papel)),
+    function(){ if(!v('f-n')){ alert('Informe o nome.'); return false; } var d={nome:v('f-n'),papel:v('f-pp')};
+      if(id) Object.assign(p,d); else { d.id=uid(); S.pessoas.push(d); } });
+}
+document.addEventListener('keydown',function(e){ if(e.key==='Escape') fecha(); });
+iniciar();
+</script>
+</body>
+</html>

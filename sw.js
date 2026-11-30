@@ -1,9 +1,10 @@
 // ORST Hub — Service Worker v1.0
-var CACHE = 'orst-hub-v1';
+var CACHE = 'orst-hub-v2';
 var ASSETS = [
   '/orst-hub/',
   '/orst-hub/index.html',
   '/orst-hub/vendas.html',
+  '/orst-hub/implantacao.html',
   '/orst-hub/manifest.json',
   '/orst-hub/icon-192.png',
   '/orst-hub/icon-512.png'
