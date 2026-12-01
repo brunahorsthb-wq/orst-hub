@@ -218,27 +218,57 @@ document.querySelectorAll('.tab').forEach(function(b){ b.onclick=function(){
   if(b.dataset.p==='apps'){ curApp=null; renderApps(); } window.scrollTo(0,0); }; });
 
 // ============ DADOS ============
-function erroRegras(e){
-  console.error(e);
-  bloquear('<div class="aviso"><b>O banco de dados ainda não permite ler a telemetria.</b><br>É preciso adicionar a regra da coleção <code>telemetria</code> no Firebase do ORST Hub (Console do Firebase → projeto orst-hub → Firestore → Regras). O texto da regra está no arquivo <code>firestore-telemetria.rules</code> do repositório e as instruções em <code>TELEMETRIA.md</code>.<br><span style="font-size:12px;opacity:.8">Detalhe técnico: '+esc(e.code||e.message)+'</span></div>');
-  $('st').textContent='Aguardando configuração';
+function erroCarga(e){
+  console.error('Usabilidade:', e);
+  var cod=(e&&e.code)||'', msg=(e&&e.message)||String(e);
+  if(cod==='permission-denied'){
+    bloquear('<div class="aviso"><b>O banco de dados ainda não permite ler a telemetria.</b><br>Publique as regras do arquivo <code>firestore.rules</code> no Firebase do ORST Hub (Console do Firebase → projeto orst-hub → Firestore → Regras) e confira se a sua conta está com <code>role: admin</code>.</div>');
+    $('st').textContent='Aguardando configuração'; return;
+  }
+  if(cod==='failed-precondition' && /index/i.test(msg)){
+    var link=(msg.match(/https:\/\/console\.firebase\.google\.com\S+/)||[])[0];
+    bloquear('<div class="aviso"><b>O banco de dados precisa de um índice para esta consulta.</b><br>'+(link?'<a href="'+esc(link)+'" target="_blank" rel="noopener">Clique aqui para criar o índice no Firebase</a>, aguarde alguns minutos e atualize.':'Detalhe: '+esc(msg))+'</div>');
+    $('st').textContent='Aguardando índice'; return;
+  }
+  bloquear('<div class="aviso"><b>Não foi possível carregar os dados de uso.</b><br>Tente atualizar a página. Se continuar, envie este detalhe para o suporte técnico:<br><code>'+esc(cod||'erro')+': '+esc(msg.slice(0,300))+'</code><br><button class="btn sm" style="margin-top:8px" onclick="carregar()">Tentar de novo</button></div>');
+  $('st').textContent='Erro ao carregar';
+}
+// Busca os eventos em lotes (o servidor recusa consultas muito grandes de uma vez)
+var LOTE=2000;
+function buscarEventos(ini,fim){
+  var todos=[];
+  function pagina(ultimo){
+    var q=db.collection('telemetria').where('ts','>=',ini).where('ts','<',fim).orderBy('ts').limit(LOTE);
+    if(ultimo) q=q.startAfter(ultimo);
+    return q.get().then(function(s){
+      s.docs.forEach(function(d){ var x=d.data(); x.t=x.ts&&x.ts.toDate?x.ts.toDate():new Date(x.ts); todos.push(x); });
+      if(s.size<LOTE || todos.length>=LIMITE) return todos;
+      return pagina(s.docs[s.docs.length-1]);
+    });
+  }
+  return pagina(null);
+}
+function verificarIntegracao(){
+  return Promise.all(APPS.concat([{id:'hub'}]).map(function(a){
+    if(INTEG[a.id]) return null;
+    return db.collection('telemetria').where('app','==',a.id).limit(1).get()
+      .then(function(s){ INTEG[a.id]=!s.empty; })
+      .catch(function(e){ console.warn('Integração '+a.id+':', e); });  // não derruba a página
+  }));
 }
 function carregar(){
   var p=periodo(); if(!p) return;
   $('st').textContent='Carregando…';
-  var q=db.collection('telemetria').where('ts','>=',p.ant).where('ts','<',p.fim).orderBy('ts').limit(LIMITE);
-  var integ=Promise.all(APPS.concat([{id:'hub'}]).map(function(a){
-    if(INTEG[a.id]) return Promise.resolve();
-    return db.collection('telemetria').where('app','==',a.id).limit(1).get().then(function(s){ INTEG[a.id]=!s.empty; });
-  }));
-  Promise.all([q.get(),integ]).then(function(r){
-    var all=r[0].docs.map(function(d){ var x=d.data(); x.t=x.ts&&x.ts.toDate?x.ts.toDate():new Date(x.ts); return x; });
-    truncado=r[0].size>=LIMITE;
+  Promise.all([buscarEventos(p.ant,p.fim),verificarIntegracao()]).then(function(r){
+    var all=r[0];
+    truncado=all.length>=LIMITE;
+    // um evento recebido no período também confirma a integração do app
+    all.forEach(function(x){ INTEG[x.app]=true; });
     E=all.filter(function(x){return x.t>=p.ini;}); EP=all.filter(function(x){return x.t<p.ini;});
     $('conteudo').style.display='block'; $('bloqueio').innerHTML='';
     $('st').textContent='Atualizado '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
     render();
-  }).catch(erroRegras);
+  }).catch(erroCarga);
 }
 
 // ============ METRICAS ============
