@@ -6044,6 +6044,16 @@ function instalarApp() {
     <button onclick="instalarApp()" style="background:var(--warm);border:none;color:var(--ink);padding:8px 16px;border-radius:100px;font-size:12px;font-weight:500;cursor:pointer;">Instalar</button>
   </div>
 </div>
+<script>
+// Site unificado (orst-hub.web.app ou domínio próprio): CAFÉ e Dona abrem dentro do mesmo site.
+// No GitHub Pages os cards continuam abrindo os endereços atuais dos apps.
+(function(){
+  if(/github\.io$/.test(location.hostname)) return;
+  [['orst-cafe.web.app','cafe/'],['orst-dona.web.app','dona/']].forEach(function(m){
+    document.querySelectorAll('a[href*="'+m[0]+'"]').forEach(function(a){ a.href=m[1]; a.removeAttribute('target'); });
+  });
+})();
+</script>
 <script src="orst-telemetria.js"></script>
 </body>
 </html>

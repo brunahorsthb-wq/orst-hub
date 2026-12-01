@@ -1,3 +1,5 @@
 node_modules/
 testes/regras/package*.json
 testes/regras/firebase.json
+site/
+.firebase/

@@ -1,0 +1,51 @@
+name: Site unificado ORST
+
+# Publica em orst-hub.web.app o Hub com o ORST CAFÉ (/cafe) e o ORST Dona (/dona).
+# Só roda quando você manda: GitHub → Actions → "Site unificado ORST" → Run workflow.
+# Os endereços antigos (GitHub Pages, orst-cafe.web.app, orst-dona.web.app) continuam iguais.
+#
+# Segredos necessários neste repositório (Settings → Secrets and variables → Actions):
+#   FIREBASE_SERVICE_ACCOUNT_ORST_HUB  chave da conta de serviço do projeto orst-hub
+#   ORST_REPOS_TOKEN                   token do GitHub com "Actions: read" em orst-cafe e orst-dona
+
+on:
+  workflow_dispatch:
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout do Hub
+        uses: actions/checkout@v4
+
+      - name: Montar o Hub
+        run: |
+          mkdir -p site
+          cp index.html implantacao.html usabilidade.html vendas.html manifest.json sw.js \
+             orst-telemetria.js orst-apps.js *.png site/
+
+      - name: Buscar as versões mais recentes do CAFÉ e do Dona
+        env:
+          GH_TOKEN: ${{ secrets.ORST_REPOS_TOKEN }}
+        run: |
+          for app in cafe dona; do
+            repo="brunahorsthb-wq/orst-$app"
+            id=$(gh api "repos/$repo/actions/artifacts?name=site-$app&per_page=10" \
+                 --jq '[.artifacts[] | select(.expired == false)][0].id')
+            if [ -z "$id" ] || [ "$id" = "null" ]; then
+              echo "::error::Não há versão do site para orst-$app. Publique o app (push no main) para gerar."
+              exit 1
+            fi
+            gh api "repos/$repo/actions/artifacts/$id/zip" > "/tmp/$app.zip"
+            mkdir -p "site/$app" && unzip -q "/tmp/$app.zip" -d "site/$app"
+            test -f "site/$app/index.html"
+            echo "orst-$app: versão $id"
+          done
+
+      - name: Publicar em orst-hub.web.app
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_ORST_HUB }}
+          projectId: orst-hub
+          channelId: live

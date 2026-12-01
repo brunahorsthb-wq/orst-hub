@@ -9,7 +9,7 @@
  * - Nunca lança erro nem bloqueia o aplicativo: qualquer falha é ignorada.
  *
  * Uso em um app (veja TELEMETRIA.md):
- *   <script>window.ORST_TELEMETRIA = { app: 'meuapp', rotas: {...} }</script>
+ *   <script>window.ORST_TELEMETRIA = { app: 'meuapp', base: '%BASE_URL%', rotas: {...} }</script>
  *   <script src="/orst-telemetria.js" defer></script>
  *   ...e, quando quiser registrar uma funcionalidade: window.orstTelemetria.evento('Nome da funcionalidade')
  */
@@ -30,7 +30,7 @@
   var URL = 'https://firestore.googleapis.com/v1/projects/' + CFG.projeto +
     '/databases/(default)/documents/' + CFG.colecao + '?key=' + CFG.chave;
 
-  var app = null, rotas = null, rotaAnt = null, ultF = {}, acumulado = 0, ultInteracao = Date.now(), timer = null;
+  var app = null, rotas = null, base = '', rotaAnt = null, ultF = {}, acumulado = 0, ultInteracao = Date.now(), timer = null;
 
   function ls(k, v) {
     try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; }
@@ -95,7 +95,12 @@
   function interagiu() { ultInteracao = Date.now(); }
 
   // Rotas de SPA → funcionalidades e login
-  function caminho() { return (location.pathname.replace(/\/+$/, '') || '/').toLowerCase(); }
+  // caminho sem o prefixo do site (ex.: /cafe/app/clima → /app/clima quando o app roda em /cafe/)
+  function caminho() {
+    var p = location.pathname;
+    if (base && p.toLowerCase().indexOf(base) === 0) p = p.slice(base.length - 1);
+    return (p.replace(/\/+$/, '') || '/').toLowerCase();
+  }
   function casa(p, prefixo) { prefixo = prefixo.toLowerCase(); return p === prefixo || p.indexOf(prefixo === '/' ? '/' : prefixo + '/') === 0; }
   function funcDaRota(p) {
     if (!rotas || !rotas.mapa) return null;
@@ -165,6 +170,9 @@
     var cs = d.currentScript;
     var id = conf.app || (cs && cs.getAttribute('data-app'));
     rotas = conf.rotas || null;
+    base = String(conf.base || '').toLowerCase();
+    if (base === '/' || base.indexOf('%') >= 0) base = '';
+    if (base && base.charAt(base.length - 1) !== '/') base += '/';
     if (id) api.app(id);
     if (rotas) observarRotas();
   } catch (e) {}

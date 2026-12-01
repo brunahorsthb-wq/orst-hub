@@ -1,7 +1,7 @@
 {
   "name": "ORST Hub",
   "short_name": "ORST",
-  "start_url": "/orst-hub/",
+  "start_url": "./",
   "display": "standalone",
   "background_color": "#f5f0e8",
   "theme_color": "#0d2d4f",

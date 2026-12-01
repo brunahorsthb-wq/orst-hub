@@ -1,66 +1,60 @@
-// ORST Hub — Service Worker v1.0
-var CACHE = 'orst-hub-v6';
+// ORST Hub — Service Worker
+// Caminhos relativos: funciona tanto em brunahorsthb-wq.github.io/orst-hub/
+// quanto no site unificado (orst-hub.web.app/), onde /cafe/ e /dona/ têm
+// service workers próprios e NÃO passam por este.
+var CACHE = 'orst-hub-v7';
 var ASSETS = [
-  '/orst-hub/',
-  '/orst-hub/index.html',
-  '/orst-hub/vendas.html',
-  '/orst-hub/implantacao.html',
-  '/orst-hub/usabilidade.html',
-  '/orst-hub/orst-telemetria.js',
-  '/orst-hub/orst-apps.js',
-  '/orst-hub/manifest.json',
-  '/orst-hub/icon-192.png',
-  '/orst-hub/icon-512.png',
-  '/orst-hub/app-cafe.png',
-  '/orst-hub/app-dona.png'
+  './',
+  './index.html',
+  './implantacao.html',
+  './usabilidade.html',
+  './vendas.html',
+  './manifest.json',
+  './orst-telemetria.js',
+  './orst-apps.js',
+  './icon-192.png',
+  './icon-512.png',
+  './app-cafe.png',
+  './app-dona.png'
 ];
+var BASE = new URL('./', self.location).pathname;           // "/orst-hub/" ou "/"
+var OUTROS_APPS = [BASE + 'cafe/', BASE + 'dona/'];
 
-// Instala e cacheia os assets principais
 self.addEventListener('install', function(e) {
   e.waitUntil(
     caches.open(CACHE).then(function(cache) {
-      return cache.addAll(ASSETS).catch(function(err) {
-        console.log('Cache parcial:', err);
-      });
+      return cache.addAll(ASSETS).catch(function(err) { console.log('Cache parcial:', err); });
     })
   );
   self.skipWaiting();
 });
 
-// Ativa e limpa caches antigos
+// Ativa e limpa apenas os caches antigos do próprio Hub
 self.addEventListener('activate', function(e) {
   e.waitUntil(
     caches.keys().then(function(keys) {
-      return Promise.all(
-        keys.filter(function(k) { return k !== CACHE; })
-            .map(function(k) { return caches.delete(k); })
-      );
+      return Promise.all(keys.filter(function(k) { return k.indexOf('orst-hub-') === 0 && k !== CACHE; })
+        .map(function(k) { return caches.delete(k); }));
     })
   );
   self.clients.claim();
 });
 
-// Estrategia: Network first, cache fallback
+// Estratégia: rede primeiro, cache como reserva (só arquivos do próprio Hub)
 self.addEventListener('fetch', function(e) {
-  // Ignora requests externos (Firebase, CDN)
-  if (!e.request.url.includes('github.io') && 
-      !e.request.url.includes('localhost')) return;
+  var url = new URL(e.request.url);
+  if (e.request.method !== 'GET') return;
+  if (url.origin !== self.location.origin) return;                     // Firebase, CDN, APIs
+  if (url.pathname.indexOf(BASE) !== 0) return;
+  if (OUTROS_APPS.some(function(p) { return url.pathname.indexOf(p) === 0; })) return; // CAFÉ e Dona
 
   e.respondWith(
-    fetch(e.request)
-      .then(function(res) {
-        // Atualiza cache com versao mais recente
-        var resClone = res.clone();
-        caches.open(CACHE).then(function(cache) {
-          cache.put(e.request, resClone);
-        });
-        return res;
-      })
-      .catch(function() {
-        // Offline: serve do cache
-        return caches.match(e.request).then(function(cached) {
-          return cached || caches.match('/orst-hub/index.html');
-        });
-      })
+    fetch(e.request).then(function(res) {
+      var copia = res.clone();
+      caches.open(CACHE).then(function(cache) { cache.put(e.request, copia); });
+      return res;
+    }).catch(function() {
+      return caches.match(e.request).then(function(c) { return c || caches.match('./index.html'); });
+    })
   );
 });

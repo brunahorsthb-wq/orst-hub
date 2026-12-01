@@ -34,5 +34,9 @@ window.ORST_APPS = [
       'Admin', 'Onboarding', 'Cadastro']
   }
 ];
+// No site unificado, CAFÉ e Dona ficam no mesmo endereço do Hub (/cafe/ e /dona/).
+if (!/github\.io$/.test(location.hostname)) {
+  window.ORST_APPS.forEach(function (a) { if (a.id === 'cafe') a.url = 'cafe/'; if (a.id === 'dona') a.url = 'dona/'; });
+}
 /* O próprio Hub registra os cliques nos cards com app = 'hub'. */
 window.ORST_PORTAL = { id: 'hub', nome: 'ORST Hub (portal)' };
