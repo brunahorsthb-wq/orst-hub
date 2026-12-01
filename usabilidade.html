@@ -242,7 +242,9 @@ function carregar(){
 }
 
 // ============ METRICAS ============
-function filtro(arr,app){ return arr.filter(function(x){ return app? x.app===app : x.app!=='hub'; }); }
+// só apps cadastrados em orst-apps.js entram nos números (eventos de teste ou de apps desconhecidos são ignorados)
+var IDS=APPS.map(function(a){return a.id;});
+function filtro(arr,app){ return arr.filter(function(x){ return app? x.app===app : IDS.indexOf(x.app)>=0; }); }
 function metricas(ev,evAnt){
   var us=uniq(ev.map(function(x){return x.vid;}));
   var aces=ev.filter(function(x){return x.ev==='abertura';}).length;
