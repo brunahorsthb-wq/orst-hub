@@ -1,0 +1,56 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function logado() { return request.auth != null; }
+    function ehAdmin() {
+      return logado() &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    // Cadastro do usuario: o proprio usuario ou admin.
+    // CORRECAO: o usuario nao pode mais mudar o proprio 'role' (so admin muda).
+    match /users/{userId} {
+      allow read: if logado() && (request.auth.uid == userId || ehAdmin());
+      allow create: if logado() && (
+        ehAdmin() ||
+        (request.auth.uid == userId &&
+          (!('role' in request.resource.data) || request.resource.data.role == 'free'))
+      );
+      allow update: if logado() && (
+        ehAdmin() ||
+        (request.auth.uid == userId &&
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role']))
+      );
+      allow delete: if logado() && (request.auth.uid == userId || ehAdmin());
+    }
+
+    // Subcolecoes do usuario (financas, implantacao etc.): so o proprio usuario ou admin
+    match /users/{userId}/{collection}/{docId} {
+      allow read, write: if logado() && (request.auth.uid == userId || ehAdmin());
+    }
+
+    // Telemetria do painel Usabilidade: apps so criam eventos no formato certo; so admin le
+    match /telemetria/{id} {
+      allow create: if
+        request.resource.data.keys().hasOnly(['app','ev','f','vid','sid','dia','ts','seg','v','plat','pwa'])
+        && request.resource.data.keys().hasAll(['app','ev','vid','sid','dia','ts','v'])
+        && request.resource.data.app is string && request.resource.data.app.matches('^[a-z0-9_-]{2,30}$')
+        && request.resource.data.ev in ['abertura','retorno','login','funcionalidade','tempo','abrir_app']
+        && request.resource.data.vid is string && request.resource.data.vid.size() <= 40
+        && request.resource.data.sid is string && request.resource.data.sid.size() <= 40
+        && request.resource.data.dia is string && request.resource.data.dia.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && request.resource.data.ts is timestamp
+        && request.resource.data.ts > request.time - duration.value(1, 'd')
+        && request.resource.data.ts < request.time + duration.value(1, 'd')
+        && request.resource.data.v is int
+        && (!('f' in request.resource.data) || (request.resource.data.f is string && request.resource.data.f.size() <= 60))
+        && (!('seg' in request.resource.data) || (request.resource.data.seg is int && request.resource.data.seg >= 0 && request.resource.data.seg <= 43200))
+        && (!('plat' in request.resource.data) || request.resource.data.plat in ['mobile','desktop'])
+        && (!('pwa' in request.resource.data) || request.resource.data.pwa is bool);
+      allow read: if ehAdmin();
+      allow update, delete: if false;
+    }
+
+  }
+}
