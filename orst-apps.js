@@ -11,7 +11,7 @@ window.ORST_APPS = [
   {
     id: 'financas', nome: 'ORST Finanças', icone: 'icon-192.png', url: 'index.html',
     funcionalidades: ['Dashboard', 'Lançamentos', 'Por forma de pagamento', 'Contas', 'Parceladas', 'Metas', 'A pagar',
-      'A receber', 'Investimentos', 'Visão anual', 'Patrimônio', 'Planos', 'Categorias', 'Painel admin', 'Assistente IA']
+      'A receber', 'Investimentos', 'Visão anual', 'Patrimônio', 'Planos', 'Categorias', 'Painel admin']
   },
   {
     id: 'implantacao', nome: 'ORST Implantação', icone: 'icon-192.png', url: 'implantacao.html',
