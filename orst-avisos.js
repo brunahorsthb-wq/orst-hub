@@ -20,7 +20,7 @@
   (d.head || d.documentElement).appendChild(estilo);
 
   var fila = Promise.resolve();
-  function abrir(msg, comCancelar) {
+  function abrir(msg, comCancelar, textoOk) {
     var p = fila.then(function () {
       return new Promise(function (fim) {
         var antes = d.activeElement;
@@ -31,7 +31,8 @@
           '<button type="button" class="ok">' + (comCancelar ? 'Confirmar' : 'OK') + '</button></div></div>';
         fundo.querySelector('.orst-av-msg').textContent = String(msg == null ? '' : msg);
         var ok = fundo.querySelector('.ok'), nao = fundo.querySelector('.nao');
-        if (comCancelar && /exclu|remov|apag|revog|desvincul|substitu/i.test(msg)) {
+        if (textoOk) ok.textContent = textoOk;
+        else if (comCancelar && /exclu|remov|apag|revog|desvincul|substitu/i.test(msg)) {
           ok.classList.add('perigo');
           ok.textContent = /desvincul/i.test(msg) ? 'Desvincular' : /revog/i.test(msg) ? 'Revogar' : /substitu/i.test(msg) ? 'Substituir' : /remov/i.test(msg) ? 'Remover' : 'Excluir';
         }
@@ -62,5 +63,5 @@
     return p;
   }
   w.aviso = function (msg) { return abrir(msg, false); };
-  w.confirmar = function (msg) { return abrir(msg, true); };
+  w.confirmar = function (msg, textoOk) { return abrir(msg, true, textoOk); };
 })(window, document);

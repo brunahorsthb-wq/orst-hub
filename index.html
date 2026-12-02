@@ -2611,7 +2611,11 @@ function goSis(s){
 function goFP(el){
   var pid     = el.dataset.page;
   var notPrem = !(G.role==='premium'||G.role==='admin');
-  if(notPrem && ['f-metas','f-invest','f-anual','f-pat'].indexOf(pid)>=0){ aviso('Disponível no plano Premium.'); return; }
+  if(notPrem && ['f-metas','f-invest','f-anual','f-pat'].indexOf(pid)>=0){
+    var oQue={'f-metas':'Metas: guarde dinheiro para um objetivo e acompanhe quanto falta.','f-invest':'Investimentos: veja quanto você tem aplicado e quanto rendeu.','f-anual':'Visão anual: entradas, saídas e sobra de cada mês do ano.','f-pat':'Patrimônio: o que você tem e o que deve, num só lugar.'}[pid];
+    confirmar(oQue+'\n\nEsta função faz parte do plano Premium.','Ver o plano Premium').then(function(ok){ if(ok) window.open('vendas.html','_blank'); });
+    return;
+  }
   document.querySelectorAll('#sis-financas .page').forEach(function(p){ p.classList.remove('active'); });
   document.querySelectorAll('#sis-financas .sb-i').forEach(function(i){ i.classList.remove('active'); });
   $('page-' + pid).classList.add('active'); el.classList.add('active');
