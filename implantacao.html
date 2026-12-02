@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#0d2d4f">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<script>addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__orstInstallPrompt=e;});</script>
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-title" content="ORST Hub">
 <title>Gestão de Implantação</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
@@ -240,6 +243,8 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 <div class="toast" id="toast"></div>
 
 <script src="orst-telemetria.js" data-app="implantacao"></script>
+<script>window.ORST_INSTALAR={nome:'ORST Hub',icone:'icon-192.png',cor:'#0d2d4f',fundo:'#f5f0e8',chave:'orst-hub'}</script>
+<script src="orst-instalar.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>

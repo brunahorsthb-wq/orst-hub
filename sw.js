@@ -2,7 +2,7 @@
 // Caminhos relativos: funciona tanto em brunahorsthb-wq.github.io/orst-hub/
 // quanto no site unificado (orst-hub.web.app/), onde /cafe/ e /dona/ têm
 // service workers próprios e NÃO passam por este.
-var CACHE = 'orst-hub-v9';
+var CACHE = 'orst-hub-v10';
 var ASSETS = [
   './',
   './index.html',
@@ -12,6 +12,7 @@ var ASSETS = [
   './manifest.json',
   './orst-telemetria.js',
   './orst-apps.js',
+  './orst-instalar.js',
   './icon-192.png',
   './icon-512.png',
   './app-cafe.png',
