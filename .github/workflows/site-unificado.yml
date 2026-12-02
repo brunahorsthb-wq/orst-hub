@@ -67,7 +67,7 @@ jobs:
         run: |
           mkdir -p site
           cp index.html implantacao.html usabilidade.html vendas.html manifest.json sw.js \
-             orst-telemetria.js orst-apps.js orst-instalar.js *.png site/
+             orst-telemetria.js orst-apps.js orst-instalar.js orst-avisos.js *.png site/
           cp /tmp/versao.json site/versao.json
 
       - name: Buscar o CAFÉ e o Dona
