@@ -50,8 +50,10 @@ orst-hub ▸ Actions ▸ "Site unificado ORST" (manual) ─▶ orst-hub.web.app
 
 ## Publicar
 
+Automático: a cada hora o workflow **Site unificado ORST** confere se o CAFÉ ou o Dona têm versão nova
+(e publica só se houver), e também roda quando o Hub é atualizado. Para publicar na hora:
 GitHub → orst-hub → Actions → **Site unificado ORST** → Run workflow.
-Quando o CAFÉ ou o Dona forem atualizados, rode de novo para levar a versão nova ao site unificado.
+A versão publicada fica registrada em `orst-hub.web.app/versao.json`.
 
 ## Ao trocar para domínio próprio (ex.: orst.com.br)
 

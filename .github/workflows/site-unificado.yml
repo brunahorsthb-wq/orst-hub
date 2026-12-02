@@ -1,7 +1,11 @@
 name: Site unificado ORST
 
 # Publica em orst-hub.web.app o Hub com o ORST CAFÉ (/cafe) e o ORST Dona (/dona).
-# Só roda quando você manda: GitHub → Actions → "Site unificado ORST" → Run workflow.
+# Roda sozinho:
+#   - a cada hora: se o CAFÉ ou o Dona tiverem versão nova (publicada no main deles), atualiza;
+#     se nada mudou, não publica nada;
+#   - quando o Hub é atualizado (push no main);
+#   - quando você manda: GitHub → Actions → "Site unificado ORST" → Run workflow.
 # Os endereços antigos (GitHub Pages, orst-cafe.web.app, orst-dona.web.app) continuam iguais.
 #
 # Segredos necessários neste repositório (Settings → Secrets and variables → Actions):
@@ -10,6 +14,15 @@ name: Site unificado ORST
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'testes/**', 'firestore*.rules', '.gitignore']
+  schedule:
+    - cron: '23 * * * *'
+
+concurrency:
+  group: site-unificado
+  cancel-in-progress: false
 
 jobs:
   publicar:
@@ -18,31 +31,59 @@ jobs:
       - name: Checkout do Hub
         uses: actions/checkout@v4
 
-      - name: Montar o Hub
-        run: |
-          mkdir -p site
-          cp index.html implantacao.html usabilidade.html vendas.html manifest.json sw.js \
-             orst-telemetria.js orst-apps.js orst-instalar.js *.png site/
-
-      - name: Buscar as versões mais recentes do CAFÉ e do Dona
+      - name: Ver as versões mais recentes do CAFÉ e do Dona
+        id: versoes
         env:
           GH_TOKEN: ${{ secrets.ORST_REPOS_TOKEN }}
         run: |
           for app in cafe dona; do
-            repo="brunahorsthb-wq/orst-$app"
-            id=$(gh api "repos/$repo/actions/artifacts?name=site-$app&per_page=10" \
+            id=$(gh api "repos/brunahorsthb-wq/orst-$app/actions/artifacts?name=site-$app&per_page=10" \
                  --jq '[.artifacts[] | select(.expired == false)][0].id')
             if [ -z "$id" ] || [ "$id" = "null" ]; then
               echo "::error::Não há versão do site para orst-$app. Publique o app (push no main) para gerar."
               exit 1
             fi
-            gh api "repos/$repo/actions/artifacts/$id/zip" > "/tmp/$app.zip"
-            mkdir -p "site/$app" && unzip -q "/tmp/$app.zip" -d "site/$app"
-            test -f "site/$app/index.html"
+            echo "$app=$id" >> "$GITHUB_OUTPUT"
             echo "orst-$app: versão $id"
           done
 
+      - name: Conferir se há novidade
+        id: novidade
+        run: |
+          novo='{"hub":"${{ github.sha }}","cafe":"${{ steps.versoes.outputs.cafe }}","dona":"${{ steps.versoes.outputs.dona }}"}'
+          echo "$novo" > /tmp/versao.json
+          atual=$(curl -fsS --max-time 20 https://orst-hub.web.app/versao.json 2>/dev/null || echo '{}')
+          echo "No ar:  $atual"
+          echo "Agora:  $novo"
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "$atual" = "$novo" ]; then
+            echo "Nada mudou desde a última publicação."
+            echo "publicar=nao" >> "$GITHUB_OUTPUT"
+          else
+            echo "publicar=sim" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Montar o Hub
+        if: steps.novidade.outputs.publicar == 'sim'
+        run: |
+          mkdir -p site
+          cp index.html implantacao.html usabilidade.html vendas.html manifest.json sw.js \
+             orst-telemetria.js orst-apps.js orst-instalar.js *.png site/
+          cp /tmp/versao.json site/versao.json
+
+      - name: Buscar o CAFÉ e o Dona
+        if: steps.novidade.outputs.publicar == 'sim'
+        env:
+          GH_TOKEN: ${{ secrets.ORST_REPOS_TOKEN }}
+        run: |
+          for app in cafe dona; do
+            id=$([ "$app" = cafe ] && echo "${{ steps.versoes.outputs.cafe }}" || echo "${{ steps.versoes.outputs.dona }}")
+            gh api "repos/brunahorsthb-wq/orst-$app/actions/artifacts/$id/zip" > "/tmp/$app.zip"
+            mkdir -p "site/$app" && unzip -q "/tmp/$app.zip" -d "site/$app"
+            test -f "site/$app/index.html"
+          done
+
       - name: Publicar em orst-hub.web.app
+        if: steps.novidade.outputs.publicar == 'sim'
         uses: FirebaseExtended/action-hosting-deploy@v0
         with:
           repoToken: ${{ secrets.GITHUB_TOKEN }}
