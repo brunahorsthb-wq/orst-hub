@@ -1239,13 +1239,13 @@ function gcalHtml(){
   var id=S.gcal||'';
   if(!id) return '<div class="card"><div class="sec">Minha agenda do Google</div>'+
     '<p class="meta" style="margin-bottom:10px">Mostre aqui os horários que você já tem no Google Agenda. Digite o e-mail da conta Google onde está a sua agenda (fica salvo só na sua conta do Hub).</p>'+
-    '<div class="row"><input id="gcal-in" type="email" placeholder="seuemail@gmail.com" style="flex:1;min-width:200px;border:1px solid var(--border2);border-radius:6px;padding:8px 10px;background:var(--field);color:var(--ink)"><button class="btn p" onclick="salvarGcal()">Ligar agenda</button></div></div>';
+    '<div class="row"><input class="gcal-in" type="email" autocomplete="email" placeholder="seuemail@gmail.com" style="flex:1;min-width:200px;border:1px solid var(--border2);border-radius:6px;padding:8px 10px;background:var(--field);color:var(--ink)"><button class="btn p" onclick="salvarGcal(this)">Ligar agenda</button></div></div>';
   var src='https://calendar.google.com/calendar/embed?src='+encodeURIComponent(id)+'&ctz=America%2FSao_Paulo&mode='+(innerWidth<700?'AGENDA':'WEEK')+'&showTitle=0&showPrint=0&showTabs=1&showCalendars=0&hl=pt_BR';
   return '<div class="card"><div class="sec">Minha agenda do Google<span class="sp"></span><a class="btn sm" href="https://calendar.google.com/calendar/r/day" target="_blank" rel="noopener">Abrir Google Agenda</a><button class="btn sm" onclick="S.gcal=\'\';salvar()">Trocar</button></div>'+
     '<iframe class="gcal" src="'+src+'" loading="lazy" title="Google Agenda"></iframe>'+
     '<p class="meta" style="margin-top:6px">Se aparecer em branco ou pedir login: entre na sua conta Google neste navegador. No iPhone, se não carregar, use “Abrir Google Agenda”.</p></div>';
 }
-function salvarGcal(){ var x=$('gcal-in').value.trim(); if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x)){ aviso('Digite um e-mail válido.'); return; } S.gcal=x; salvar(); toast('Agenda ligada'); }
+function salvarGcal(b){ var i=b&&b.parentNode.querySelector('.gcal-in'), x=(i?i.value:'').replace(/[\s\u200B-\u200D\uFEFF]/g,'').toLowerCase(); if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x)){ aviso('Digite um e-mail válido.'); return; } S.gcal=x; salvar(); toast('Agenda ligada'); }
 
 // ================= CHECKLIST DIARIO =================
 var DIA=null;
@@ -1336,17 +1336,19 @@ function renderDem(){
   var grupos=[['📝 Anotadas',function(x){return x.status==='Anotada';}],['📤 Com o TI',comTI],['❓ TI pediu informação',function(x){return x.status==='TI pediu informação';}],
     ['🧪 Para testar',function(x){return x.status==='Entregue — testar';}],['✅ Validadas'+(FD.esp==='trabalho'?' (avisar usuários)':''),function(x){return x.status==='Validada';}]];
   h+='<div class="kpis" style="grid-template-columns:repeat(5,1fr)">'+grupos.map(function(g,k){ return kpi(L.filter(g[1]).length,g[0],k===2); }).join('')+'</div>';
+  var nFech=L.filter(function(x){return !demAberta(x);}).length;
+  if(nFech) h+='<p class="meta" style="margin:-6px 0 14px">📚 Histórico: <b>'+nFech+'</b> demanda(s) concluída(s). '+(FD.st==='fechadas'?'<a href="#" onclick="setFD(\'st\',\'abertas\');return false">Voltar para as em aberto</a>':'<a href="#" onclick="setFD(\'st\',\'fechadas\');return false">Ver o histórico →</a>')+'</p>';
   var porSis=sistemas(FD.esp).map(function(sn){ return {nome:sn,v:ab.filter(function(x){return x.sistema===sn;}).length}; }).filter(function(x){return x.v;});
   var atras=L.filter(function(x){return comTI(x)&&x.enviadaEm&&dias(x.enviadaEm)<=-7;});
   h+='<div class="grid2"><div class="card"><div class="sec">Demandas em aberto por sistema</div>'+gBarras(porSis.map(function(x){return {nome:x.nome,v:x.v,tip:x.nome+': '+x.v+' em aberto',click:"setFD('sis','"+x.nome.replace(/'/g,"\\'")+"')"};}),{titulo:'Demandas em aberto por sistema',vazio:'Nada em aberto.'})+'</div>'+
     '<div class="card"><div class="sec">Com o TI há mais de 7 dias<span class="sp"></span><span class="meta" style="font-weight:400">'+atras.length+'</span></div>'+
     (atras.length?atras.slice(0,8).map(function(x){return '<div class="li click" onclick="verDem(\''+x.id+'\')"><span class="sp">'+esc(x.titulo)+'<div class="meta">'+esc(x.sistema)+'</div></span><span class="nok">'+(-dias(x.enviadaEm))+' dias</span></div>';}).join(''):'<div class="empty">Nada parado com o TI. 👏</div>')+'</div></div>';
   h+='<div class="filters"><select onchange="setFD(\'sis\',this.value)"><option value="">Todos os sistemas</option>'+opts(sistemas(FD.esp),FD.sis)+'</select>'+
-    '<select onchange="setFD(\'st\',this.value)">'+opts([['abertas','Em aberto'],['','Todas']].concat(ST_DEM),FD.st)+'</select>'+
+    '<select onchange="setFD(\'st\',this.value)">'+opts([['abertas','Em aberto'],['fechadas','Concluídas (histórico)'],['','Todas']].concat(ST_DEM),FD.st)+'</select>'+
     '<input placeholder="Buscar (título, orçamento, loja…)" value="'+att(FD.q)+'" onchange="setFD(\'q\',this.value)" style="flex:1;min-width:180px;border:1px solid var(--border2);border-radius:6px;padding:7px 10px;background:var(--field);color:var(--ink)">'+
     '<button class="btn sm" onclick="formSistemas()">Editar sistemas</button></div>';
   var q=FD.q.toLowerCase();
-  var F=L.filter(function(x){ return (!FD.sis||x.sistema===FD.sis)&&(FD.st==='abertas'?demAberta(x):(!FD.st||x.status===FD.st))&&
+  var F=L.filter(function(x){ return (!FD.sis||x.sistema===FD.sis)&&(FD.st==='abertas'?demAberta(x):FD.st==='fechadas'?!demAberta(x):(!FD.st||x.status===FD.st))&&
       (!q||[x.titulo,x.desc,x.tema,x.lojas,x.funcao,orcsTxt(x.orcs),chkTxt(x.check)].join(' ').toLowerCase().indexOf(q)>=0); })
     .sort(function(a,b){ var s=sistemas(FD.esp); return s.indexOf(a.sistema)-s.indexOf(b.sistema)||(a.tema||'').localeCompare(b.tema||'')||PRIOS.indexOf(a.prioridade)-PRIOS.indexOf(b.prioridade); });
   if(!F.length) h+='<div class="card empty">'+(L.length?'Nada com esse filtro.':'Nenhuma demanda ainda. Use “📋 Colar lista” para trazer uma lista do WhatsApp, ou “+ Demanda”.')+'</div>';
@@ -1575,8 +1577,17 @@ function importarTrello(){ var d=_tr, dest={}, n={dem:0,upd:0,lk:0,ck:0};
   document.querySelectorAll('#f-tp select[data-l]').forEach(function(s){ dest[s.getAttribute('data-l')]=s.value; });
   if(sistemas('trabalho').indexOf('Geral')<0) sistemas('trabalho').push('Geral');
   var lst={}; d.lists.forEach(function(l){lst[l.id]=l.name;});
+  var acs={}; (d.actions||[]).forEach(function(a){ var cid=a.data&&a.data.card&&a.data.card.id; if(cid) (acs[cid]=acs[cid]||[]).push(a); });
+  function quem(a){ return a.memberCreator&&(a.memberCreator.fullName||a.memberCreator.username)||''; }
+  function fimDe(c){ var mv=(acs[c.id]||[]).filter(function(a){return a.type==='updateCard'&&a.data.listAfter&&/RESOLVID|CONCLU|FEITO|FINALIZ/i.test(a.data.listAfter.name||'');}).sort(function(a,b){return a.date<b.date?1:-1;})[0];
+    return (mv?mv.date:(c.dueComplete&&c.due?c.due:c.dateLastActivity)||'').slice(0,10)||hojeISO(); }
+  function histTrello(c,lista,feito){ var h=[]; var cr=(acs[c.id]||[]).filter(function(a){return a.type==='createCard'||a.type==='copyCard';})[0];
+    h.push({d:(cr?cr.date:c.dateLastActivity||'').slice(0,10)||hojeISO(),tipo:'Eu',txt:'Criada no Trello (lista “'+lista+'”).'});
+    (acs[c.id]||[]).filter(function(a){return a.type==='commentCard'&&a.data.text;}).sort(function(a,b){return a.date<b.date?-1:1;}).forEach(function(a){ h.push({d:a.date.slice(0,10),tipo:'TI',txt:(quem(a)?quem(a)+': ':'')+a.data.text}); });
+    if(feito) h.push({d:fimDe(c),tipo:'Eu',txt:'Concluída no Trello'+(feito===2?' (prazo marcado como concluído)':' (movida para “'+lista+'”)')+'.'});
+    return h; }
   d.cards.filter(function(c){return !c.closed&&dest[c.idList]&&dest[c.idList]!=='ign';}).forEach(function(c){
-    var de=dest[c.idList], lista=lst[c.idList], atts=(c.attachments||[]).filter(function(a){return a.url&&!/trello\.com\/1\/cards/.test(a.url)||a.isUpload===false;});
+    var de=dest[c.idList]==='dem'&&c.dueComplete?'feito':dest[c.idList], lista=lst[c.idList], atts=(c.attachments||[]).filter(function(a){return a.url&&!/trello\.com\/1\/cards/.test(a.url)||a.isUpload===false;});
     var grupo=sisDoTexto(c.name+' '+lista)||lista;
     var nomeL=lista.replace(/\bLINKS?\b/gi,'').replace(/[\s\-—]+$/,'').trim();
     if(de==='links'){ if(/^https?:\/\//.test(c.name)&&addLink(c.name.replace(/^https?:\/\/(www\.)?/,'').replace(/\/(login)?\/?$/,''),c.name,grupo)) n.lk++;
@@ -1588,8 +1599,11 @@ function importarTrello(){ var d=_tr, dest={}, n={dem:0,upd:0,lk:0,ck:0};
     var lojas=(c.name.match(/\b(CP|AC|EF|MH|CR|MU|EXP|CD)\b/g)||[]).filter(function(x,i,a){return a.indexOf(x)===i;}).join(', ');
     var info={sistema:sisDoTexto(c.name+' '+lista)||'Geral',tema:lista,titulo:c.name.length>120?c.name.slice(0,117)+'…':c.name,desc:(c.name.length>120?c.name+'\n\n':'')+(c.desc||'')+(links.length?'\n\nAnexos/links:\n'+links.join('\n'):'')+((c.attachments||[]).filter(function(a){return a.isUpload;}).length?'\n\n📎 '+(c.attachments||[]).filter(function(a){return a.isUpload;}).length+' arquivo(s) anexado(s) no Trello (abra o cartão para ver).':''),check:chk,trello:c.shortUrl||c.url||'',lojas:lojas};
     var ex=S.demandas.find(function(x){return x.trelloId===c.id;});
-    if(ex){ Object.assign(ex,{titulo:info.titulo,desc:info.desc,check:info.check,trello:info.trello}); if(de==='feito'&&demAberta(ex)) setStatusDem(ex,'Comunicada',true); n.upd++; }
-    else { var x=Object.assign({id:uid(),trelloId:c.id,espaco:'trabalho',funcao:'',orcs:[],prioridade:'Média',status:de==='feito'?'Comunicada':'Anotada',criada:(c.dateLastActivity||'').slice(0,10)||hojeISO(),hist:[{d:hojeISO(),tipo:'Eu',txt:'Importada do Trello (lista “'+lista+'”).'}]},info);
+    var fe=de==='feito'?(dest[c.idList]==='feito'?1:2):0, ht=histTrello(c,lista,fe), fim=fe?fimDe(c):'';
+    if(ex){ Object.assign(ex,{titulo:info.titulo,desc:info.desc,check:info.check,trello:info.trello});
+      ht.forEach(function(h){ if(!(ex.hist||[]).some(function(o){return o.d===h.d&&o.txt===h.txt;})) (ex.hist=ex.hist||[]).push(h); }); ex.hist.sort(function(a,b){return a.d<b.d?-1:1;});
+      if(fe&&demAberta(ex)){ ex.status='Comunicada'; ex.validadaEm=ex.comunicadaEm=fim; } n.upd++; }
+    else { var x=Object.assign({id:uid(),trelloId:c.id,espaco:'trabalho',funcao:'',orcs:[],prioridade:'Média',status:fe?'Comunicada':'Anotada',criada:ht[0].d,hist:ht},info); if(fe){ x.validadaEm=x.comunicadaEm=fim; }
       if(c.due) x.prazo=String(c.due).slice(0,10); S.demandas.push(x); n.dem++; }
     atts.forEach(function(a){ if(/^https?:/.test(a.url)&&!/trello\.com/.test(a.url)) addLink(a.name||c.name,a.url,info.sistema,'do cartão “'+c.name.slice(0,40)+'”'); });
   });
