@@ -258,6 +258,20 @@ details.tb table{margin-top:6px}
 .gt-r.click{cursor:pointer}.gt-r.click:hover .gt-l{color:var(--c1)}
 .gl{max-width:560px;display:block}.gl text{font-size:11px;fill:var(--ink3);font-family:var(--fn)}.gl .g{stroke:var(--grid);stroke-width:1}.gl .mt{stroke:var(--ink3);stroke-dasharray:4 4;stroke-width:1.5}.gl .mtl{fill:var(--ink2)}
 .gl .ln{fill:none;stroke:var(--c1);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.gl .pt{fill:var(--c1);stroke:var(--surface);stroke-width:2}.gl .hit{fill:transparent}.gl .lv{fill:var(--ink);font-weight:600}
+.mtz td.mf{font-variant-numeric:tabular-nums;border-radius:4px;min-width:52px}.mtz tr.tot td{font-weight:600;border-top:1px solid var(--border2)}
+#rel{display:none;position:fixed;inset:0;z-index:150;overflow:auto;background:var(--nude);padding:0 12px 40px}
+.rel-bar{position:sticky;top:0;display:flex;gap:8px;align-items:center;flex-wrap:wrap;max-width:860px;margin:0 auto;padding:12px 0;background:var(--nude);z-index:2}
+.rel-doc{max-width:860px;margin:0 auto;background:#fff;color:#1a1612;padding:32px 36px;border-radius:6px;font-size:13px;line-height:1.55}
+.rel-doc header{border-bottom:2px solid #1a1612;padding-bottom:10px;margin-bottom:14px}.rel-doc .rk{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:#7a6f64}
+.rel-doc h1{font-size:22px;margin:2px 0}.rel-doc header p{color:#5d554c}.rel-doc h2{font-size:14px;margin:18px 0 6px;padding-bottom:3px;border-bottom:1px solid #ddd;break-after:avoid}
+.rel-doc p{margin:4px 0}.rel-doc ul{margin:4px 0 4px 20px}.rel-doc small{color:#7a6f64}.rel-doc .vz{color:#7a6f64}
+.rel-doc table{width:100%;border-collapse:collapse;margin:4px 0;font-size:12px}.rel-doc th,.rel-doc td{border:1px solid #ddd;padding:5px 7px;text-align:left;vertical-align:top;color:#1a1612;background:#fff}.rel-doc th{background:#f3f1ed}
+.rel-doc .tw{overflow:visible}.rel-doc .rn{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:8px 0}
+.rel-doc .rn div{border:1px solid #ddd;border-radius:4px;padding:8px}.rel-doc .rn b{display:block;font-size:18px}.rel-doc .rn span{font-size:11px;color:#5d554c}
+.rel-doc .ass{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:48px}.rel-doc .ass div{text-align:center}.rel-doc .ass i{display:block;border-top:1px solid #1a1612;margin-bottom:4px}.rel-doc .ass small{display:block}
+@media screen{.rel-doc td.mf{border-radius:0}}.rel-doc .mtz td,.rel-doc .mtz th{vertical-align:middle;border-radius:0}
+@media (max-width:600px){.rel-doc{padding:20px 16px}.rel-doc .ass{grid-template-columns:1fr;gap:36px}}
+@media print{body.rel-on>*:not(#rel){display:none!important}body.rel-on #rel{position:static;display:block!important;padding:0;background:#fff;overflow:visible}body.rel-on .rel-bar{display:none!important}body.rel-on .rel-doc{padding:0;max-width:none}.rel-doc tr{break-inside:avoid}}
 </style>
 </head>
 <body>
@@ -332,8 +346,11 @@ details.tb table{margin-top:6px}
   </section>
 
   <section class="page" id="p-trein">
-    <div class="ph"><div><h2>Treinamentos</h2><p>Quem foi capacitado, em qual implantação, loja e data.</p></div>
+    <div class="ph"><div><h2>Treinamentos</h2><p>Como fazer (passo a passo) e quem já sabe fazer (por função e loja).</p></div>
       <button class="btn p" onclick="formTrein()">+ Registrar treinamento</button></div>
+    <div class="card" id="proc-view"></div>
+    <div class="card" id="mtz-view"></div>
+    <div class="sec" style="margin-top:4px">Registros de treinamento</div>
     <div class="filters"><select id="ft-impl" onchange="renderTrein()"></select></div>
     <div class="card tw"><table><thead><tr><th>Data</th><th>Implantação</th><th>Loja</th><th>Público</th><th class="n">Qtd</th><th>Pessoas</th><th>Obs.</th><th></th></tr></thead><tbody id="trein-list"></tbody></table></div>
   </section>
@@ -730,6 +747,7 @@ function renderPainel(){
 }
 
 var FMI={}, MOPEN={};
+var FPR={}, FMT={}, NV={'Alta':3,'Média':2,'Baixa':1}, ST_RISCO=['Aberto','Mitigado','Aconteceu','Encerrado'], COR_RISCO={'Alto':'b-red','Médio':'b-amber','Baixo':'b-gray'}, COR_STR={'Aberto':'b-amber','Mitigado':'b-green','Aconteceu':'b-red','Encerrado':'b-gray'};
 var NOME_ONDA=function(n){ return n===1?'Piloto':'Onda '+n; };
 var COR_ONDA={'Liberada':'b-green','Em andamento':'b-amber','Aguardando':'b-gray'};
 var MES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
@@ -753,7 +771,7 @@ function renderImpl(){
     '<div class="ph"><div><div class="meta">'+esc(p.tipo)+(p.sistema?' · '+esc(p.sistema):'')+'</div><h2>'+esc(p.nome)+'</h2></div>'+
     '<div class="row">'+bd(situacao(p))+'<button class="btn sm" onclick="formImpl(\''+id+'\')">Editar</button>'+
     (p.concluida?'':'<button class="btn sm" onclick="pausar(\''+id+'\')">'+(p.pausada?'Retomar':'Pausar')+'</button>')+
-    '<button class="btn sm" onclick="salvarComoModelo(\''+id+'\')">📐 Salvar como modelo</button><button class="btn sm dg" onclick="apagarImpl(\''+id+'\')">Excluir</button></div></div>';
+    '<button class="btn sm" onclick="relatorioFinal(\''+id+'\')">📄 Relatório final</button><button class="btn sm" onclick="formAceite(\''+id+'\')">✍ Encerramento e aceite</button><button class="btn sm" onclick="salvarComoModelo(\''+id+'\')">📐 Salvar como modelo</button><button class="btn sm dg" onclick="apagarImpl(\''+id+'\')">Excluir</button></div></div>';
   // Ciclo
   h+='<div class="card"><div class="sec">Ciclo de implantação ORST</div><div class="ciclo">'+
     CICLO.map(function(c,k){ return '<button class="fase'+(k<fi?' feita':k===fi?' atual':'')+'" title="'+esc(c[1])+'" onclick="setFase(\''+id+'\','+k+')"><b>'+(k+1)+'</b>'+esc(c[0])+'</button>'; }).join('')+
@@ -778,7 +796,7 @@ function renderImpl(){
       tabelaSimples(['Loja','Situação','% implantação','Treinadas','Previstas'],p.lojas.map(function(l){ var st=p.concluida?'Validada':l.status; return [nomeLoja(l.lojaId),st,(p.concluida?100:(PESO_LOJA[l.status]||0))+'%',treinadas(id,l.lojaId),+l.previstos||'—']; }))+'</div>'; }
   h+=cardOndas(p)+cardCronograma(p);
   // Missões
-  h+=cardProntidao(p)+cardDemandasImpl(p);
+  h+=cardProntidao(p)+cardDemandasImpl(p)+cardRiscos(p);
   var proxM={}; p.missoes.forEach(function(m){ if(!m.feita&&!(m.lojaId in proxM)) proxM[m.lojaId]=m.id; });
   var ljM=p.lojas.filter(function(l){return p.missoes.some(function(m){return m.lojaId===l.lojaId;});});
   h+='<div class="card"><div class="sec">Missões<span class="sp"></span>'+(ljM.length>1?'<select class="mini-s" onchange="FMI[\''+id+'\']=this.value;renderImpl()"><option value="">Todas as lojas</option>'+opts(ljM.map(function(l){return [l.lojaId,nomeLoja(l.lojaId)];}),FMI[id]||'')+'</select>':'')+'<button class="btn sm p" onclick="formMissao(\''+id+'\')">+ Missão</button></div>'+
@@ -804,7 +822,7 @@ function renderImpl(){
     (p.lojas.length? '<div class="tw"><table><thead><tr><th>Loja</th><th>Situação</th><th class="n">Treinadas</th><th class="n">Previstas</th><th class="n">Pend.</th><th></th></tr></thead><tbody>'+
       p.lojas.map(function(l,k){ return '<tr><td>'+esc(nomeLoja(l.lojaId))+(l.gerente||l.multiplicador?'<div class="meta">'+esc([l.gerente&&'Ger.: '+l.gerente,l.multiplicador&&'Mult.: '+l.multiplicador].filter(Boolean).join(' · '))+'</div>':'')+'</td><td><select class="mini-s" '+(p.concluida?'disabled':'')+' onchange="setLojaSt(\''+id+'\','+k+',this.value)">'+opts(ST_LOJA,l.status)+'</select></td>'+
           '<td class="n">'+treinadas(id,l.lojaId)+'</td><td class="n"><input class="mini" type="number" min="0" value="'+esc(l.previstos)+'" onchange="setPrev(\''+id+'\','+k+',this.value)"></td>'+
-          '<td class="n">'+pendAbertas(function(x){return x.implId===id&&x.lojaId===l.lojaId;}).length+'</td><td><button class="x" onclick="rmLojaImpl(\''+id+'\','+k+')">×</button></td></tr>';}).join('')+'</tbody></table></div>'
+          '<td class="n">'+pendAbertas(function(x){return x.implId===id&&x.lojaId===l.lojaId;}).length+'</td><td style="white-space:nowrap"><button class="btn sm" title="Visão do gerente" onclick="visaoGerente(\''+id+'\',\''+l.lojaId+'\')">📄</button><button class="x" onclick="rmLojaImpl(\''+id+'\','+k+')">×</button></td></tr>';}).join('')+'</tbody></table></div>'
       : '<div class="empty">Nenhuma loja vinculada.</div>')+
     '<div class="row" style="margin-top:10px"><button class="btn sm" onclick="formTrein(null,\''+id+'\')">+ Registrar treinamento</button></div></div>'+
     '<div class="card"><div class="sec">Pendências<span class="sp"></span><button class="btn sm" onclick="formPend(null,\''+id+'\')">+ Pendência</button></div>'+
@@ -876,10 +894,11 @@ function renderPend(){
   $('cham-list').innerHTML=c.length? c.map(chamLinha).join('') : '<div class="empty">Nenhum chamado. Use “Encaminhar ao TI” em uma pendência.</div>';
 }
 function renderTrein(){
+  renderProcs(); renderMatriz();
   fillSel('ft-impl',implOpts(),'Todas as implantações');
   var fi=$('ft-impl').value;
   var l=S.trein.filter(function(t){return !fi||t.implId===fi;}).sort(function(a,b){return a.data<b.data?1:-1;});
-  $('trein-list').innerHTML=l.length? l.map(function(t){return '<tr><td>'+fmt(t.data)+'</td><td>'+esc(nomeImpl(t.implId))+'</td><td>'+esc(nomeLoja(t.lojaId))+'</td><td>'+esc(t.publico||'')+'</td><td class="n">'+qtdPessoas(t)+'</td><td>'+esc(t.pessoas)+'</td><td>'+esc(t.obs)+'</td><td style="white-space:nowrap"><button class="btn sm" onclick="formTrein(\''+t.id+'\')">Editar</button><button class="x" onclick="apagar(\'trein\',\''+t.id+'\')">×</button></td></tr>';}).join('')
+  $('trein-list').innerHTML=l.length? l.map(function(t){return '<tr><td>'+fmt(t.data)+'</td><td>'+esc(nomeImpl(t.implId))+'</td><td>'+esc(nomeLoja(t.lojaId))+'</td><td>'+esc(t.funcao||t.publico||'')+((t.procIds||[]).length?'<div class="meta">'+t.procIds.map(function(i){var x=acha('procs',i);return x?esc(x.titulo):'';}).filter(Boolean).join(', ')+'</div>':'')+'</td><td class="n">'+qtdPessoas(t)+'</td><td>'+esc(t.pessoas)+'</td><td>'+esc(t.obs)+'</td><td style="white-space:nowrap"><button class="btn sm" onclick="formTrein(\''+t.id+'\')">Editar</button><button class="x" onclick="apagar(\'trein\',\''+t.id+'\')">×</button></td></tr>';}).join('')
     : '<tr><td colspan="8" class="empty">Nenhum treinamento registrado.</td></tr>';
 }
 function renderLojas(){
@@ -1168,16 +1187,19 @@ function formIndicador(id,iid){
       if(iid){ if(d.atual!==i.atual) histLojas(p,'Resultado — '+d.nome+': '+(d.antes||'—')+' → '+(d.atual||'—')); Object.assign(i,d); } else { d.id=uid(); p.indicadores.push(d); } });
 }
 function primeiraLoja(implId){ var p=impl(implId); return p&&p.lojas[0]?p.lojas[0].lojaId:''; }
-function formTrein(id,implId){
+function formTrein(id,implId,pre){
   if(!S.lojas.length){ aviso('Cadastre uma loja primeiro.'); return; }
-  var t=id?acha('trein',id):{data:hojeISO(),implId:implId||'',lojaId:'',publico:'Funcionários',pessoas:'',qtd:'',obs:''};
+  var t=id?acha('trein',id):Object.assign({data:hojeISO(),implId:implId||'',lojaId:'',publico:'Funcionários',funcao:'',procIds:[],pessoas:'',qtd:'',obs:''},pre||{}), PR=procs();
   abre(id?'Editar treinamento':'Registrar treinamento',
     '<div class="f2">'+campo('Data',inp('f-dt',t.data,'date'))+campo('Implantação',sel('f-im',implSel(t.implId)))+'</div>'+
     '<div class="f3">'+campo('Loja',sel('f-lj',lojasOpts(t.lojaId||primeiraLoja(t.implId))))+campo('Público',sel('f-pu',opts(PUBLICOS,t.publico)))+campo('Quantidade',inp('f-q',t.qtd,'number','min="0" placeholder="se não listar"'))+'</div>'+
-    campo('Pessoas treinadas (separe por vírgula)',ta('f-ps',t.pessoas))+campo('Observações',inp('f-ob',t.obs)),
-    function(){ var d={data:v('f-dt'),implId:v('f-im'),lojaId:v('f-lj'),publico:v('f-pu'),pessoas:v('f-ps'),qtd:v('f-q'),obs:v('f-ob')};
+    campo('Função',inp('f-tfn',t.funcao||'','text','list="dl-tfn" placeholder="Ex.: Conferente (conta na matriz por função)"')+dl('dl-tfn',FUNCOES))+
+    campo('Pessoas treinadas (separe por vírgula)',ta('f-ps',t.pessoas))+
+    (PR.length?'<div class="fg"><label>Processos ensinados</label><div style="max-height:150px;overflow:auto;border:1px solid var(--border2);border-radius:6px;padding:4px 8px" id="f-tpc">'+PR.map(function(x){return '<label class="chk"><input type="checkbox" value="'+x.id+'" '+((t.procIds||[]).indexOf(x.id)>=0?'checked':'')+'><span class="t">'+esc(x.titulo)+' <span class="meta">'+esc(x.sistema||'')+'</span></span></label>';}).join('')+'</div></div>':'')+
+    campo('Observações',inp('f-ob',t.obs)),
+    function(){ var d={data:v('f-dt'),implId:v('f-im'),lojaId:v('f-lj'),publico:v('f-pu'),funcao:v('f-tfn'),procIds:[].slice.call(document.querySelectorAll('#f-tpc input:checked')).map(function(i){return i.value;}),pessoas:v('f-ps'),qtd:v('f-q'),obs:v('f-ob')};
       if(!qtdPessoas(d)){ aviso('Liste as pessoas ou informe a quantidade.'); return false; }
-      if(id) Object.assign(t,d); else { d.id=uid(); S.trein.push(d); hist(impl(d.implId),'Treinamento ('+d.publico.toLowerCase()+'): '+qtdPessoas(d)+' pessoa(s)'+(d.pessoas?' — '+d.pessoas:''),{tipo:'Treinamento',lojaId:d.lojaId,d:d.data}); } });
+      if(id) Object.assign(t,d); else { d.id=uid(); S.trein.push(d); hist(impl(d.implId),'Treinamento ('+(d.funcao||d.publico).toLowerCase()+'): '+qtdPessoas(d)+' pessoa(s)'+(d.pessoas?' — '+d.pessoas:''),{tipo:'Treinamento',lojaId:d.lojaId,d:d.data}); } });
 }
 function formPend(id,implId){
   var x=id?acha('pend',id):{data:hojeISO(),implId:implId||'',lojaId:'',tipo:'Erro',prioridade:'Média',tela:'',quem:'',desc:'',status:'Aberta',chamadoId:'',resolvidaEm:''};
@@ -1685,6 +1707,7 @@ function togPront(id,k,i){ var p=impl(id), l=p.lojas[k]; if($('f-ger')){ l.geren
 function abrirPront(id,k){ var p=impl(id), l=p.lojas[k], c=prontDe(p,l), bl=bloqueios(p,l), dc=l.decisao||{};
   abre('Prontidão — '+esc(nomeLoja(l.lojaId)),
     '<div class="f2">'+campo('Gerente da loja',inp('f-ger',l.gerente||'','text','list="dl-pes"')+pessoasDl())+campo('Multiplicador local',inp('f-mul',l.multiplicador||'','text','list="dl-pes"'))+'</div>'+
+    '<p style="margin:-4px 0 10px"><a href="#" onclick="fecha();visaoGerente(\''+id+'\',\''+l.lojaId+'\');return false">📄 Visão do gerente desta loja</a></p>'+
     '<div class="sec">Lista de conferência <span class="meta" style="font-weight:400">'+prontPct(p,l)+'%</span><span class="sp"></span><button class="btn sm" onclick="editarPront(\''+id+'\','+k+')">Editar itens</button></div>'+
     c.map(function(it,i){ return (it.cab?'<div class="tl-m" style="margin-top:6px">'+esc(it.grupo)+'</div>':'')+'<label class="chk'+(it.ok?' done':'')+'"><input type="checkbox" '+(it.ok?'checked':'')+' onchange="togPront(\''+id+'\','+k+','+i+')"><span class="t">'+esc(it.t)+'</span></label>'; }).join('')+
     '<div class="sec" style="margin-top:12px">Bloqueios automáticos</div>'+(bl.length?bl.map(function(b){return '<div class="li"><span>⛔</span><span class="sp nok">'+esc(b)+'</span></div>';}).join(''):'<div class="ok">✔ Nenhuma pendência crítica/alta nem demanda crítica em aberto.</div>')+
@@ -1936,6 +1959,154 @@ function cardAdocaoGeral(){ var I=S.impl.filter(function(p){return p.adocao&&p.a
     it.push({nome:p.nome+' — '+m.nome,v:u.v,txt:u.v+m.un+(bm===false?' ⚠':''),cor:bm===false?'var(--st-serious)':null,click:"abrir('"+p.id+"')",tip:p.nome+' · '+m.nome+': '+u.v+m.un+' (média das lojas, '+fmt(u.d)+')'+(m.meta?' · meta '+m.meta+m.un:'')}); }); });
   return h+gBarras(it,{titulo:'Última medição de adoção',vazio:'Nenhuma medição registrada ainda.'})+'<p class="meta" style="margin-top:6px">Média da última medição de cada loja. ⚠ = abaixo da meta.</p>'+
     (it.length?tabelaSimples(['Implantação / métrica','Último valor'],it.map(function(x){return [x.nome,x.txt];})):'')+'</div>'; }
+
+// ================= BIBLIOTECA DE PROCESSOS =================
+function procs(){ S.procs=S.procs||[]; return S.procs; }
+function passosDe(x){ return String(x.passos||'').split('\n').map(function(l){return l.replace(/^\s*(\d+[.)-]|[-*•])\s*/,'').trim();}).filter(Boolean); }
+function treinDoProc(id){ return S.trein.filter(function(t){return (t.procIds||[]).indexOf(id)>=0;}); }
+function renderProcs(){ var el=$('proc-view'); if(!el) return; var L=procs(), f=FPR, q=(f.q||'').toLowerCase();
+  var sis=[]; L.forEach(function(x){ if(sis.indexOf(x.sistema)<0) sis.push(x.sistema); });
+  var F=L.filter(function(x){ return (!f.s||x.sistema===f.s)&&(!f.f||x.funcao===f.f)&&(!q||[x.titulo,x.sistema,x.funcao,x.passos].join(' ').toLowerCase().indexOf(q)>=0); });
+  var h='<div class="sec">Biblioteca de processos<span class="sp"></span><button class="btn sm p" onclick="formProc()">+ Processo</button></div>'+
+    '<p class="meta" style="margin-bottom:8px">O <b>passo a passo</b> de cada tarefa no sistema (como fazer). Separado do registro de quem já aprendeu (quem sabe fazer, em cada loja).</p>';
+  if(!L.length) return el.innerHTML=h+'<div class="empty">Nenhum processo ainda. Ex.: “Iniciar separação no Portal Logístico — Conferente”.</div>';
+  h+='<div class="filters" style="margin-bottom:8px"><input placeholder="Buscar…" value="'+att(f.q||'')+'" oninput="FPR.q=this.value;clearTimeout(window._tpr);window._tpr=setTimeout(function(){renderProcs();var i=document.querySelector(\'#proc-view input\');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length);}},250)">'+
+    '<select onchange="FPR.s=this.value;renderProcs()"><option value="">Todos os sistemas</option>'+opts(sis,f.s||'')+'</select>'+
+    '<select onchange="FPR.f=this.value;renderProcs()"><option value="">Todas as funções</option>'+opts(FUNCOES,f.f||'')+'</select></div>';
+  var g={}; F.forEach(function(x){ (g[x.sistema||'—']=g[x.sistema||'—']||[]).push(x); });
+  h+=Object.keys(g).sort().map(function(s){ return '<div class="tl-m">'+esc(s)+'</div>'+g[s].sort(function(a,b){return a.titulo<b.titulo?-1:1;}).map(function(x){ var n=treinDoProc(x.id).reduce(function(a,t){return a+qtdPessoas(t);},0);
+    return '<div class="li click" onclick="verProc(\''+x.id+'\')"><span class="sp"><b>'+esc(x.titulo)+'</b><div class="meta">'+passosDe(x).length+' passo(s)'+(x.link?' · 🔗 material':'')+' · '+(n?n+' pessoa(s) treinada(s)':'ninguém treinado ainda')+(x.atualizado?' · atualizado '+fmt(x.atualizado):'')+'</div></span>'+(x.funcao?'<span class="bd b-gray">'+esc(x.funcao)+'</span>':'')+'</div>'; }).join(''); }).join('')||'<div class="empty">Nada encontrado.</div>';
+  el.innerHTML=h; }
+function formProc(id,pre){ var x=id?acha('procs',id):Object.assign({sistema:'',funcao:'',titulo:'',passos:'',link:'',obs:''},pre||{});
+  abre(id?'Editar processo':'Novo processo',
+    '<div class="f2">'+campo('Sistema',inp('f-ps',x.sistema,'text','list="dl-psis"')+dl('dl-psis',sistemas('trabalho')))+campo('Função que usa',inp('f-pf',x.funcao,'text','list="dl-pfn"')+dl('dl-pfn',FUNCOES))+'</div>'+
+    campo('Nome do processo',inp('f-pt',x.titulo,'text','placeholder="Ex.: Iniciar separação de um pedido"'))+
+    campo('Passo a passo (um passo por linha)',ta('f-pp',x.passos))+campo('Link do manual / vídeo (opcional)',inp('f-pl',x.link,'url'))+campo('Observações (dúvidas comuns, cuidados)',inp('f-po',x.obs||'')),
+    function(){ if(!v('f-pt')){ aviso('Dê um nome ao processo.'); return false; }
+      var d={sistema:v('f-ps'),funcao:v('f-pf'),titulo:v('f-pt'),passos:$('f-pp').value,link:v('f-pl'),obs:v('f-po'),atualizado:hojeISO()};
+      if(id) Object.assign(x,d); else { d.id=uid(); procs().push(d); } });
+  $('f-pp').style.minHeight='180px'; }
+function textoProc(x){ return '*'+x.titulo+'*'+(x.sistema?' ('+x.sistema+')':'')+'\n'+passosDe(x).map(function(p,i){return (i+1)+'. '+p;}).join('\n')+(x.obs?'\n\n⚠ '+x.obs:'')+(x.link?'\n\nMaterial: '+x.link:''); }
+function verProc(id){ var x=acha('procs',id), T=treinDoProc(id);
+  abre(esc(x.titulo),'<div class="meta" style="margin-bottom:8px">'+esc(x.sistema||'')+(x.funcao?' · '+esc(x.funcao):'')+(x.atualizado?' · atualizado '+fmt(x.atualizado):'')+'</div>'+
+    '<ol style="margin:0 0 10px 20px;line-height:1.7">'+passosDe(x).map(function(p){return '<li>'+linkify(p)+'</li>';}).join('')+'</ol>'+
+    (x.obs?'<p class="note">⚠ '+esc(x.obs)+'</p>':'')+(x.link?'<p style="margin:8px 0"><a href="'+att(x.link)+'" target="_blank" rel="noopener">🔗 Abrir material</a></p>':'')+
+    '<div class="sec" style="margin-top:12px">Quem já aprendeu</div>'+(T.length?T.map(function(t){return '<div class="li"><span class="sp">'+esc(nomeLoja(t.lojaId))+' · '+fmt(t.data)+'<div class="meta">'+esc(t.pessoas||qtdPessoas(t)+' pessoa(s)')+'</div></span></div>';}).join(''):'<div class="meta">Ninguém registrado ainda.</div>')+
+    '<div class="row" style="margin-top:10px"><button class="btn sm" onclick="copiar(textoProc(acha(\'procs\',\''+id+'\')),\'Passo a passo copiado\')">Copiar p/ WhatsApp</button><button class="btn sm" onclick="fecha();formTrein(null,null,{procIds:[\''+id+'\'],funcao:\''+att(x.funcao||'')+'\'})">+ Registrar treinamento</button><button class="btn sm" onclick="fecha();formProc(\''+id+'\')">Editar</button><button class="x" onclick="apagarProc(\''+id+'\')">×</button></div>',
+    function(){}); $('m-ok').style.display='none'; }
+async function apagarProc(id){ if(!await confirmar('Excluir este processo da biblioteca? Os treinamentos registrados continuam.')) return; S.procs=procs().filter(function(x){return x.id!==id;}); fecha(); salvar(); }
+
+// ================= TREINAMENTO POR FUNCAO =================
+function fnsDe(p){ return (p.funcoes||[]).filter(function(f){ return Object.keys(f.prev||{}).some(function(k){return +f.prev[k]>0;}); }); }
+function treinFn(p,fn,lj){ return S.trein.filter(function(t){return t.implId===p.id&&t.lojaId===lj&&(t.funcao||'')===fn;}).reduce(function(a,t){return a+qtdPessoas(t);},0); }
+function faltasFn(p,lj){ var out=[]; fnsDe(p).forEach(function(f){ var pv=+(f.prev||{})[lj]||0, tr=treinFn(p,f.fn,lj); if(pv>tr) out.push({fn:f.fn,falta:pv-tr,pv:pv,tr:tr}); }); return out; }
+function matrizFn(p,soLoja){ var F=fnsDe(p), L=p.lojas.filter(function(l){return !soLoja||l.lojaId===soLoja;});
+  if(!F.length) return '<div class="empty">Defina quantas pessoas de cada função precisam ser treinadas em cada loja.</div>';
+  function cel(tr,pv){ if(!pv) return '<td class="n mf" style="color:var(--ink3)">'+(tr||'—')+'</td>'; var pc=Math.min(100,Math.round(tr*100/pv));
+    return '<td class="n mf" data-tip="'+att(tr+' de '+pv+' treinada(s) ('+pc+'%)')+'" style="background:color-mix(in srgb,var(--c1) '+Math.round(pc*0.55)+'%,transparent);'+(pc>=55?'color:#fff':'')+'">'+tr+'/'+pv+(pc===100?' ✔':'')+'</td>'; }
+  var tot={};
+  return '<div class="tw"><table class="mtz"><thead><tr><th>Função</th>'+L.map(function(l){return '<th class="n">'+esc(siglaLoja(acha('lojas',l.lojaId)||{nome:''}))+'</th>';}).join('')+(L.length>1?'<th class="n">Total</th>':'')+'</tr></thead><tbody>'+
+    F.map(function(f){ var st=0,sp=0; return '<tr><td>'+esc(f.fn)+'</td>'+L.map(function(l){ var tr=treinFn(p,f.fn,l.lojaId), pv=+(f.prev||{})[l.lojaId]||0; st+=Math.min(tr,pv||tr); sp+=pv; tot[l.lojaId]=tot[l.lojaId]||[0,0]; tot[l.lojaId][0]+=Math.min(tr,pv||tr); tot[l.lojaId][1]+=pv; return cel(tr,pv); }).join('')+(L.length>1?cel(st,sp):'')+'</tr>'; }).join('')+
+    '<tr class="tot"><td>Total</td>'+L.map(function(l){ var x=tot[l.lojaId]||[0,0]; return cel(x[0],x[1]); }).join('')+(L.length>1?(function(){ var a=0,b=0; Object.keys(tot).forEach(function(k){a+=tot[k][0];b+=tot[k][1];}); return cel(a,b); })():'')+'</tr></tbody></table></div>'; }
+function renderMatriz(){ var el=$('mtz-view'); if(!el) return; var I=S.impl.filter(function(p){return p.lojas.length;});
+  var h='<div class="sec">Treinamento por função<span class="sp"></span>';
+  if(!I.length) return el.innerHTML=h+'</div><div class="empty">Vincule lojas a uma implantação para montar a matriz.</div>';
+  var p=impl(FMT.i)||I.filter(function(x){return !x.concluida;})[0]||I[0]; FMT.i=p.id;
+  h+='<select class="mini-s" onchange="FMT.i=this.value;renderMatriz()">'+opts(I.map(function(x){return [x.id,x.nome];}),p.id)+'</select><button class="btn sm" onclick="formFuncoes(\''+p.id+'\')">Previstos por função</button></div>'+
+    '<p class="meta" style="margin-bottom:8px">Treinadas / previstas, por função e loja. Registre o treinamento com a função para contar aqui.</p>'+matrizFn(p);
+  var fl=[]; p.lojas.forEach(function(l){ faltasFn(p,l.lojaId).forEach(function(f){ fl.push(siglaLoja(acha('lojas',l.lojaId)||{nome:''})+': '+f.falta+' '+f.fn.toLowerCase()); }); });
+  if(fl.length) h+='<p class="meta" style="margin-top:8px"><b>Falta treinar:</b> '+esc(fl.join(' · '))+'</p>';
+  el.innerHTML=h; }
+function formFuncoes(id){ var p=impl(id), L=p.lojas, fns=FUNCOES.filter(function(f){return f!=='Todos';});
+  (p.funcoes||[]).forEach(function(f){ if(fns.indexOf(f.fn)<0) fns.push(f.fn); });
+  function pv(fn,lj){ var f=(p.funcoes||[]).find(function(x){return x.fn===fn;}); return f&&f.prev&&f.prev[lj]||''; }
+  abre('Previstos por função — '+esc(p.nome),'<p class="meta" style="margin-bottom:8px">Quantas pessoas de cada função precisam aprender, em cada loja. Deixe em branco as funções que não usam.</p>'+
+    '<div class="tw"><table class="mtz"><thead><tr><th>Função</th>'+L.map(function(l){return '<th class="n">'+esc(siglaLoja(acha('lojas',l.lojaId)||{nome:''}))+'</th>';}).join('')+'</tr></thead><tbody>'+
+    fns.map(function(fn,i){ return '<tr><td>'+esc(fn)+'</td>'+L.map(function(l,k){ return '<td class="n"><input class="mini" type="number" min="0" id="f-fn-'+i+'-'+k+'" value="'+esc(pv(fn,l.lojaId))+'" aria-label="'+att(fn+' em '+nomeLoja(l.lojaId))+'"></td>'; }).join('')+'</tr>'; }).join('')+'</tbody></table></div>'+
+    '<p class="meta" style="margin-top:6px">O total de cada loja passa a ser o “previsto” da loja.</p>',
+    function(){ p.funcoes=fns.map(function(fn,i){ var prev={}; L.forEach(function(l,k){ var x=+v('f-fn-'+i+'-'+k); if(x>0) prev[l.lojaId]=x; }); return {fn:fn,prev:prev}; }).filter(function(f){return Object.keys(f.prev).length;});
+      L.forEach(function(l){ var s=p.funcoes.reduce(function(a,f){return a+(+f.prev[l.lojaId]||0);},0); if(s) l.previstos=s; }); }); }
+
+// ================= RISCOS =================
+function nivelRisco(r){ var s=(NV[r.prob]||1)*(NV[r.imp]||1); return s>=6?'Alto':s>=3?'Médio':'Baixo'; }
+function cardRiscos(p){ var R=(p.riscos||[]).slice().sort(function(a,b){ return (a.st!=='Aberto')-(b.st!=='Aberto')||(NV[b.prob]*NV[b.imp])-(NV[a.prob]*NV[a.imp]); }), ab=R.filter(function(r){return r.st==='Aberto';});
+  return '<div class="card"><div class="sec">Riscos<span class="sp"></span>'+(ab.length?'<span class="meta" style="font-weight:400">'+ab.length+' em aberto</span>':'')+'<button class="btn sm" onclick="formRisco(\''+p.id+'\')">+ Risco</button></div>'+
+    (R.length?R.map(function(r){ var n=nivelRisco(r);
+      return '<div class="li" style="align-items:flex-start;'+(r.st!=='Aberto'?'opacity:.6':'')+'"><span class="bd '+COR_RISCO[n]+'" title="Probabilidade '+att(r.prob)+' × impacto '+att(r.imp)+'">'+(n==='Alto'?'▲ ':'')+n+'</span><div class="sp"><b>'+esc(r.desc)+'</b>'+
+        '<div class="meta">Prob. '+esc(r.prob)+' · impacto '+esc(r.imp)+(r.lojaId?' · '+esc(nomeLoja(r.lojaId)):'')+(r.resp?' · resp.: '+esc(r.resp):'')+'</div>'+(r.acao?'<div class="meta"><b>O que fazer:</b> '+esc(r.acao)+'</div>':'<div class="meta nok">Sem ação definida</div>')+'</div>'+
+        '<span class="bd '+COR_STR[r.st]+'">'+esc(r.st)+'</span>'+'<button class="btn sm" onclick="formRisco(\''+p.id+'\',\''+r.id+'\')">Editar</button></div>'; }).join('')
+     :'<div class="empty">O que pode atrapalhar? Ex.: internet instável na loja, equipe sem tempo para treinar, cadastro de produtos incompleto. Registre e diga o que fazer antes que aconteça.</div>')+'</div>'; }
+function formRisco(id,rid){ var p=impl(id); p.riscos=p.riscos||[]; var r=rid?p.riscos.find(function(x){return x.id===rid;}):{desc:'',prob:'Média',imp:'Média',acao:'',resp:'',lojaId:'',st:'Aberto'};
+  abre(rid?'Editar risco':'Novo risco',campo('O que pode dar errado',inp('f-rd',r.desc))+
+    '<div class="f3">'+campo('Probabilidade',sel('f-rp',opts(['Alta','Média','Baixa'],r.prob)))+campo('Impacto',sel('f-ri',opts(['Alta','Média','Baixa'],r.imp)))+campo('Situação',sel('f-rs',opts(ST_RISCO,r.st)))+'</div>'+
+    '<div class="f2">'+campo('Loja (opcional)',sel('f-rl','<option value="">Todas</option>'+opts(p.lojas.map(function(l){return [l.lojaId,nomeLoja(l.lojaId)];}),r.lojaId)))+campo('Responsável',inp('f-rr',r.resp,'text','list="dl-pes"')+pessoasDl())+'</div>'+
+    campo('O que fazer para evitar (ou se acontecer)',ta('f-ra',r.acao))+(rid?'<p style="margin-top:6px"><a href="#" class="nok" onclick="rmRisco(\''+id+'\',\''+rid+'\');return false">Excluir risco</a></p>':''),
+    function(){ if(!v('f-rd')){ aviso('Descreva o risco.'); return false; } var ant=r.st;
+      var d={desc:v('f-rd'),prob:v('f-rp'),imp:v('f-ri'),st:v('f-rs'),lojaId:v('f-rl'),resp:v('f-rr'),acao:v('f-ra')};
+      if(rid) Object.assign(r,d); else { d.id=uid(); p.riscos.push(d); hist(p,'Risco registrado ('+nivelRisco(d)+'): '+d.desc,{tipo:'Problema',lojaId:d.lojaId}); }
+      if(rid&&ant!==d.st) hist(p,'Risco '+d.st.toLowerCase()+': '+d.desc,{tipo:d.st==='Aconteceu'?'Problema':'Resultado',lojaId:d.lojaId}); }); }
+async function rmRisco(id,rid){ if(!await confirmar('Excluir este risco?')) return; var p=impl(id); p.riscos=p.riscos.filter(function(x){return x.id!==rid;}); fecha(); salvar(); }
+
+// ================= RELATORIO FINAL, ACEITE E VISAO DO GERENTE =================
+function abrirRel(titulo,html,txtZap){ var el=$('rel'); if(!el){ el=document.createElement('div'); el.id='rel'; document.body.appendChild(el); }
+  window._relZap=txtZap||'';
+  el.innerHTML='<div class="rel-bar"><b class="sp">'+esc(titulo)+'</b>'+(txtZap?'<button class="btn sm" onclick="copiar(window._relZap,\'Resumo copiado\')">Copiar p/ WhatsApp</button>':'')+
+    '<button class="btn sm p" onclick="window.print()">Imprimir / salvar PDF</button><button class="btn sm" onclick="fecharRel()">Fechar</button></div><div class="rel-doc">'+html+'</div>';
+  el.style.display='block'; document.body.classList.add('rel-on'); el.scrollTop=0; }
+function fecharRel(){ var el=$('rel'); if(el) el.style.display='none'; document.body.classList.remove('rel-on'); }
+document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&document.body.classList.contains('rel-on')&&!document.querySelector('#mb.on')) fecharRel(); });
+function tb(cab,lin){ return lin.length?'<table><thead><tr>'+cab.map(function(c){return '<th>'+esc(c)+'</th>';}).join('')+'</tr></thead><tbody>'+lin.map(function(l){return '<tr>'+l.map(function(c){return '<td>'+c+'</td>';}).join('')+'</tr>';}).join('')+'</tbody></table>':'<p class="vz">Nada registrado.</p>'; }
+function txtLeitura(i){ var a=numInd(i.antes), b=numInd(i.atual); if(a==null||b==null||a===b) return a===b&&a!=null?'sem variação':'—'; var bom=i.melhor==='maior'?b>a:b<a, pc=a?Math.round(Math.abs(b-a)*100/Math.abs(a)):null; return (bom?'melhorou ':'piorou ')+(pc!=null?pc+'%':''); }
+function relatorioFinal(id){ var p=impl(id), s=stats(p), A=p.adocao||{met:[],regs:[]}, hj=hojeISO();
+  var dec=histDe(function(h){return h.implId===id&&h.tipo==='Decisão';}).sort(function(a,b){return a.d<b.d?-1:1;});
+  var pend=pendAbertas(function(x){return x.implId===id;}), demAb=S.demandas.filter(function(x){return x.implId===id&&demAberta(x);}), R=(p.riscos||[]);
+  var lic=[p.licoes].concat((p.ondas||[]).map(function(o){return o.licoes?o.nome+': '+o.licoes:'';})).filter(Boolean);
+  var ac=p.aceite||{};
+  var h='<header><div class="rk">Relatório final de implantação</div><h1>'+esc(p.nome)+'</h1><p>'+esc(p.sistema||'')+(p.tplNome?' · modelo: '+esc(p.tplNome):'')+' · '+fmt(p.inicio)+' → '+(p.concluida?fmt(p.conclusao):'em andamento')+' · emitido em '+fmt(hj)+'</p></header>'+
+    '<div class="rn">'+[[s.pct+'%','das etapas'],[s.lojasVal+'/'+p.lojas.length,'lojas validadas'],[s.trein+(s.prev?'/'+s.prev:''),'pessoas treinadas'],[pend.length,'pendências abertas'],[demAb.length,'demandas TI abertas']].map(function(x){return '<div><b>'+x[0]+'</b><span>'+x[1]+'</span></div>';}).join('')+'</div>'+
+    '<h2>1. Objetivo</h2><p>'+(esc(p.objetivo)||'—')+'</p>'+(p.problemas?'<p><b>Problemas que motivaram:</b> '+esc(p.problemas)+'</p>':'')+(p.esperado?'<p><b>Resultado esperado:</b> '+esc(p.esperado)+'</p>':'')+
+    '<p><b>Implantador:</b> '+(esc(p.resp)||'—')+' · <b>Patrocinador:</b> '+(esc(p.patrocinador)||'—')+' · <b>TI:</b> '+(esc(p.tiResp)||'—')+'</p>'+
+    '<h2>2. Lojas</h2>'+tb(['Loja','Onda','Situação','Decisão','Gerente','Treinadas'],p.lojas.map(function(l){ var o=(p.ondas||[]).find(function(x){return x.n===+l.onda;}), tr=treinadas(id,l.lojaId);
+      return [esc(nomeLoja(l.lojaId)),o?esc(o.nome):'—',esc(p.concluida?'Validada':l.status),l.decisao?esc(l.decisao.r)+' ('+fmt(l.decisao.d)+')'+(l.decisao.obs?'<br><small>'+esc(l.decisao.obs)+'</small>':''):'—',esc(l.gerente||'—'),tr+(+l.previstos?'/'+l.previstos:'')]; }))+
+    '<h2>3. Resultados: antes × depois</h2>'+tb(['Indicador','Antes','Atual','Meta','Leitura'],p.indicadores.map(function(i){return [esc(i.nome),esc(i.antes||'—'),esc(i.atual||'—'),esc(i.meta||'—'),txtLeitura(i)];}))+
+    (A.met.length?'<h2>4. Adoção do sistema</h2>'+tb(['Métrica','Média atual das lojas','Meta','Situação'],A.met.map(function(m){ var u=ultimoAdo(p,m.id,''), bm=u?bateMeta(m,u.v):null; return [esc(m.nome),u?u.v+esc(m.un)+' <small>('+fmt(u.d)+')</small>':'—',m.meta?esc(m.meta+m.un):'—',bm==null?'—':bm?'✔ atingida':'⚠ abaixo']; })):'')+
+    (fnsDe(p).length?'<h2>5. Treinamento por função</h2>'+matrizFn(p).replace(/ data-tip="[^"]*"/g,'').replace(/ style="[^"]*"/g,''):'')+
+    '<h2>6. Decisões</h2>'+tb(['Data','Loja','Decisão'],dec.map(function(h){return [fmt(h.d),esc(h.lojaId?nomeLoja(h.lojaId):'—'),esc(h.txt)];}))+
+    '<h2>7. Em aberto</h2>'+tb(['Tipo','Descrição','Loja','Prioridade'],pend.map(function(x){return ['Pendência',esc(x.desc),esc(nomeLoja(x.lojaId)),esc(x.prioridade)];}).concat(demAb.map(function(x){return ['Demanda TI',esc(x.titulo),esc(x.lojas||'—'),esc(x.prioridade)+' · '+esc(x.status)];})).concat(R.filter(function(r){return r.st==='Aberto';}).map(function(r){return ['Risco',esc(r.desc)+(r.acao?'<br><small>'+esc(r.acao)+'</small>':''),esc(r.lojaId?nomeLoja(r.lojaId):'Todas'),nivelRisco(r)];})))+
+    '<h2>8. Avaliação pós-implantação</h2>'+tb(['Pergunta','Resposta','Observação'],AVAL.map(function(a){ var r=p.avaliacao[a[0]]||{}; return [esc(a[1]),esc(r.r||'—'),esc(r.obs||'')]; }))+
+    '<h2>9. Lições aprendidas</h2>'+(lic.length?'<ul>'+lic.map(function(l){return '<li style="white-space:pre-wrap">'+esc(l)+'</li>';}).join('')+'</ul>':'<p class="vz">Registre em “Encerramento e aceite”.</p>')+
+    '<h2>10. Termo de aceite</h2><p>Declaro que a implantação <b>'+esc(p.nome)+'</b> foi entregue'+(p.lojas.length?' nas lojas '+esc(p.lojas.map(function(l){return siglaLoja(acha('lojas',l.lojaId)||{nome:''});}).join(', ')):'')+
+      ', que a equipe foi treinada e que o sistema está em uso, '+(pend.length+demAb.length?'com as pendências listadas no item 7, que seguem acompanhadas.':'sem pendências em aberto.')+(ac.obs?' '+esc(ac.obs):'')+'</p>'+
+    '<div class="ass"><div><i></i>'+(esc(p.resp)||'Implantador')+'<small>Implantação'+(ac.d?' · '+fmt(ac.d):'')+'</small></div><div><i></i>'+(esc(ac.nome)||'Nome')+'<small>'+(esc(ac.cargo)||'Gerente / patrocinador')+(ac.d?' · '+fmt(ac.d):'')+'</small></div></div>';
+  abrirRel('Relatório final — '+p.nome,h); }
+function formAceite(id){ var p=impl(id), ac=p.aceite||{};
+  abre('Encerramento e aceite — '+esc(p.nome),campo('Lições aprendidas (o que levar para as próximas implantações)',ta('f-li',p.licoes||''))+
+    '<div class="f3">'+campo('Quem aceita',inp('f-an',ac.nome||p.patrocinador||'','text','list="dl-pes"')+pessoasDl())+campo('Cargo',inp('f-ac',ac.cargo||''))+campo('Data do aceite',inp('f-ad2',ac.d||'','date'))+'</div>'+
+    campo('Observação no termo (opcional)',inp('f-ao',ac.obs||'')),
+    function(){ var nv={nome:v('f-an'),cargo:v('f-ac'),d:v('f-ad2'),obs:v('f-ao')};
+      if(nv.d&&(!ac.d||ac.d!==nv.d)) hist(p,'Termo de aceite assinado por '+(nv.nome||'—')+(nv.cargo?' ('+nv.cargo+')':''),{tipo:'Decisão',d:nv.d});
+      if(v('f-li')&&v('f-li')!==p.licoes) hist(p,'Lições aprendidas registradas.',{tipo:'Resultado'});
+      p.licoes=v('f-li'); p.aceite=nv; setTimeout(function(){relatorioFinal(id);},60); }); }
+function visaoGerente(id,lj){ var p=impl(id), l=p.lojas.find(function(x){return x.lojaId===lj;}); if(!l) return;
+  var nm=nomeLoja(lj), sg=siglaLoja(acha('lojas',lj)||{nome:''}), pc=prontPct(p,l), falta=prontDe(p,l).filter(function(i){return !i.ok;}), fF=faltasFn(p,lj), pd=pendAbertas(function(x){return x.implId===id&&x.lojaId===lj;});
+  var et=[]; p.missoes.filter(function(m){return (m.lojaId===lj||!m.lojaId)&&!m.feita;}).forEach(function(m){ m.etapas.forEach(function(e){ if(!e.ok) et.push({t:e.t,d:e.data||m.prazo}); }); });
+  et.sort(function(a,b){return (a.d||'9')<(b.d||'9')?-1:1;}); et=et.slice(0,6);
+  var o=(p.ondas||[]).find(function(x){return x.n===+l.onda;}), pr=procs().filter(function(x){return !p.sistema||x.sistema===p.sistema;});
+  var h='<header><div class="rk">Visão do gerente</div><h1>'+esc(nm)+'</h1><p>'+esc(p.nome)+(o?' · '+esc(o.nome)+(o.ini?' ('+fmt(o.ini)+' → '+fmt(o.fim)+')':''):'')+' · '+fmt(hojeISO())+'</p></header>'+
+    '<div class="rn">'+[[esc(p.concluida?'Validada':l.status),'situação da loja'],[pc+'%','pronta para operar'],[treinadas(id,lj)+(+l.previstos?'/'+l.previstos:''),'pessoas treinadas'],[pd.length,'pendências abertas']].map(function(x){return '<div><b>'+x[0]+'</b><span>'+x[1]+'</span></div>';}).join('')+'</div>'+
+    (l.decisao?'<p><b>Decisão:</b> '+esc(l.decisao.r)+' em '+fmt(l.decisao.d)+(l.decisao.obs?' — '+esc(l.decisao.obs):'')+'</p>':'')+
+    '<h2>Próximos passos</h2>'+(et.length?'<ul>'+et.map(function(e){ var at=e.d&&e.d<hojeISO(); return '<li>'+(e.d?'<b>'+fmt(e.d).slice(0,5)+'</b> · ':'')+esc(e.t)+(at?' <b style="color:#b42318">⚠ atrasado</b>':'')+'</li>';}).join('')+'</ul>':'<p class="vz">Nenhuma etapa pendente.</p>')+
+    '<h2>Treinamento da equipe</h2>'+(fnsDe(p).length?matrizFn(p,lj).replace(/ data-tip="[^"]*"/g,'').replace(/ style="[^"]*"/g,'')+(fF.length?'<p><b>Falta treinar:</b> '+esc(fF.map(function(f){return f.falta+' '+f.fn.toLowerCase();}).join(', '))+'</p>':''):'<p>'+treinadas(id,lj)+' pessoa(s) treinada(s)'+(+l.previstos?' de '+l.previstos+' previstas':'')+'.</p>')+
+    '<h2>O que falta para operar</h2>'+(falta.length?'<ul>'+falta.map(function(i){return '<li>'+esc(i.t)+'</li>';}).join('')+'</ul>':'<p>✔ Tudo conferido.</p>')+
+    '<h2>Pendências da loja</h2>'+(pd.length?'<ul>'+pd.map(function(x){return '<li><b>'+esc(x.prioridade)+'</b> · '+esc(x.desc)+'</li>';}).join('')+'</ul>':'<p class="vz">Nenhuma.</p>')+
+    (pr.length?'<h2>Passo a passo disponível</h2><ul>'+pr.map(function(x){return '<li>'+esc(x.titulo)+(x.funcao?' <small>('+esc(x.funcao)+')</small>':'')+'</li>';}).join('')+'</ul>':'')+
+    '<h2>Contatos</h2><p>Implantação: '+(esc(p.resp)||'—')+' · Gerente: '+(esc(l.gerente)||'—')+' · Multiplicador: '+(esc(l.multiplicador)||'—')+'</p>';
+  var z='*'+p.nome+' — '+sg+'*\nSituação: '+(p.concluida?'Validada':l.status)+' · '+pc+'% pronta\nTreinadas: '+treinadas(id,lj)+(+l.previstos?' de '+l.previstos:'')+
+    (fF.length?'\nFalta treinar: '+fF.map(function(f){return f.falta+' '+f.fn.toLowerCase();}).join(', '):'')+
+    (et.length?'\n\n*Próximos passos*\n'+et.map(function(e){return '• '+(e.d?fmt(e.d).slice(0,5)+' — ':'')+e.t+(e.d&&e.d<hojeISO()?' ⚠ atrasado':'');}).join('\n'):'')+
+    (falta.length?'\n\n*Falta para operar*\n'+falta.map(function(i){return '• '+i.t;}).join('\n'):'')+
+    (pd.length?'\n\n*Pendências*\n'+pd.map(function(x){return '• '+x.desc;}).join('\n'):'');
+  abrirRel('Visão do gerente — '+sg,h,z); }
 </script>
 </body>
 </html>
