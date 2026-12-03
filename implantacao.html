@@ -50,6 +50,7 @@
 body{font-family:var(--fn);background:var(--nude);color:var(--ink);font-size:14px;min-height:100vh}
 button{font-family:inherit;cursor:pointer}
 input,select,textarea{font-family:inherit;font-size:14px;color:var(--ink)}
+input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea{background-color:var(--field)}
 .top{background:var(--navy);color:var(--cream);padding:14px 20px;display:flex;align-items:center;gap:12px}
 .top a.back{background:rgba(255,255,255,.1);color:var(--cream);text-decoration:none;padding:5px 13px;border-radius:100px;font-size:13px}
 .top .tt{flex:1}
@@ -463,7 +464,7 @@ function seed(){
     rotina:[{id:'r1',txt:'Conferir chamados em aberto e cobrar retorno do TI'},{id:'r2',txt:'Ver pendências críticas e altas'},{id:'r3',txt:'Atualizar as etapas das implantações do dia'}]};
 }
 function norm(s){
-  s=s||{}; ['lojas','pessoas','impl','trein','pend','chamados','hist','melhorias','msgs','rotina','demandas','modelos','links'].forEach(function(k){ if(!Array.isArray(s[k])) s[k]=[]; });
+  s=s||{}; ['lojas','pessoas','impl','trein','pend','chamados','hist','melhorias','msgs','rotina','demandas','modelos','links','tpls','tplOcultos'].forEach(function(k){ if(!Array.isArray(s[k])) s[k]=[]; });
   if(s.eu==null) s.eu='Bruna';
   if(!s.rotinaFeita||typeof s.rotinaFeita!=='object') s.rotinaFeita={};
   // Melhorias antigas viram Demandas TI (projetos pessoais)
@@ -715,11 +716,12 @@ function renderPainel(){
   $('pn-pend').innerHTML=crit.length? crit.map(function(x){return '<div class="li">'+bd(x.prioridade)+'<div class="sp">'+esc(x.desc)+'<div class="meta">'+esc(nomeImpl(x.implId))+' · '+esc(nomeLoja(x.lojaId))+'</div></div>'+bd(x.status)+'</div>';}).join('') : '<div class="empty">Nenhuma pendência crítica ou alta.</div>';
 }
 
+var FMI={};
 function renderImpl(){
   var el=$('impl-view');
   if(cur && !impl(cur)) cur=null;
   if(!cur){
-    el.innerHTML='<div class="ph"><div><h2>Implantações</h2><p>Projetos maiores (sistemas, processos, melhorias). Cada uma tem missões, e cada missão tem etapas.</p></div><button class="btn p" onclick="formImpl()">+ Nova implantação</button></div>'+
+    el.innerHTML='<div class="ph"><div><h2>Implantações</h2><p>Projetos maiores (sistemas, processos, melhorias). Cada uma tem missões, e cada missão tem etapas.</p></div><div class="row"><button class="btn" onclick="abrirTpls()">📐 Modelos</button><button class="btn p" onclick="formImpl()">+ Nova implantação</button></div></div>'+
       '<div class="grid3">'+(S.impl.map(function(p){ var s=stats(p);
         return '<div class="card pc" onclick="abrir(\''+p.id+'\')"><div class="row"><span class="meta">'+esc(p.tipo)+(p.sistema?' · '+esc(p.sistema):'')+'</span><span class="sp"></span>'+bd(situacao(p))+'</div>'+
         '<h3 style="margin-top:8px;font-family:var(--fs);font-size:22px;font-weight:500">'+esc(p.nome)+'</h3><p class="meta" style="margin-top:4px;min-height:32px">'+esc(p.objetivo)+'</p>'+
@@ -732,7 +734,7 @@ function renderImpl(){
     '<div class="ph"><div><div class="meta">'+esc(p.tipo)+(p.sistema?' · '+esc(p.sistema):'')+'</div><h2>'+esc(p.nome)+'</h2></div>'+
     '<div class="row">'+bd(situacao(p))+'<button class="btn sm" onclick="formImpl(\''+id+'\')">Editar</button>'+
     (p.concluida?'':'<button class="btn sm" onclick="pausar(\''+id+'\')">'+(p.pausada?'Retomar':'Pausar')+'</button>')+
-    '<button class="btn sm dg" onclick="apagarImpl(\''+id+'\')">Excluir</button></div></div>';
+    '<button class="btn sm" onclick="salvarComoModelo(\''+id+'\')">📐 Salvar como modelo</button><button class="btn sm dg" onclick="apagarImpl(\''+id+'\')">Excluir</button></div></div>';
   // Ciclo
   h+='<div class="card"><div class="sec">Ciclo de implantação ORST</div><div class="ciclo">'+
     CICLO.map(function(c,k){ return '<button class="fase'+(k<fi?' feita':k===fi?' atual':'')+'" title="'+esc(c[1])+'" onclick="setFase(\''+id+'\','+k+')"><b>'+(k+1)+'</b>'+esc(c[0])+'</button>'; }).join('')+
@@ -742,6 +744,8 @@ function renderImpl(){
     '<dt>Objetivo</dt><dd>'+(esc(p.objetivo)||'<span class="meta">Defina o que queremos melhorar</span>')+'</dd>'+
     '<dt>Sistema</dt><dd>'+(esc(p.sistema)||'—')+'</dd><dt>Responsável</dt><dd>'+(esc(p.resp)||'—')+'</dd>'+
     '<dt>Início</dt><dd>'+fmt(p.inicio)+'</dd><dt>Prazo</dt><dd>'+fmt(p.prazo)+'</dd>'+
+    (p.tplNome?'<dt>Modelo</dt><dd>'+esc(p.tplNome)+'</dd>':'')+(p.opPrev||p.opReal?'<dt>Entrada em operação</dt><dd>prevista '+fmt(p.opPrev)+(p.opReal?' · realizada '+fmt(p.opReal):'')+'</dd>':'')+
+    (p.revisao?'<dt>Revisão pós</dt><dd>'+fmt(p.revisao)+'</dd>':'')+(p.problemas?'<dt>Problemas</dt><dd style="white-space:pre-wrap">'+esc(p.problemas)+'</dd>':'')+(p.esperado?'<dt>Resultado esperado</dt><dd style="white-space:pre-wrap">'+esc(p.esperado)+'</dd>':'')+
     (p.concluida?'<dt>Concluída</dt><dd>'+fmt(p.conclusao)+(p.inicio?' ('+Math.max(0,dias(p.conclusao,p.inicio))+' dias)':'')+'</dd>':'')+'</dl></div>'+
     '<div class="card"><div class="sec">Indicadores da implantação</div>'+
     stat('Missões concluídas',s.misOk+' de '+s.mis)+stat('Etapas concluídas',s.ok+' de '+s.et+' ('+s.pct+'%)')+
@@ -754,10 +758,12 @@ function renderImpl(){
         return gDupla(nomeLoja(l.lojaId),esc(st),{nome:'Implantação',pct:pc,txt:st+' ('+pc+'%)'},{nome:'Treinadas',pct:tx,txt:pv?tr+' de '+pv+' pessoas':tr+' treinada(s) — sem previsão'}); }).join('')+
       tabelaSimples(['Loja','Situação','% implantação','Treinadas','Previstas'],p.lojas.map(function(l){ var st=p.concluida?'Validada':l.status; return [nomeLoja(l.lojaId),st,(p.concluida?100:(PESO_LOJA[l.status]||0))+'%',treinadas(id,l.lojaId),+l.previstos||'—']; }))+'</div>'; }
   // Missões
-  h+='<div class="card"><div class="sec">Missões<span class="sp"></span><button class="btn sm p" onclick="formMissao(\''+id+'\')">+ Missão</button></div>'+
+  var ljM=p.lojas.filter(function(l){return p.missoes.some(function(m){return m.lojaId===l.lojaId;});});
+  h+='<div class="card"><div class="sec">Missões<span class="sp"></span>'+(ljM.length>1?'<select class="mini-s" onchange="FMI[\''+id+'\']=this.value;renderImpl()"><option value="">Todas as lojas</option>'+opts(ljM.map(function(l){return [l.lojaId,nomeLoja(l.lojaId)];}),FMI[id]||'')+'</select>':'')+'<button class="btn sm p" onclick="formMissao(\''+id+'\')">+ Missão</button></div>'+
     '<p class="meta" style="margin-bottom:10px">Missão é um objetivo específico dentro da implantação, com prazo e resultado esperado. As etapas são as atividades para cumpri-la.</p>'+
     (p.missoes.map(function(m){ var eo=m.etapas.filter(function(e){return e.ok;}).length, pc=m.etapas.length?Math.round(eo*100/m.etapas.length):(m.feita?100:0), q=m.prazo?dias(m.prazo):null;
-      return '<div class="mis'+(m.feita?' feita':'')+'"><div class="row"><h4 class="sp">'+esc(m.titulo)+'</h4>'+bd(m.feita?'Concluída':'Ativa')+
+      if(FMI[id]&&m.lojaId!==FMI[id]) return '';
+      return '<div class="mis'+(m.feita?' feita':'')+'"><div class="row"><h4 class="sp">'+esc(m.titulo)+'</h4>'+(m.fase?'<span class="bd b-gray" title="Fase do ciclo">'+esc(m.fase)+'</span>':'')+bd(m.feita?'Concluída':'Ativa')+
         '<button class="btn sm" onclick="formMissao(\''+id+'\',\''+m.id+'\')">Editar</button><button class="x" onclick="rmMissao(\''+id+'\',\''+m.id+'\')">×</button></div>'+
         '<div class="meta" style="margin-top:3px"><b>Resultado esperado:</b> '+(esc(m.resultado)||'—')+'</div>'+
         '<div class="meta">'+(m.lojaId?'Loja: '+esc(nomeLoja(m.lojaId))+' · ':'')+(m.resp?'Resp.: '+esc(m.resp)+' · ':'')+'Prazo: '+(m.prazo?'<span style="'+(!m.feita&&q<0?'color:var(--red)':'')+'">'+fmt(m.prazo)+'</span>':'—')+'</div>'+
@@ -1071,35 +1077,49 @@ function abre(titulo,corpo,onSave){
   $('mb').classList.add('on'); $('m-ok').onclick=function(){ if(onSave()!==false){ fecha(); salvar(); } };
   var f=$('md').querySelector('input,select,textarea'); if(f) f.focus();
 }
-function formImpl(id){
-  var p=id?impl(id):novaImpl({resp:'Bruna',inicio:hojeISO()});
+function formImpl(id,tplId){
+  var p=id?impl(id):novaImpl({resp:S.eu||'',inicio:hojeISO()}), t0=tplId?tplAcha(tplId):null;
+  if(t0){ p.tipo=t0.tipo||p.tipo; p.sistema=t0.sistema||''; p.objetivo=t0.objetivo||''; }
   abre(id?'Editar implantação':'Nova implantação',
+    (id?'':campo('Começar a partir de',sel('f-tpl','<option value="">Em branco</option>'+opts(tpls().map(function(t){return [t.id,t.nome];}),tplId||''))+'<div id="f-tpl-i" class="meta" style="margin-top:4px"></div>'))+
     campo('Implantação',inp('f-nome',p.nome,'text','placeholder="Ex.: Implantação da Logística"'))+
     '<div class="f2">'+campo('Tipo',sel('f-tipo',opts(TIPOS_IMPL,p.tipo)))+campo('Sistema / tecnologia',inp('f-sis',p.sistema,'text','list="dl-sis"')+dl('dl-sis',S.impl.map(function(x){return x.sistema;})))+'</div>'+
     campo('Objetivo (o que queremos melhorar)',ta('f-obj',p.objetivo))+
     '<div class="f3">'+campo('Responsável',inp('f-resp',p.resp,'text','list="dl-pes"')+pessoasDl())+campo('Início',inp('f-ini',p.inicio,'date'))+campo('Prazo',inp('f-prz',p.prazo,'date'))+'</div>'+
     (id?'':campo('Fase inicial do ciclo',sel('f-fase',opts(FASES.slice(0,6),'Diagnóstico')))+
       campo('Lojas envolvidas','<div>'+(S.lojas.map(function(l){return '<label class="chk" style="border:none;padding:3px 0"><input type="checkbox" class="f-lj" value="'+l.id+'"><span class="t">'+esc(l.nome)+'</span></label>';}).join('')||'<span class="meta">Cadastre lojas na aba Lojas.</span>')+'</div>')+
-      campo('Primeira missão (opcional)',inp('f-mis','','text','placeholder="Ex.: Implantar na loja X até dd/mm"'))),
+      '<label class="chk" id="f-pl-l" style="display:none"><input type="checkbox" id="f-pl"><span class="t">Repetir as missões do modelo para cada loja marcada</span></label>'+
+      campo('Primeira missão (opcional)',inp('f-mis','','text','placeholder="Ex.: Implantar na loja X até dd/mm"')))+
+    '<details'+(id&&(p.opPrev||p.opReal||p.revisao||p.problemas||p.esperado)?' open':'')+'><summary class="meta" style="cursor:pointer;margin-bottom:8px">Mais detalhes (problemas, resultado esperado, datas de operação)</summary>'+
+      campo('Principais problemas identificados',ta('f-prob',p.problemas))+campo('Resultado esperado',ta('f-esp',p.esperado))+
+      '<div class="f3">'+campo('Entrada em operação prevista',inp('f-opp',p.opPrev,'date'))+campo('Entrada em operação realizada',inp('f-opr',p.opReal,'date'))+campo('Revisão pós-implantação',inp('f-rev',p.revisao,'date'))+'</div></details>',
     function(){
       if(!v('f-nome')){ aviso('Informe o nome da implantação.'); return false; }
-      var d={nome:v('f-nome'),tipo:v('f-tipo'),sistema:v('f-sis'),objetivo:v('f-obj'),resp:v('f-resp'),inicio:v('f-ini'),prazo:v('f-prz')};
+      var d={nome:v('f-nome'),tipo:v('f-tipo'),sistema:v('f-sis'),objetivo:v('f-obj'),resp:v('f-resp'),inicio:v('f-ini'),prazo:v('f-prz'),
+        problemas:v('f-prob'),esperado:v('f-esp'),opPrev:v('f-opp'),opReal:v('f-opr'),revisao:v('f-rev')};
       Object.assign(p,d);
       if(!id){ p.fase=v('f-fase');
         p.lojas=[].slice.call(document.querySelectorAll('.f-lj:checked')).map(function(c){return {lojaId:c.value,status:'Não iniciada',previstos:''};});
+        var tt=v('f-tpl')?tplAcha(v('f-tpl')):null; if(tt) aplicarTpl(p,tt,p.lojas.map(function(l){return l.lojaId;}),$('f-pl').checked);
         if(v('f-mis')) p.missoes.push(novaMissao({titulo:v('f-mis'),resp:d.resp}));
-        S.impl.push(p); histLojas(p,'Implantação criada.'); cur=p.id; irAba('impl'); }
+        S.impl.push(p); histLojas(p,'Implantação criada'+(tt?' a partir do modelo “'+tt.nome+'”':'')+'.'); cur=p.id; irAba('impl'); }
     });
+  if(!id){ var upd=function(){ var t=v('f-tpl')?tplAcha(v('f-tpl')):null;
+      $('f-pl-l').style.display=t?'':'none'; if(t) $('f-pl').checked=!!t.porLoja;
+      $('f-tpl-i').textContent=t?(parseTpl(t.txt).length+' missões e '+parseTpl(t.txt).reduce(function(a,m){return a+m.etapas.length;},0)+' etapas com prazos contados a partir do início. '+(t.desc||'')):'';
+      if(t){ if(!v('f-obj')&&t.objetivo) $('f-obj').value=t.objetivo; if(!v('f-sis')&&t.sistema) $('f-sis').value=t.sistema; $('f-tipo').value=t.tipo||$('f-tipo').value; } };
+    $('f-tpl').onchange=upd; upd(); }
 }
 function formMissao(id,mid){
   var p=impl(id), m=mid?missao(p,mid):novaMissao({resp:p.resp});
   abre(mid?'Editar missão':'Nova missão',
     campo('Missão (objetivo específico)',inp('f-t',m.titulo,'text','placeholder="Ex.: Contar orçamentos atrasados a partir de 05/12"'))+
     campo('Resultado esperado',ta('f-r',m.resultado))+
-    '<div class="f3">'+campo('Loja',sel('f-lj',lojasOpts(m.lojaId,'Todas / nenhuma')))+campo('Prazo',inp('f-p',m.prazo,'date'))+campo('Responsável',inp('f-rs',m.resp,'text','list="dl-pes"')+pessoasDl())+'</div>'+
+    '<div class="f2">'+campo('Loja',sel('f-lj',lojasOpts(m.lojaId,'Todas / nenhuma')))+campo('Fase do ciclo',sel('f-fa','<option value="">—</option>'+opts(FASES,m.fase||'')))+'</div>'+
+    '<div class="f2">'+campo('Prazo',inp('f-p',m.prazo,'date'))+campo('Responsável',inp('f-rs',m.resp,'text','list="dl-pes"')+pessoasDl())+'</div>'+
     (mid?'':campo('Etapas (uma por linha, opcional)',ta('f-et',''))),
     function(){ if(!v('f-t')){ aviso('Informe a missão.'); return false; }
-      var d={titulo:v('f-t'),resultado:v('f-r'),prazo:v('f-p'),resp:v('f-rs'),lojaId:v('f-lj')};
+      var d={titulo:v('f-t'),resultado:v('f-r'),prazo:v('f-p'),resp:v('f-rs'),lojaId:v('f-lj'),fase:v('f-fa')};
       if(mid) Object.assign(m,d);
       else { Object.assign(m,d); m.etapas=etapas(v('f-et').split('\n').map(function(t){return t.trim();}).filter(Boolean)); p.missoes.push(m); hist(p,'Missão criada: '+m.titulo,{tipo:'Missão',lojaId:m.lojaId}); } });
 }
@@ -1525,6 +1545,90 @@ function importarTrello(){ var d=_tr, dest={}, n={dem:0,upd:0,lk:0,ck:0};
   });
   _tr=null; FD.esp='trabalho'; FD.sis='';
   setTimeout(function(){ toast(n.dem+' demanda(s) nova(s), '+n.upd+' atualizada(s), '+n.ck+' itens de checklist, '+n.lk+' link(s)'); },50);
+}
+
+// ================= MODELOS DE IMPLANTACAO =================
+// Formato de texto dos modelos:  "# Missão | Fase | dias após o início"  ·  "> resultado esperado"  ·  "- etapa | dias"
+var TPL_BASE=[
+ {id:'base-mestre',base:1,nome:'Modelo Mestre — Implantação de uma filial',tipo:'Sistema',sistema:'Portal Logístico',porLoja:1,
+  desc:'Método ORST de implantação e treinamento em uma filial: diagnóstico, configuração, treinamentos por módulo, validação com decisão de entrada em operação, acompanhamento e encerramento.',
+  objetivo:'Colocar a filial operando no novo sistema, com a equipe apta, o gerente acompanhando e sem pendências críticas.',
+  txt:'# Diagnóstico | Diagnóstico | 7\n> Rotina atual entendida, funções e responsáveis definidos.\n- Observei a rotina atual da operação.\n- Identifiquei quem executa cada função.\n- Identifiquei dificuldades e problemas recorrentes.\n- Defini os responsáveis pelos processos.\n- Expliquei ao gerente o objetivo da implantação.\n'+
+   '# Configuração | Configuração e testes | 14\n> Sistema preparado e testado com os dados da filial.\n- Conferi as configurações específicas (rotas, escaninhos, cadastros).\n- Validei os dados específicos da filial.\n- Confirmei acessos e permissões.\n- Testei as configurações com a equipe.\n- Registrei as divergências que precisam de correção.\n'+
+   '# Treinamentos por módulo | Treinamento | 21\n> Cada função treinada no módulo que usa.\n- Faturamento futuro.\n- Expedição e distribuição de notas.\n- Planejamento e organização das rotas.\n- Montagem de carga.\n- Motoristas e painel de acompanhamento.\n'+
+   '# Validação e entrada em operação | Validação | 28\n> Decisão registrada: liberada, liberada com pendências controladas ou não liberada.\n- Os processos principais foram testados na prática.\n- Os resultados dos testes foram registrados.\n- O gerente avaliou e aceitou a operação.\n- As pendências críticas foram resolvidas.\n- As pendências restantes têm responsável e prazo.\n- A decisão de entrada em operação foi registrada.\n'+
+   '# Acompanhamento e entrega | Operação assistida | 42\n> Operação real acompanhada e continuidade garantida.\n- Acompanhei as primeiras operações reais.\n- Verifiquei se os processos estão sendo seguidos.\n- Apresentei os indicadores ao gerente.\n- Defini quem acompanhará os resultados após minha saída.\n- Confirmei o responsável local pelo suporte básico.\n- Entreguei as orientações e os canais de suporte.\n- Agendei a revisão pós-implantação.\n'+
+   '# Encerramento | Melhoria contínua | 60\n> Passagem para a rotina normal realizada.\n- A equipe está apta a executar os processos principais.\n- O gerente sabe acompanhar a operação.\n- As responsabilidades foram transferidas.\n- Não há pendências críticas sem tratamento.\n- A passagem para a rotina normal foi realizada.\n',
+  ind:'Pedidos processados pelo sistema (%) | maior | 95\nPendências críticas em aberto | menor | 0\nTempo médio de expedição (min) | menor | '},
+ {id:'base-sistema',base:1,nome:'Sistema novo (genérico)',tipo:'Sistema',porLoja:0,desc:'Para qualquer sistema novo: do levantamento até a adoção.',objetivo:'',
+  txt:'# Levantamento | Diagnóstico | 7\n> Processo atual e necessidades por função mapeados.\n- Mapear o processo atual e quem executa cada parte.\n- Levantar requisitos por função (vendedor, gerente, CD…).\n- Definir o que está dentro e fora do escopo.\n- Definir critérios de aceite.\n'+
+   '# Plano | Planejamento | 10\n> Cronograma, responsáveis e lojas piloto definidos.\n- Definir patrocinador, responsável do TI e multiplicadores.\n- Escolher a loja piloto.\n- Montar o cronograma por loja.\n- Combinar o plano de comunicação.\n'+
+   '# Preparação e testes | Configuração e testes | 20\n> Sistema configurado e testado com casos reais.\n- Criar usuários e acessos.\n- Conferir cadastros e dados.\n- Testar os processos principais com casos reais.\n- Registrar as demandas para o TI.\n'+
+   '# Treinamento | Treinamento | 25\n> Cada função treinada e com material de apoio.\n- Preparar o passo a passo por função.\n- Treinar os multiplicadores.\n- Treinar as equipes das lojas.\n- Registrar presença e dúvidas.\n'+
+   '# Virada e operação assistida | Operação assistida | 30\n> Sistema em uso real, com acompanhamento de perto.\n- Conferir a lista de prontidão da loja.\n- Acompanhar o primeiro dia de uso.\n- Tratar as pendências do início.\n'+
+   '# Validação | Validação | 40\n> Critérios de aceite cumpridos e aceite do gerente.\n- Conferir os indicadores antes × depois.\n- Registrar o aceite do gerente.\n'+
+   '# Adoção e melhorias | Melhoria contínua | 60\n> Uso acompanhado e melhorias encaminhadas.\n- Acompanhar as métricas de adoção.\n- Registrar as lições aprendidas.\n',
+  ind:'Uso do sistema (% das operações) | maior | 95\nChamados por semana | menor | '},
+ {id:'base-processo',base:1,nome:'Troca de processo',tipo:'Processo',porLoja:0,desc:'Mudar a forma de trabalhar (com ou sem sistema novo).',objetivo:'',
+  txt:'# Entender o processo atual | Diagnóstico | 5\n- Acompanhar o processo atual na prática.\n- Medir o resultado de hoje (tempo, erros, retrabalho).\n- Ouvir quem executa.\n'+
+   '# Desenhar o novo processo | Planejamento | 10\n- Desenhar o novo passo a passo.\n- Validar com gerentes.\n- Definir a meta.\n'+
+   '# Ensinar e acompanhar | Treinamento | 20\n- Treinar as equipes.\n- Acompanhar as primeiras semanas.\n'+
+   '# Comprovar o resultado | Validação | 35\n- Medir de novo e comparar.\n- Ajustar o que não funcionou.\n',
+  ind:'Tempo do processo (min) | menor | \nErros / retrabalho por semana | menor | '},
+ {id:'base-modulo',base:1,nome:'Funcionalidade nova em sistema que já existe',tipo:'Melhoria',porLoja:0,desc:'Quando o TI entrega uma novidade num sistema já em uso.',objetivo:'',
+  txt:'# Validar a entrega | Configuração e testes | 3\n- Testar a funcionalidade com casos reais.\n- Registrar os ajustes para o TI.\n'+
+   '# Comunicar e treinar | Treinamento | 7\n- Mandar as novidades para os usuários.\n- Mostrar na prática para quem usa.\n'+
+   '# Acompanhar o uso | Operação assistida | 14\n- Conferir se estão usando.\n- Responder as dúvidas.\n',ind:''}];
+function tpls(){ return TPL_BASE.filter(function(t){return (S.tplOcultos||[]).indexOf(t.id)<0;}).concat(S.tpls||[]); }
+function tplAcha(id){ return TPL_BASE.concat(S.tpls||[]).find(function(t){return t.id===id;}); }
+function parseTpl(txt){ var ms=[], m=null;
+  String(txt||'').split('\n').forEach(function(l){ l=l.trim(); if(!l) return;
+    if(l.charAt(0)==='#'){ var c=l.replace(/^#+\s*/,'').split('|').map(function(x){return x.trim();}); var fa=FASES.find(function(f){return f.toLowerCase()===(c[1]||'').toLowerCase();});
+      m={titulo:c[0],fase:fa||'',dias:c[2]!==undefined&&c[2]!==''&&!isNaN(+c[2])?+c[2]:null,resultado:'',etapas:[]}; ms.push(m); return; }
+    if(!m){ m={titulo:'Missão',fase:'',dias:null,resultado:'',etapas:[]}; ms.push(m); }
+    if(l.charAt(0)==='>'){ m.resultado=l.replace(/^>\s*/,''); return; }
+    var c2=l.replace(/^[-•*]\s*/,'').split('|').map(function(x){return x.trim();}); m.etapas.push({t:c2[0],dias:c2[1]!==undefined&&c2[1]!==''&&!isNaN(+c2[1])?+c2[1]:null}); });
+  return ms; }
+function parseInd(txt){ return String(txt||'').split('\n').map(function(l){return l.trim();}).filter(Boolean).map(function(l){ var c=l.split('|').map(function(x){return x.trim();}); return {nome:c[0],melhor:/menor/i.test(c[1]||'')?'menor':'maior',meta:c[2]||''}; }); }
+function somaDias(iso,n){ if(!iso||n==null) return ''; var d=new Date(iso+'T12:00:00'); d.setDate(d.getDate()+n); return d.toISOString().slice(0,10); }
+function aplicarTpl(p,t,lojaIds,porLoja){ var ms=parseTpl(t.txt), base=p.inicio||hojeISO();
+  var alvos=porLoja&&lojaIds.length?lojaIds:[''];
+  alvos.forEach(function(lj){ var sg=lj?siglaLoja(acha('lojas',lj)||{nome:''}):'';
+    ms.forEach(function(m){ p.missoes.push(novaMissao({titulo:m.titulo+(sg?' — '+sg:''),resultado:m.resultado,fase:m.fase,prazo:somaDias(base,m.dias),lojaId:lj,resp:p.resp,
+      etapas:m.etapas.map(function(e){return {id:uid(),t:e.t,ok:false,data:somaDias(base,e.dias)};})})); }); });
+  parseInd(t.ind).forEach(function(i){ if(!p.indicadores.some(function(x){return x.nome===i.nome;})) p.indicadores.push({id:uid(),nome:i.nome,antes:'',atual:'',meta:i.meta,melhor:i.melhor}); });
+  p.tplId=t.id; p.tplNome=t.nome; }
+function tplDeImpl(p){ var ini=p.inicio||hojeISO(), linhas=[];
+  p.missoes.forEach(function(m){ var tit=m.titulo.replace(/\s+—\s+[A-Z]{2,4}$/,''); if(linhas.some(function(l){return l.t===tit;})) return;
+    linhas.push({t:tit,txt:'# '+tit+' | '+(m.fase||'')+' | '+(m.prazo?Math.max(0,dias(m.prazo,ini)):'')+'\n'+(m.resultado?'> '+m.resultado+'\n':'')+m.etapas.map(function(e){return '- '+e.t+(e.data?' | '+Math.max(0,dias(e.data,ini)):'');}).join('\n')}); });
+  return {txt:linhas.map(function(l){return l.txt;}).join('\n'),ind:p.indicadores.map(function(i){return i.nome+' | '+(i.melhor||'maior')+' | '+(i.meta||'');}).join('\n'),
+    porLoja:p.missoes.some(function(m){return m.lojaId;})?1:0}; }
+function salvarComoModelo(id){ var p=impl(id), d=tplDeImpl(p);
+  formTpl(null,{nome:'Modelo — '+p.nome,tipo:p.tipo,sistema:p.sistema,objetivo:p.objetivo,desc:'Criado a partir da implantação “'+p.nome+'” em '+fmt(hojeISO())+'.',txt:d.txt,ind:d.ind,porLoja:d.porLoja}); }
+function renderTpls(){ var L=tpls();
+  return '<div class="sec">Modelos de implantação<span class="sp"></span><button class="btn sm" onclick="formTpl()">+ Novo modelo</button></div>'+
+    '<p class="meta" style="margin-bottom:10px">Um modelo já traz as missões, etapas com prazos e indicadores. Use em “+ Nova implantação”. Toda implantação concluída pode virar modelo.</p>'+
+    L.map(function(t){ var ms=parseTpl(t.txt), ne=ms.reduce(function(a,m){return a+m.etapas.length;},0);
+      return '<div class="li"><div class="sp"><b>'+esc(t.nome)+'</b>'+(t.base?' <span class="bd b-gray">padrão</span>':'')+'<div class="meta">'+esc(t.desc||'')+'</div><div class="meta">'+ms.length+' missões · '+ne+' etapas'+(t.porLoja?' · repete por loja':'')+'</div></div>'+
+        '<button class="btn sm p" onclick="fecha();formImpl(null,\''+t.id+'\')">Usar</button><button class="btn sm" onclick="formTpl(\''+t.id+'\')">'+(t.base?'Ver / copiar':'Editar')+'</button>'+
+        (t.base?'<button class="x" title="Esconder" onclick="ocultarTpl(\''+t.id+'\')">×</button>':'<button class="x" title="Excluir" onclick="apagarTpl(\''+t.id+'\')">×</button>')+'</div>'; }).join('')+
+    ((S.tplOcultos||[]).length?'<p class="meta" style="margin-top:8px"><a href="#" onclick="S.tplOcultos=[];salvar();abrirTpls();return false">Mostrar os modelos padrão escondidos</a></p>':''); }
+function abrirTpls(){ abre('Modelos de implantação','<div id="tpl-list">'+renderTpls()+'</div>',function(){}); $('m-ok').style.display='none'; $('md').querySelector('.mf .btn').textContent='Fechar'; }
+async function apagarTpl(id){ if(!await confirmar('Excluir este modelo? As implantações já criadas com ele não mudam.')) return; S.tpls=S.tpls.filter(function(t){return t.id!==id;}); salvar(); abrirTpls(); }
+function ocultarTpl(id){ S.tplOcultos=(S.tplOcultos||[]).concat([id]); salvar(); abrirTpls(); }
+function formTpl(id,pre){ var t=id?tplAcha(id):(pre||{nome:'',tipo:'Sistema',sistema:'',desc:'',objetivo:'',txt:'# Diagnóstico | Diagnóstico | 7\n> Resultado esperado desta missão\n- Primeira etapa\n- Segunda etapa | 3\n',ind:'',porLoja:0}), copia=id&&t.base;
+  abre(copia?'Modelo padrão (salvar cria uma cópia sua)':(id?'Editar modelo':'Novo modelo'),
+    campo('Nome do modelo',inp('f-tn',copia?t.nome+' (minha versão)':t.nome))+'<div class="f2">'+campo('Tipo',sel('f-tt',opts(TIPOS_IMPL,t.tipo)))+campo('Sistema (opcional)',inp('f-ts',t.sistema||''))+'</div>'+
+    campo('Para que serve',inp('f-td',t.desc||''))+campo('Objetivo padrão (opcional)',inp('f-to',t.objetivo||''))+
+    campo('Missões e etapas',ta('f-tx',t.txt))+'<p class="meta" style="margin:-6px 0 10px"><b># Missão | Fase | dias</b> (dias depois do início) · <b>&gt; resultado esperado</b> · <b>- etapa | dias</b>. Fases: '+esc(FASES.join(', '))+'.</p>'+
+    campo('Indicadores (um por linha: nome | maior ou menor | meta)',ta('f-ti',t.ind||''))+
+    '<label class="chk"><input type="checkbox" id="f-tl" '+(t.porLoja?'checked':'')+'><span class="t">Repetir as missões para cada loja (ex.: “Diagnóstico — MU”, “Diagnóstico — MH”)</span></label><div id="f-tp" class="meta" style="margin-top:6px"></div>',
+    function(){ if(!v('f-tn')){ aviso('Dê um nome ao modelo.'); return false; } if(!parseTpl(v('f-tx')).length){ aviso('Escreva pelo menos uma missão.'); return false; }
+      var d={nome:v('f-tn'),tipo:v('f-tt'),sistema:v('f-ts'),desc:v('f-td'),objetivo:v('f-to'),txt:$('f-tx').value,ind:$('f-ti').value,porLoja:$('f-tl').checked?1:0};
+      S.tpls=S.tpls||[]; if(id&&!copia) Object.assign(t,d); else { d.id=uid(); S.tpls.push(d); }
+      setTimeout(function(){toast('Modelo salvo');},50); });
+  $('f-tx').style.minHeight='260px';
+  var prev=function(){ var ms=parseTpl($('f-tx').value); $('f-tp').textContent=ms.length+' missão(ões): '+ms.map(function(m){return m.titulo+' ('+m.etapas.length+')';}).join(' · '); }; $('f-tx').oninput=prev; prev();
 }
 
 var TIPOS_UN=['Loja','Escritório','Depósito','Outro'];
