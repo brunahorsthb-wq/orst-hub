@@ -238,6 +238,10 @@ details.tb table{margin-top:6px}
 #tip.on{opacity:1}
 @media (max-width:640px){.top h1{font-size:15px}.ph h2{font-size:20px}.kpi .v{font-size:24px}}
 @media print{#tip,.tema{display:none!important}}
+.gcal{width:100%;height:520px;border:1px solid var(--border2);border-radius:6px;background:#fff}
+.gc-btn{text-decoration:none;font-size:14px;padding:2px 6px;border-radius:4px;border:1px solid var(--border2);color:var(--ink2)!important;white-space:nowrap}
+.gc-btn:hover{border-color:var(--c1)}
+@media (max-width:640px){.gcal{height:440px}}
 .only-print{display:none}
 @media print{.top,.tabs,.banner,.np,.x,.btn{display:none!important}body{background:#fff}.card{box-shadow:none;break-inside:avoid}main{padding:0}.only-print{display:block}}
 @media (max-width:900px){.cic-p{grid-template-columns:repeat(4,1fr)}.boxes{grid-template-columns:repeat(3,1fr)}}
@@ -614,7 +618,7 @@ function renderPainel(){
     (av.length?tabelaSimples(['Implantação','% concluído'],av.map(function(x){return [x.nome,x.txt];})):'');
   var pr=PRIOS.map(function(p){ var n=pendAbertas(function(x){return x.prioridade===p;}).length; return {nome:p,v:n,dot:COR_PRIO[p],cor:COR_PRIO[p],tip:p+': '+n+' pendência(s) em aberto',click:"irAba('pend')"}; });
   $('pn-g-prio').innerHTML=gBarras(pr,{titulo:'Pendências abertas por prioridade'})+tabelaSimples(['Prioridade','Em aberto'],pr.map(function(x){return [x.nome,x.v];}));
-  $('pn-agenda').innerHTML=ev.length? ev.map(function(e){return '<div class="li click" onclick="abrir(\''+e.p+'\')">'+cdHtml(e.d)+'<div>'+esc(e.t)+'</div></div>';}).join('') : '<div class="empty">Nada agendado.</div>';
+  $('pn-agenda').innerHTML=ev.length? ev.map(function(e){return '<div class="li click" onclick="abrir(\''+e.p+'\')">'+cdHtml(e.d)+'<div class="sp">'+esc(e.t)+'</div>'+gcBtn(e.t,e.d,nomeImpl(e.p))+'</div>';}).join('') : '<div class="empty">Nada agendado.</div>';
   var lj=ST_LOJA.map(function(st){ return {nome:st,v:vin.filter(function(x){return x.st===st;}).length}; });
   $('pn-lojas').innerHTML=gColunas(lj,'Lojas por situação')+tabelaSimples(['Situação','Lojas'],lj.map(function(x){return [x.nome,x.v];}))+
     stat('<span class="bd b-red">Com pendências abertas</span>',S.lojas.filter(function(l){return pendAbertas(function(x){return x.lojaId===l.id;}).length;}).length)+
@@ -1068,6 +1072,23 @@ function formChamado(id,pendId){
     function(){ if(!v('f-t')){ aviso('Informe o título.'); return false; }
       Object.assign(c,{titulo:v('f-t'),desc:v('f-d'),numero:v('f-nu'),prioridade:v('f-pr'),status:v('f-st'),enviadoEm:v('f-en'),implId:v('f-im'),retorno:v('f-rt')}); sincCham(c); });
 }
+// ================= GOOGLE AGENDA =================
+function gAgendaUrl(titulo,iso,det){ if(!iso) return ''; var a=iso.replace(/-/g,''), d=new Date(iso+'T12:00:00'); d.setDate(d.getDate()+1);
+  var b=d.toISOString().slice(0,10).replace(/-/g,'');
+  return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(titulo)+'&dates='+a+'/'+b+'&details='+encodeURIComponent((det||'')+'\n\nCriado pelo ORST Hub — Gestão de Implantação'); }
+function gcBtn(titulo,iso,det){ var u=gAgendaUrl(titulo,iso,det); return u?'<a class="gc-btn np" href="'+u+'" target="_blank" rel="noopener" title="Adicionar ao Google Agenda" onclick="event.stopPropagation()">📅+</a>':''; }
+function gcalCard(){
+  var id=S.gcal||'';
+  if(!id) return '<div class="card"><div class="sec">Minha agenda do Google</div>'+
+    '<p class="meta" style="margin-bottom:10px">Mostre aqui os horários que você já tem no Google Agenda. Digite o e-mail da conta Google onde está a sua agenda (fica salvo só na sua conta do Hub).</p>'+
+    '<div class="row"><input id="gcal-in" type="email" placeholder="seuemail@gmail.com" style="flex:1;min-width:200px;border:1px solid var(--border2);border-radius:6px;padding:8px 10px;background:var(--field);color:var(--ink)"><button class="btn p" onclick="salvarGcal()">Ligar agenda</button></div></div>';
+  var src='https://calendar.google.com/calendar/embed?src='+encodeURIComponent(id)+'&ctz=America%2FSao_Paulo&mode='+(innerWidth<700?'AGENDA':'WEEK')+'&showTitle=0&showPrint=0&showTabs=1&showCalendars=0&hl=pt_BR';
+  return '<div class="card"><div class="sec">Minha agenda do Google<span class="sp"></span><a class="btn sm" href="https://calendar.google.com/calendar/r/day" target="_blank" rel="noopener">Abrir Google Agenda</a><button class="btn sm" onclick="S.gcal=\'\';salvar()">Trocar</button></div>'+
+    '<iframe class="gcal" src="'+src+'" loading="lazy" title="Google Agenda"></iframe>'+
+    '<p class="meta" style="margin-top:6px">Se aparecer em branco ou pedir login: entre na sua conta Google neste navegador. No iPhone, se não carregar, use “Abrir Google Agenda”.</p></div>';
+}
+function salvarGcal(){ var x=$('gcal-in').value.trim(); if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x)){ aviso('Digite um e-mail válido.'); return; } S.gcal=x; salvar(); toast('Agenda ligada'); }
+
 // ================= CHECKLIST DIARIO =================
 var DIA=null;
 function diaSel(){ return DIA||hojeISO(); }
@@ -1079,7 +1100,7 @@ function msgLinha(m,atraso){
   return '<div class="chk'+(m.ok?' done':'')+'"><input type="checkbox" '+(m.ok?'checked':'')+' onchange="togMsg(\''+m.id+'\')" title="Marcar como respondido/resolvido">'+
     '<div class="t"><div>'+esc(m.msg)+'</div><div class="meta">Para <b>'+esc(m.para||'TI')+'</b>'+(m.implId?' · '+esc(nomeImpl(m.implId)):'')+(m.prazo?' · retorno até '+fmt(m.prazo):'')+
     (atraso?' · <span class="nok">enviada em '+fmt(m.d)+' ('+(-dias(m.d))+' dia(s) sem retorno)</span>':'')+(m.resposta?' · resposta: '+esc(m.resposta):'')+(m.ok&&m.okEm?' · resolvida em '+fmt(m.okEm):'')+'</div></div>'+
-    '<button class="x" title="Copiar mensagem" onclick="copiar(acha(\'msgs\',\''+m.id+'\').msg,\'Mensagem copiada\')">⧉</button><button class="x" title="Editar" onclick="formMsg(\''+m.id+'\')">✎</button><button class="x" title="Excluir" onclick="apagar(\'msgs\',\''+m.id+'\')">×</button></div>';
+    (m.prazo&&!m.ok?gcBtn('Cobrar retorno do TI: '+m.msg,m.prazo,'Para: '+(m.para||'TI')):'')+'<button class="x" title="Copiar mensagem" onclick="copiar(acha(\'msgs\',\''+m.id+'\').msg,\'Mensagem copiada\')">⧉</button><button class="x" title="Editar" onclick="formMsg(\''+m.id+'\')">✎</button><button class="x" title="Excluir" onclick="apagar(\'msgs\',\''+m.id+'\')">×</button></div>';
 }
 function renderDiario(){
   var d=diaSel(), hoje=d===hojeISO(), feitas=rotFeita(d), doDia=S.msgs.filter(function(m){return m.d===d;}),
@@ -1088,7 +1109,7 @@ function renderDiario(){
   var pc=tot?Math.round(ok*100/tot):0;
   var h='<div class="card"><div class="row"><button class="btn sm" onclick="mudaDia(-1)">← Dia anterior</button><div class="sp" style="text-align:center"><b>'+(hoje?'Hoje, ':'')+new Date(d+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long'})+'</b></div>'+
     '<button class="btn sm" onclick="mudaDia(1)"'+(hoje?' disabled':'')+'>Próximo dia →</button>'+(hoje?'':'<button class="btn sm" onclick="DIA=null;renderDiario()">Hoje</button>')+'</div>'+
-    gBarras([{nome:'Checklist do dia',v:pc,txt:pc+'%',tip:ok+' de '+tot+' itens concluídos'}],{max:100,titulo:'Progresso do checklist do dia'})+'</div>';
+    gBarras([{nome:'Checklist do dia',v:pc,txt:pc+'%',tip:ok+' de '+tot+' itens concluídos'}],{max:100,titulo:'Progresso do checklist do dia'})+'</div>'+gcalCard();
   h+='<div class="grid2"><div class="card"><div class="sec">Rotina diária<span class="sp"></span><button class="btn sm" onclick="formRotina()">Editar rotina</button></div>'+
     (S.rotina.length?S.rotina.map(function(r){ var f=feitas.indexOf(r.id)>=0; return '<label class="chk'+(f?' done':'')+'"><input type="checkbox" '+(f?'checked':'')+' onchange="togRot(\''+r.id+'\')"><span class="t">'+esc(r.txt)+'</span></label>'; }).join(''):'<div class="empty">Sem rotina. Toque em “Editar rotina”.</div>')+
     '<p class="meta" style="margin-top:8px">A rotina se repete todo dia e começa desmarcada.</p></div>'+
