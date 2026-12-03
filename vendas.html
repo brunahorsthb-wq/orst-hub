@@ -278,7 +278,8 @@ footer{background:var(--ink);padding:28px 5vw;display:flex;align-items:center;ju
       </div>
       <div class="pix-box" id="box-pix" style="display:block;">
         <div style="font-size:12px;color:var(--ink3);margin-bottom:8px;text-transform:uppercase;letter-spacing:.07em">Chave Pix</div>
-        <div class="pix-key" id="pix-key">financeiro@orst.com.br</div>
+        <div class="pix-key" id="pix-key" data-chave="+5532999373945">(32) 99937-3945</div>
+        <div style="font-size:11px;color:var(--ink3);">Celular · Mercado Pago</div>
         <div style="font-size:13px;color:var(--ink2);margin:6px 0;">Valor: <strong>R$ 29,90</strong></div>
         <div class="pix-inst">Após o Pix, envie o comprovante com seu email de cadastro.</div>
         <button class="copy-btn" onclick="copiarPix()">Copiar chave Pix</button>
@@ -352,7 +353,7 @@ function selectPag(tipo, el) {
 }
 
 function copiarPix() {
-  var key = document.getElementById('pix-key').textContent;
+  var el = document.getElementById('pix-key'); var key = el.dataset.chave || el.textContent;
   if(navigator.clipboard) {
     navigator.clipboard.writeText(key).then(function(){
       var btn = document.querySelector('.copy-btn');

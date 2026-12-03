@@ -1166,7 +1166,8 @@ html,body{height:100%;font-family:var(--fn);color:var(--ink);background:var(--nu
       </div>
       <div id="planos-pix" style="background:var(--nude2);border-radius:8px;padding:12px;text-align:center;">
         <div style="font-size:11px;color:var(--ink3);text-transform:uppercase;letter-spacing:.07em;margin-bottom:6px;">Chave Pix</div>
-        <div style="font-size:14px;font-weight:500;color:var(--navy);" id="planos-pix-key">financeiro@orst.com.br</div>
+        <div style="font-size:14px;font-weight:500;color:var(--navy);" id="planos-pix-key" data-chave="+5532999373945">(32) 99937-3945</div>
+        <div style="font-size:11px;color:var(--ink3);">Celular · Mercado Pago</div>
         <div style="font-size:12px;color:var(--ink2);margin:4px 0;">Valor: <strong>R$ 29,90</strong></div>
         <div style="font-size:11px;color:var(--ink3);line-height:1.5;">Após o Pix, envie o comprovante com seu email.</div>
         <button onclick="planosCopiarPix()" style="background:var(--navy);color:var(--cream);border:none;padding:6px 16px;border-radius:100px;font-size:11px;cursor:pointer;margin-top:8px;" id="planos-copy-btn">Copiar chave Pix</button>
@@ -5945,7 +5946,7 @@ function planosSel(tipo, el) {
   document.getElementById('planos-kiwify').style.display  = tipo==='kiwify'  ? 'block' : 'none';
 }
 function planosCopiarPix() {
-  var key = document.getElementById('planos-pix-key').textContent;
+  var el = document.getElementById('planos-pix-key'); var key = el.dataset.chave || el.textContent;
   if(navigator.clipboard) {
     navigator.clipboard.writeText(key).then(function(){
       var btn = document.getElementById('planos-copy-btn');
