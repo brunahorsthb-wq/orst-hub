@@ -522,7 +522,7 @@ html,body{height:100%;font-family:var(--fn);color:var(--ink);background:var(--nu
     <span>&#36;</span>Finanças
   </button>
   <button class="mob-nav-btn" onclick="location.href='implantacao.html'">
-    <span>&#9881;</span>Implantação
+    <span style="font-family:Menlo,Consolas,monospace;font-weight:700">&gt;_</span>Implantação
   </button>
   <button class="mob-nav-btn" id="mn-planner" onclick="mobNav('planner')" style="display:none">
     <span>&#128197;</span>Planner
@@ -602,13 +602,20 @@ html,body{height:100%;font-family:var(--fn);color:var(--ink);background:var(--nu
             </div>
             <div class="hcard" onclick="if(window.orstTelemetria)orstTelemetria.abrirApp('implantacao');location.href='implantacao.html'">
               <span class="hcard-badge b-new">Novo</span>
-              <div class="hcard-logo" style="background:var(--navy);color:var(--warm);display:flex;align-items:center;justify-content:center;font-family:var(--fs);font-size:30px;font-weight:500;">TI</div>
+              <svg class="hcard-logo" viewBox="0 0 78 78" role="img" aria-label="Logo Gestão de Implantação" style="background:#0d1117">
+                <rect x="0.5" y="0.5" width="77" height="77" rx="10" fill="#0d1117" stroke="#30363d"/>
+                <rect x="1" y="1" width="76" height="15" rx="9" fill="#161b22"/><rect x="1" y="9" width="76" height="7" fill="#161b22"/>
+                <circle cx="11" cy="9" r="2.6" fill="#f85149"/><circle cx="19" cy="9" r="2.6" fill="#d29922"/><circle cx="27" cy="9" r="2.6" fill="#3fb950"/>
+                <text x="10" y="46" font-family="JetBrains Mono,Menlo,Consolas,monospace" font-size="22" font-weight="700" fill="#7ee787">&gt;_</text>
+                <text x="44" y="46" font-family="JetBrains Mono,Menlo,Consolas,monospace" font-size="20" font-weight="700" fill="#e6edf3">TI</text>
+                <rect x="10" y="56" width="40" height="3" rx="1.5" fill="#338ced"/><rect x="10" y="63" width="26" height="3" rx="1.5" fill="#e76624"/>
+              </svg>
               <div>
                 <div class="hcard-name">Gestão de Implantação</div>
-                <div class="hcard-desc">Ciclo ORST: implantações, missões, acompanhamento por loja, pendências, chamados TI, avaliação e indicadores.</div>
+                <div class="hcard-desc">Ciclo ORST: implantações por loja, checklist diário com o TI, gráficos de lojas e treinamentos, melhorias dos apps e Google Agenda.</div>
                 <div class="hcard-tags">
-                  <span class="ht ht-n">Implantações</span><span class="ht ht-n">Missões</span>
-                  <span class="ht ht-n">Treinamentos</span><span class="ht ht-n">Chamados TI</span>
+                  <span class="ht ht-n">Implantações</span><span class="ht ht-n">Checklist TI</span>
+                  <span class="ht ht-n">Gráficos</span><span class="ht ht-n">Melhorias</span>
                 </div>
               </div>
               <div class="hcard-arrow">-&gt;</div>
