@@ -263,7 +263,7 @@ details.tb table{margin-top:6px}
   <button class="tab" data-p="diario">Checklist diário</button>
   <button class="tab" data-p="trein">Treinamentos</button>
   <button class="tab" data-p="ind">Indicadores</button>
-  <button class="tab" data-p="melh">Melhorias</button>
+  <button class="tab" data-p="melh">Demandas TI</button>
 </nav>
 <main>
   <div id="login-banner" class="banner" style="display:none">Você não está conectada, então os dados ficam só neste aparelho. <a href="index.html">Entre no ORST Hub</a> para sincronizar na nuvem.</div>
@@ -336,9 +336,8 @@ details.tb table{margin-top:6px}
   </section>
 
   <section class="page" id="p-melh">
-    <div class="ph"><div><h2>Melhorias dos aplicativos</h2><p>Ideias e ajustes para cada função dos apps. Anote aqui, acompanhe até ficar pronto.</p></div>
-      <button class="btn p" onclick="formMelhoria()">+ Nova melhoria</button></div>
-    <div id="melh-view"></div>
+    <div class="ph"><div><h2>Demandas TI</h2><p>Tudo o que vai para o TI: do pedido da loja até avisar os usuários. Trabalho e projetos pessoais separados.</p></div></div>
+    <div id="dem-view"></div>
   </section>
 </main>
 
@@ -456,9 +455,13 @@ function seed(){
     rotina:[{id:'r1',txt:'Conferir chamados em aberto e cobrar retorno do TI'},{id:'r2',txt:'Ver pendências críticas e altas'},{id:'r3',txt:'Atualizar as etapas das implantações do dia'}]};
 }
 function norm(s){
-  s=s||{}; ['lojas','pessoas','impl','trein','pend','chamados','hist','melhorias','msgs','rotina'].forEach(function(k){ if(!Array.isArray(s[k])) s[k]=[]; });
+  s=s||{}; ['lojas','pessoas','impl','trein','pend','chamados','hist','melhorias','msgs','rotina','demandas','modelos'].forEach(function(k){ if(!Array.isArray(s[k])) s[k]=[]; });
   if(s.eu==null) s.eu='Bruna';
   if(!s.rotinaFeita||typeof s.rotinaFeita!=='object') s.rotinaFeita={};
+  // Melhorias antigas viram Demandas TI (projetos pessoais)
+  var MAPA={'Ideia':'Anotada','Planejada':'Enviada ao TI','Em andamento':'Em desenvolvimento','Feita':'Validada'};
+  s.melhorias.forEach(function(m){ s.demandas.push({id:m.id,espaco:'pessoal',sistema:m.app,tema:m.funcao,titulo:(m.desc||'').length>80?m.desc.slice(0,77)+'…':m.desc,desc:(m.desc||'').length>80?m.desc:(m.obs||''),funcao:'',lojas:'',orcs:[],prioridade:m.prioridade||'Média',status:MAPA[m.status]||'Anotada',criada:m.data||'',hist:[]}); });
+  s.melhorias=[];
   s.impl=s.impl.map(novaImpl);
   // versões anteriores guardavam o histórico dentro de cada implantação
   s.impl.forEach(function(p){ (p.historico||[]).forEach(function(h){ s.hist.push({id:uid(),d:h.d,implId:p.id,lojaId:p.lojas.length===1?p.lojas[0].lojaId:'',autor:s.eu,tipo:'Observação',txt:h.txt}); }); p.historico=[]; });
@@ -557,7 +560,7 @@ function tempoImpl(){ return media(S.impl.filter(function(p){return p.concluida&
 // ================= RENDER =================
 function render(){
   $('hoje').textContent=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long',year:'numeric'});
-  renderPainel(); renderImpl(); renderLojas(); renderPend(); renderTrein(); renderInd(); renderMelh(); renderDiario();
+  renderPainel(); renderImpl(); renderLojas(); renderPend(); renderTrein(); renderInd(); renderDem(); renderDiario();
 }
 function kpi(v,l,alerta){ return '<div class="kpi'+(alerta&&v>0?' alert':'')+'"><div class="v">'+v+'</div><div class="l">'+l+'</div></div>'; }
 function stat(l,v){ return '<div class="stat"><span>'+l+'</span><b>'+v+'</b></div>'; }
@@ -1147,39 +1150,201 @@ function copiarDiario(){
   if(fe.length) t+='\n*Resolvido hoje*\n'+fe.map(function(m){return '✅ '+m.msg;}).join('\n')+'\n';
   copiar(t,'Checklist copiado');
 }
-var FM={app:'',st:'abertas'};
-function setFM(k,val){ FM[k]=val; renderMelh(); }
-function renderMelh(){
-  var L=S.melhorias||[], ab=L.filter(function(x){return x.status!=='Feita';});
-  var porApp=APPS.map(function(a){ return {nome:a.replace('ORST Hub — ','Hub · '),v:ab.filter(function(x){return x.app===a;}).length,app:a}; }).filter(function(x){return x.v;});
-  var h='<div class="kpis" style="grid-template-columns:repeat(4,1fr)">'+ST_MELH.map(function(st){ return kpi(L.filter(function(x){return x.status===st;}).length,st); }).join('')+'</div>';
-  h+='<div class="card"><div class="sec">Melhorias em aberto por aplicativo</div>'+gBarras(porApp.map(function(x){return {nome:x.nome,v:x.v,tip:x.app+': '+x.v+' melhoria(s) em aberto',click:"setFM('app','"+x.app+"')"};}),{titulo:'Melhorias em aberto por aplicativo',vazio:'Nenhuma melhoria em aberto. Toque em “+ Nova melhoria”.'})+'</div>';
-  h+='<div class="filters"><select onchange="setFM(\'app\',this.value)"><option value="">Todos os aplicativos</option>'+opts(APPS,FM.app)+'</select>'+
-    '<select onchange="setFM(\'st\',this.value)">'+opts([['abertas','Em aberto'],['','Todas'],'Ideia','Planejada','Em andamento','Feita'],FM.st)+'</select></div>';
-  var F=L.filter(function(x){ return (!FM.app||x.app===FM.app)&&(FM.st==='abertas'?x.status!=='Feita':(!FM.st||x.status===FM.st)); })
-    .sort(function(a,b){ return APPS.indexOf(a.app)-APPS.indexOf(b.app) || (a.funcao||'').localeCompare(b.funcao||'') || PRIOS.indexOf(a.prioridade)-PRIOS.indexOf(b.prioridade); });
-  if(!F.length) h+='<div class="card empty">Nada por aqui com esse filtro.</div>';
-  var grupos={}; F.forEach(function(x){ (grupos[x.app]=grupos[x.app]||[]).push(x); });
-  APPS.forEach(function(a){ var g=grupos[a]; if(!g) return; var fu=null;
-    h+='<div class="card"><div class="sec">'+esc(a)+'<span class="sp"></span><span class="meta" style="font-weight:400">'+g.length+' item(ns)</span></div>'+
-      g.map(function(x){ var t=''; if(x.funcao!==fu){ fu=x.funcao; t='<div class="tl-m">'+esc(x.funcao||'Geral')+'</div>'; }
-        return t+'<div class="li"><span class="dot" title="Prioridade '+esc(x.prioridade)+'" style="background:'+COR_PRIO[x.prioridade]+'"></span><div class="sp"><div'+(x.status==='Feita'?' style="text-decoration:line-through;color:var(--ink3)"':'')+'>'+esc(x.desc)+'</div><div class="meta">'+esc(x.prioridade)+' · '+fmt(x.data)+(x.obs?' · '+esc(x.obs):'')+'</div></div>'+
-          '<select class="mini-s" onchange="setMelhSt(\''+x.id+'\',this.value)">'+opts(ST_MELH,x.status)+'</select>'+
-          '<button class="x" title="Editar" onclick="formMelhoria(\''+x.id+'\')">✎</button><button class="x" title="Excluir" onclick="apagar(\'melhorias\',\''+x.id+'\')">×</button></div>'; }).join('')+'</div>'; });
-  $('melh-view').innerHTML=h;
+// ================= DEMANDAS TI =================
+var SIS_TRAB=['Fênix','ERP Microuniverso','Hub Centrão','Fio Chatbot','Portal Arquitetos','Portal Comercial','Portal Financeiro','Portal Fiscal','Portal Logístico','Portal Marketing','Portal Parceiros','Portal RH','Portal SIC','Portal SUC','Vendas WEB'];
+var SIS_PESS=['ORST Hub — Financeiro','ORST Hub — Implantação','ORST Hub — Vendas','ORST Dona','ORST CAFÉ','Site / divulgação'];
+var ST_DEM=['Anotada','Enviada ao TI','TI pediu informação','Em desenvolvimento','Entregue — testar','Validada','Comunicada'];
+var ICO_DEM={'Anotada':'📝','Enviada ao TI':'📤','TI pediu informação':'❓','Em desenvolvimento':'🛠️','Entregue — testar':'🧪','Validada':'✅','Comunicada':'📢'};
+var FUNCOES=['Vendedor','Gerente','Caixa','Conferente','Expedição / CD','Motorista','Compras','Fiscal','Financeiro','Crediário','Marketing','RH','Todos'];
+function demAberta(x){ return x.status!=='Validada'&&x.status!=='Comunicada'; }
+function comTI(x){ return x.status==='Enviada ao TI'||x.status==='Em desenvolvimento'; }
+function sistemas(esp){ S.sistemas=S.sistemas||{}; if(!Array.isArray(S.sistemas[esp])) S.sistemas[esp]=(esp==='pessoal'?SIS_PESS:SIS_TRAB).slice(); return S.sistemas[esp]; }
+function demEsp(){ return S.demandas.filter(function(x){return (x.espaco||'trabalho')===FD.esp;}); }
+function addHist(x,tipo,txt){ x.hist=x.hist||[]; x.hist.push({d:hojeISO(),tipo:tipo,txt:txt}); }
+function setStatusDem(x,st,quiet){ if(x.status===st) return; x.status=st; var h=hojeISO();
+  if(st==='Enviada ao TI'&&!x.enviadaEm) x.enviadaEm=h; if(st==='Entregue — testar') x.entregueEm=h; if(st==='Validada') x.validadaEm=h; if(st==='Comunicada') x.comunicadaEm=h;
+  if(!quiet) addHist(x,'Situação',st); }
+function siglaLoja(l){ var n=(l.nome||'').split(/\s+[—-]\s+/)[0].trim(); return n; }
+function lojasSiglas(){ return S.lojas.map(siglaLoja); }
+function parseOrcs(txt,loja){ var r=[]; String(txt||'').split('\n').forEach(function(lin){ var m=lin.match(/\b(\d{6,8})\b(.*)$/); if(!m) return;
+  var rest=m[2].replace(/^[\s\-–—>:/|]+/,'').trim(), lj=loja||'';
+  var mm=rest.match(/^(.*?)\s*[|]\s*([A-Z]{2,4})$/); if(mm){ rest=mm[1]; lj=mm[2]; }
+  r.push({n:m[1],st:rest,loja:lj}); }); return r; }
+function orcsTxt(o){ return (o||[]).map(function(x){return x.n+(x.st?' - '+x.st:'')+(x.loja?' | '+x.loja:'');}).join('\n'); }
+
+var FD={esp:'trabalho',sis:'',st:'abertas',q:''};
+function setFD(k,val){ FD[k]=val; if(k==='esp') FD.sis=''; renderDem(); }
+function renderDem(){
+  var L=demEsp(), ab=L.filter(demAberta);
+  var h='<div class="row" style="margin-bottom:14px"><div class="seg" style="margin:0">'+
+    '<button class="'+(FD.esp==='trabalho'?'s-ok':'')+'" onclick="setFD(\'esp\',\'trabalho\')">💼 Trabalho</button>'+
+    '<button class="'+(FD.esp==='pessoal'?'s-ok':'')+'" onclick="setFD(\'esp\',\'pessoal\')">🏠 Projetos pessoais ORST</button></div><span class="sp"></span>'+
+    '<button class="btn" onclick="formColarLista()">📋 Colar lista</button><button class="btn" onclick="formColarTI()">💬 Colar resposta do TI</button>'+
+    (FD.esp==='trabalho'?'<button class="btn" onclick="formColarLoja()">🏬 Colar retorno da loja</button>':'')+
+    '<button class="btn" onclick="formModelos()">📲 Modelos WhatsApp</button><button class="btn p" onclick="formDem()">+ Demanda</button></div>';
+  var grupos=[['📝 Anotadas',function(x){return x.status==='Anotada';}],['📤 Com o TI',comTI],['❓ TI pediu informação',function(x){return x.status==='TI pediu informação';}],
+    ['🧪 Para testar',function(x){return x.status==='Entregue — testar';}],['✅ Validadas'+(FD.esp==='trabalho'?' (avisar usuários)':''),function(x){return x.status==='Validada';}]];
+  h+='<div class="kpis" style="grid-template-columns:repeat(5,1fr)">'+grupos.map(function(g,k){ return kpi(L.filter(g[1]).length,g[0],k===2); }).join('')+'</div>';
+  var porSis=sistemas(FD.esp).map(function(sn){ return {nome:sn,v:ab.filter(function(x){return x.sistema===sn;}).length}; }).filter(function(x){return x.v;});
+  var atras=L.filter(function(x){return comTI(x)&&x.enviadaEm&&dias(x.enviadaEm)<=-7;});
+  h+='<div class="grid2"><div class="card"><div class="sec">Demandas em aberto por sistema</div>'+gBarras(porSis.map(function(x){return {nome:x.nome,v:x.v,tip:x.nome+': '+x.v+' em aberto',click:"setFD('sis','"+x.nome.replace(/'/g,"\\'")+"')"};}),{titulo:'Demandas em aberto por sistema',vazio:'Nada em aberto.'})+'</div>'+
+    '<div class="card"><div class="sec">Com o TI há mais de 7 dias<span class="sp"></span><span class="meta" style="font-weight:400">'+atras.length+'</span></div>'+
+    (atras.length?atras.slice(0,8).map(function(x){return '<div class="li click" onclick="verDem(\''+x.id+'\')"><span class="sp">'+esc(x.titulo)+'<div class="meta">'+esc(x.sistema)+'</div></span><span class="nok">'+(-dias(x.enviadaEm))+' dias</span></div>';}).join(''):'<div class="empty">Nada parado com o TI. 👏</div>')+'</div></div>';
+  h+='<div class="filters"><select onchange="setFD(\'sis\',this.value)"><option value="">Todos os sistemas</option>'+opts(sistemas(FD.esp),FD.sis)+'</select>'+
+    '<select onchange="setFD(\'st\',this.value)">'+opts([['abertas','Em aberto'],['','Todas']].concat(ST_DEM),FD.st)+'</select>'+
+    '<input placeholder="Buscar (título, orçamento, loja…)" value="'+att(FD.q)+'" onchange="setFD(\'q\',this.value)" style="flex:1;min-width:180px;border:1px solid var(--border2);border-radius:6px;padding:7px 10px;background:var(--field);color:var(--ink)">'+
+    '<button class="btn sm" onclick="formSistemas()">Editar sistemas</button></div>';
+  var q=FD.q.toLowerCase();
+  var F=L.filter(function(x){ return (!FD.sis||x.sistema===FD.sis)&&(FD.st==='abertas'?demAberta(x):(!FD.st||x.status===FD.st))&&
+      (!q||[x.titulo,x.desc,x.tema,x.lojas,x.funcao,orcsTxt(x.orcs)].join(' ').toLowerCase().indexOf(q)>=0); })
+    .sort(function(a,b){ var s=sistemas(FD.esp); return s.indexOf(a.sistema)-s.indexOf(b.sistema)||(a.tema||'').localeCompare(b.tema||'')||PRIOS.indexOf(a.prioridade)-PRIOS.indexOf(b.prioridade); });
+  if(!F.length) h+='<div class="card empty">'+(L.length?'Nada com esse filtro.':'Nenhuma demanda ainda. Use “📋 Colar lista” para trazer uma lista do WhatsApp, ou “+ Demanda”.')+'</div>';
+  var gr={}, ordem=[]; F.forEach(function(x){ if(!gr[x.sistema]){ gr[x.sistema]=[]; ordem.push(x.sistema); } gr[x.sistema].push(x); });
+  ordem.forEach(function(sn){ var g=gr[sn], te=null;
+    h+='<div class="card"><div class="sec">'+esc(sn)+'<span class="sp"></span><span class="meta" style="font-weight:400">'+g.length+' item(ns)</span></div>'+
+      g.map(function(x){ var t=''; if((x.tema||'')!==te){ te=x.tema||''; t='<div class="tl-m">'+esc(te||'Geral')+'</div>'; }
+        var info=[x.funcao&&('👤 '+x.funcao),x.lojas&&('🏬 '+x.lojas),(x.orcs&&x.orcs.length)?('🧾 '+x.orcs.length+' orçamento(s)'):'',comTI(x)&&x.enviadaEm?('com o TI há '+(-dias(x.enviadaEm))+'d'):'',x.status==='TI pediu informação'&&x.pergunta?('❓ '+x.pergunta):''].filter(Boolean).join(' · ');
+        return t+'<div class="li"><span class="dot" title="Prioridade '+esc(x.prioridade)+'" style="background:'+COR_PRIO[x.prioridade]+'"></span>'+
+          '<div class="sp click" onclick="verDem(\''+x.id+'\')"><div><b style="font-weight:600">'+esc(x.titulo)+'</b>'+(x.desc?'<span class="meta"> — '+esc(x.desc.length>140?x.desc.slice(0,140)+'…':x.desc)+'</span>':'')+'</div>'+(info?'<div class="meta">'+esc(info)+'</div>':'')+'</div>'+
+          '<select class="mini-s" onchange="mudaStDem(\''+x.id+'\',this.value)">'+ST_DEM.map(function(s){return '<option value="'+esc(s)+'"'+(s===x.status?' selected':'')+'>'+ICO_DEM[s]+' '+esc(s)+'</option>';}).join('')+'</select>'+
+          '<button class="x" title="Editar" onclick="formDem(\''+x.id+'\')">✎</button><button class="x" title="Excluir" onclick="apagar(\'demandas\',\''+x.id+'\')">×</button></div>'; }).join('')+'</div>'; });
+  $('dem-view').innerHTML=h;
 }
-function setMelhSt(id,st){ var x=acha('melhorias',id); x.status=st; if(st==='Feita') x.feitaEm=hojeISO(); salvar(); toast(st==='Feita'?'Melhoria concluída ✔':'Situação atualizada'); }
-function formMelhoria(id){
-  var x=id?acha('melhorias',id):{app:FM.app||APPS[0],funcao:'',desc:'',prioridade:'Média',status:'Ideia',data:hojeISO(),obs:''};
-  abre(id?'Editar melhoria':'Nova melhoria',
-    '<div class="f2">'+campo('Aplicativo',sel('f-ap',opts(APPS,x.app)))+campo('Função / tela',inp('f-fu',x.funcao,'text','list="dl-fu" placeholder="Ex.: Agenda, Relatórios, Login"')+dl('dl-fu',(S.melhorias||[]).map(function(m){return m.funcao;})))+'</div>'+
-    campo('O que melhorar',ta('f-d',x.desc))+
-    '<div class="f3">'+campo('Prioridade',sel('f-pr',opts(PRIOS,x.prioridade)))+campo('Situação',sel('f-st',opts(ST_MELH,x.status)))+campo('Data',inp('f-dt',x.data,'date'))+'</div>'+
-    campo('Observação (opcional)',inp('f-ob',x.obs)),
-    function(){ if(!v('f-d')){ aviso('Descreva a melhoria.'); return false; }
-      var d={app:v('f-ap'),funcao:v('f-fu'),desc:v('f-d'),prioridade:v('f-pr'),status:v('f-st'),data:v('f-dt')||hojeISO(),obs:v('f-ob')};
-      if(id) Object.assign(x,d); else { d.id=uid(); S.melhorias.push(d); } });
+function mudaStDem(id,st){ var x=acha('demandas',id);
+  if(st==='TI pediu informação'){ abre('O que o TI perguntou?',campo('Pergunta do TI',ta('f-pg',x.pergunta)),function(){ x.pergunta=v('f-pg'); setStatusDem(x,st); if(x.pergunta) addHist(x,'TI',x.pergunta); }); return; }
+  setStatusDem(x,st); salvar(); toast(ICO_DEM[st]+' '+st); }
+function verDem(id){ var x=acha('demandas',id);
+  var hs=(x.hist||[]).slice().reverse();
+  abre(esc(x.titulo),'<div class="row" style="margin-bottom:10px">'+bdDem(x.status)+'<span class="meta">'+esc(x.sistema)+(x.tema?' · '+esc(x.tema):'')+' · prioridade '+esc(x.prioridade)+'</span></div>'+
+    (x.desc?'<p style="white-space:pre-wrap;margin-bottom:10px">'+esc(x.desc)+'</p>':'')+
+    '<div class="meta" style="margin-bottom:10px">'+esc([x.funcao&&'Quem usa: '+x.funcao,x.lojas&&'Lojas: '+x.lojas,x.criada&&'Anotada em '+fmt(x.criada),x.enviadaEm&&'enviada ao TI em '+fmt(x.enviadaEm),x.entregueEm&&'entregue em '+fmt(x.entregueEm),x.validadaEm&&'validada em '+fmt(x.validadaEm)].filter(Boolean).join(' · '))+'</div>'+
+    ((x.orcs&&x.orcs.length)?'<div class="sec">Orçamentos</div><div class="tw"><table><tbody>'+x.orcs.map(function(o){return '<tr><td>'+esc(o.n)+'</td><td>'+esc(o.loja||'')+'</td><td>'+(o.st?esc(o.st):'<span class="meta">sem retorno</span>')+'</td></tr>';}).join('')+'</tbody></table></div>':'')+
+    '<div class="sec" style="margin-top:12px">Conversa e histórico</div>'+(hs.length?hs.map(function(e){return '<div class="log"><b>'+fmt(e.d)+' · '+esc(e.tipo)+'</b><span style="white-space:pre-wrap">'+esc(e.txt)+'</span></div>';}).join(''):'<div class="meta">Sem registros.</div>')+
+    '<div class="f2" style="margin-top:12px">'+campo('Registrar',sel('f-ht',opts(['Eu','TI','Loja','Usuário'],'TI')))+campo('Nova situação (opcional)',sel('f-hs','<option value="">Manter</option>'+opts(ST_DEM,'')))+'</div>'+campo('Mensagem',ta('f-hx','')),
+    function(){ var st=v('f-hs'); if(v('f-hx')) addHist(x,v('f-ht'),v('f-hx')); if(st){ if(st==='TI pediu informação'&&v('f-ht')==='TI') x.pergunta=v('f-hx'); setStatusDem(x,st); } });
+  $('m-ok').textContent='Registrar'; }
+function bdDem(st){ var c={'Anotada':'b-gray','Enviada ao TI':'b-blue','TI pediu informação':'b-red','Em desenvolvimento':'b-amber','Entregue — testar':'b-purple','Validada':'b-green','Comunicada':'b-green'}[st]||'b-gray';
+  return '<span class="bd '+c+'">'+ICO_DEM[st]+' '+esc(st)+'</span>'; }
+function sisSel(id,val){ var l=sistemas(FD.esp).slice(); if(val&&l.indexOf(val)<0) l.push(val); return sel(id,opts(l,val||(FD.sis||l[0]))); }
+function formDem(id){
+  var x=id?acha('demandas',id):{sistema:FD.sis||sistemas(FD.esp)[0],tema:'',titulo:'',desc:'',funcao:'',lojas:'',orcs:[],prioridade:'Média',status:'Anotada'};
+  var temas=S.demandas.map(function(d){return d.tema;});
+  abre(id?'Editar demanda':'Nova demanda',
+    '<div class="f2">'+campo('Sistema',sisSel('f-si',x.sistema))+campo('Tema',inp('f-te',x.tema,'text','list="dl-te" placeholder="Ex.: Endereço e entrega"')+dl('dl-te',temas))+'</div>'+
+    campo('Título',inp('f-ti',x.titulo,'text','placeholder="Ex.: Alteração de endereço"'))+campo('Descrição (o problema, a regra, um exemplo)',ta('f-de',x.desc))+
+    '<div class="f3">'+campo('Quem usa (função)',inp('f-fn',x.funcao,'text','list="dl-fn"')+dl('dl-fn',FUNCOES))+campo('Lojas',inp('f-lj',x.lojas,'text','list="dl-lj" placeholder="Ex.: MU, MH"')+dl('dl-lj',lojasSiglas()))+campo('Prioridade',sel('f-pr',opts(PRIOS,x.prioridade)))+'</div>'+
+    '<div class="f2">'+campo('Situação',sel('f-st',opts(ST_DEM,x.status)))+campo('Implantação (opcional)',sel('f-im',implSel(x.implId)))+'</div>'+
+    campo('Orçamentos (um por linha: número - situação | LOJA)',ta('f-or',orcsTxt(x.orcs))),
+    function(){ if(!v('f-ti')){ aviso('Informe o título.'); return false; }
+      var d={sistema:v('f-si'),tema:v('f-te'),titulo:v('f-ti'),desc:v('f-de'),funcao:v('f-fn'),lojas:v('f-lj'),prioridade:v('f-pr'),implId:v('f-im'),orcs:parseOrcs(v('f-or'))};
+      if(id){ Object.assign(x,d); setStatusDem(x,v('f-st')); }
+      else { d.id=uid(); d.espaco=FD.esp; d.criada=hojeISO(); d.status='Anotada'; d.hist=[]; S.demandas.push(d); setStatusDem(d,v('f-st'),true); } });
 }
+function formSistemas(){
+  abre('Sistemas — '+(FD.esp==='pessoal'?'projetos pessoais':'trabalho'),'<p class="meta" style="margin-bottom:10px">Um por linha, na ordem em que quer ver.</p>'+campo('Sistemas',ta('f-ss',sistemas(FD.esp).join('\n'))),
+    function(){ S.sistemas[FD.esp]=v('f-ss').split('\n').map(function(t){return t.trim();}).filter(Boolean); });
+}
+// --- colar lista
+function parseLista(txt){ var itens=[], tema='', cur=null, sis='';
+  txt.split('\n').forEach(function(raw){ var lin=raw.trim(); if(!lin) return;
+    var mh=lin.match(/^\d+\s*[\.\)\-]\s*(.+)$/), mi=lin.match(/^[-•*–]\s*(.+)$/);
+    if(mi){ var t=mi[1], k=t.indexOf(':'); cur={tema:tema,titulo:(k>0&&k<80?t.slice(0,k):t).trim(),desc:(k>0&&k<80?t.slice(k+1):'').trim()}; itens.push(cur); return; }
+    if(mh){ tema=mh[1].replace(/[:：]\s*$/,'').trim(); cur=null; return; }
+    if(!itens.length&&!tema&&!sis){ sis=lin.replace(/["“”:]/g,'').trim(); return; }
+    if(cur){ cur.desc+=(cur.desc?' ':'')+lin; return; }
+    cur={tema:tema,titulo:lin.length>80?lin.slice(0,77)+'…':lin,desc:lin.length>80?lin:''}; itens.push(cur); });
+  return {sis:sis,itens:itens}; }
+function formColarLista(){
+  abre('📋 Colar lista de demandas','<p class="note" style="margin-bottom:12px">Cole a lista como está no WhatsApp. Linhas “1. Tema” viram o <b>tema</b>; linhas “- Título: descrição” viram <b>uma demanda cada</b>. Se a primeira linha for o nome do sistema (ex.: FÊNIX), ele é escolhido sozinho.</p>'+
+    campo('Texto',ta('f-tx',''))+'<div class="f2">'+campo('Sistema',sisSel('f-si',''))+campo('Situação inicial',sel('f-st',opts(['Anotada','Enviada ao TI'],'Anotada')))+'</div>'+campo('Lojas (opcional)',inp('f-lj','','text','list="dl-lj"')+dl('dl-lj',lojasSiglas()))+'<div id="f-prev" class="meta"></div>',
+    function(){ var r=parseLista(v('f-tx')); if(!r.itens.length){ aviso('Não encontrei itens no texto.'); return false; }
+      var si=v('f-si'), lista=sistemas(FD.esp), achou=r.sis&&lista.find(function(s){return s.toLowerCase()===r.sis.toLowerCase()||s.toLowerCase().indexOf(r.sis.toLowerCase())>=0;}); if(achou) si=achou;
+      r.itens.forEach(function(it){ var d={id:uid(),espaco:FD.esp,sistema:si,tema:it.tema,titulo:it.titulo,desc:it.desc,funcao:'',lojas:v('f-lj'),orcs:[],prioridade:'Média',status:'Anotada',criada:hojeISO(),hist:[]};
+        setStatusDem(d,v('f-st'),true); S.demandas.push(d); });
+      FD.sis=''; setTimeout(function(){toast(r.itens.length+' demanda(s) criada(s) em '+si);},50); });
+  $('f-tx').oninput=function(){ var r=parseLista(this.value); $('f-prev').textContent=r.itens.length?('Vou criar '+r.itens.length+' demanda(s)'+(r.sis?' · sistema detectado: '+r.sis:'')+' · temas: '+r.itens.map(function(i){return i.tema;}).filter(function(t,k,a){return t&&a.indexOf(t)===k;}).join(', ')):''; };
+}
+// --- colar resposta do TI
+function palavras(t){ return String(t||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').split(/[^a-z0-9]+/).filter(function(w){return w.length>4;}); }
+function formColarTI(){
+  var cand=demEsp().filter(function(x){return ['Enviada ao TI','Em desenvolvimento','TI pediu informação','Anotada'].indexOf(x.status)>=0;});
+  abre('💬 Colar resposta do TI','<p class="note" style="margin-bottom:12px">Cole a mensagem do TI. Eu marco as demandas que parecem citadas; confira e ajuste os quadradinhos. A mensagem fica guardada no histórico de cada uma.</p>'+
+    campo('Mensagem do TI',ta('f-tx',''))+campo('O que aconteceu com as marcadas',sel('f-st',opts(['Entregue — testar','Em desenvolvimento','TI pediu informação','Enviada ao TI'],'Entregue — testar')))+
+    '<div class="sec">Demandas</div><div id="f-cand" style="max-height:260px;overflow:auto">'+(cand.length?cand.map(function(x){return '<label class="chk"><input type="checkbox" value="'+x.id+'"><span class="t">'+esc(x.titulo)+' <span class="meta">'+esc(x.sistema)+' · '+esc(x.status)+'</span></span></label>';}).join(''):'<div class="meta">Nenhuma demanda com o TI.</div>')+'</div>',
+    function(){ var tx=v('f-tx'), st=v('f-st'), ids=[].slice.call(document.querySelectorAll('#f-cand input:checked')).map(function(i){return i.value;});
+      if(!ids.length){ aviso('Marque pelo menos uma demanda.'); return false; }
+      ids.forEach(function(id){ var x=acha('demandas',id); if(tx) addHist(x,'TI',tx); if(st==='TI pediu informação') x.pergunta=tx.slice(0,300); setStatusDem(x,st); });
+      setTimeout(function(){toast(ids.length+' demanda(s) atualizada(s)');},50); });
+  $('f-tx').oninput=function(){ var w=palavras(this.value);
+    document.querySelectorAll('#f-cand input').forEach(function(i){ var x=acha('demandas',i.value), p=palavras(x.titulo+' '+(x.tema||'')), n=p.filter(function(a,k,arr){return arr.indexOf(a)===k&&w.indexOf(a)>=0;}).length;
+      i.checked=n>=2||(p.length===1&&n===1); }); };
+}
+// --- colar retorno da loja
+function formColarLoja(){
+  var comOrc=demEsp().filter(function(x){return x.orcs&&x.orcs.length;});
+  abre('🏬 Colar retorno da loja','<p class="note" style="margin-bottom:12px">Cole o retorno (ex.: “2733831---&gt;REPROGRAMAR ENTREGA”). Eu acho cada número de orçamento e atualizo a situação dele. Os números que ainda não estão em nenhuma demanda vão para a demanda escolhida abaixo.</p>'+
+    campo('Retorno da loja',ta('f-tx',''))+'<div class="f2">'+campo('Loja (sigla)',inp('f-lj','','text','list="dl-lj"')+dl('dl-lj',lojasSiglas()))+
+    campo('Números novos vão para',sel('f-de','<option value="">Criar nova demanda</option>'+opts(comOrc.map(function(x){return [x.id,x.titulo];}),'')))+'</div><div id="f-prev" class="meta"></div>',
+    function(){ var lst=parseOrcs(v('f-tx'),v('f-lj').toUpperCase()); if(!lst.length){ aviso('Não encontrei números de orçamento.'); return false; }
+      var at=0, novos=[];
+      lst.forEach(function(o){ var achou=false; demEsp().forEach(function(x){ (x.orcs||[]).forEach(function(y){ if(y.n===o.n){ y.st=o.st||y.st; if(o.loja&&!y.loja) y.loja=o.loja; achou=true; } }); if(achou&&!x._t){ x._t=1; } });
+        if(achou) at++; else novos.push(o); });
+      demEsp().forEach(function(x){ if(x._t){ addHist(x,'Loja',v('f-tx')); delete x._t; } });
+      if(novos.length){ var alvo=v('f-de')?acha('demandas',v('f-de')):null;
+        if(!alvo){ alvo={id:uid(),espaco:FD.esp,sistema:FD.sis||'Portal Logístico',tema:'Pendências de loja',titulo:'Retorno '+(v('f-lj')||'da loja')+' — '+fmt(hojeISO()),desc:'',funcao:'',lojas:v('f-lj').toUpperCase(),orcs:[],prioridade:'Média',status:'Anotada',criada:hojeISO(),hist:[]}; S.demandas.push(alvo); }
+        alvo.orcs=(alvo.orcs||[]).concat(novos); addHist(alvo,'Loja',v('f-tx')); }
+      setTimeout(function(){toast(at+' orçamento(s) atualizado(s), '+novos.length+' novo(s)');},50); });
+  $('f-tx').oninput=function(){ var l=parseOrcs(this.value); $('f-prev').textContent=l.length?('Encontrei '+l.length+' orçamento(s): '+l.map(function(o){return o.n+(o.st?' → '+o.st:'');}).join(' · ')):''; };
+}
+// --- modelos WhatsApp
+var MODELOS=[
+  ['lista','📤 Lista de demandas para o TI'],['cobrar','⏰ Cobrar retorno do TI'],['responder','❓ Responder o que o TI perguntou'],
+  ['testar','🧪 Pedir para a loja testar'],['lojas','🏬 Pendências por loja (orçamentos)'],['confirmar','📋 Pedir confirmação dos orçamentos à loja'],['novidades','🔥 Novidades para os usuários']];
+function dd(iso){ return fmt(iso).slice(0,5); }
+function gerarModelo(tipo,sis){ var L=demEsp().filter(function(x){return !sis||x.sistema===sis;}), t='', porSis={}, ord=[];
+  function agrupa(f){ porSis={}; ord=[]; L.filter(f).forEach(function(x){ if(!porSis[x.sistema]){porSis[x.sistema]=[];ord.push(x.sistema);} porSis[x.sistema].push(x); }); }
+  if(tipo==='lista'){ agrupa(function(x){return x.status==='Anotada';});
+    ord.forEach(function(sn){ t+=(t?'\n\n':'')+'*'+sn.toUpperCase()+'*\n'; var temas={}, to=[]; porSis[sn].forEach(function(x){ var k=x.tema||'Geral'; if(!temas[k]){temas[k]=[];to.push(k);} temas[k].push(x); });
+      to.forEach(function(k,i){ t+='\n*'+(i+1)+'. '+k+'*\n'+temas[k].map(function(x){return '- '+x.titulo+(x.desc?': '+x.desc:'')+(x.lojas?' (lojas: '+x.lojas+')':'')+((x.orcs&&x.orcs.length)?' — orçamentos: '+x.orcs.map(function(o){return o.n;}).join(', '):'');}).join('\n')+'\n'; }); });
+    return {txt:t||'Nenhuma demanda anotada para enviar.',marcar:'Enviada ao TI',ids:L.filter(function(x){return x.status==='Anotada';}).map(function(x){return x.id;})}; }
+  if(tipo==='cobrar'){ var c=L.filter(comTI); t='Oi! Passando para ver como estão estas demandas:\n\n'+c.map(function(x){return '• *'+x.sistema+'* — '+x.titulo+(x.enviadaEm?' (enviada em '+dd(x.enviadaEm)+', há '+(-dias(x.enviadaEm))+' dias)':'');}).join('\n')+'\n\nConsegue me dar uma previsão? Obrigada!';
+    return {txt:c.length?t:'Nada com o TI no momento.'}; }
+  if(tipo==='responder'){ var p=L.filter(function(x){return x.status==='TI pediu informação';}); t='Respondendo o que você me perguntou:\n\n'+p.map(function(x,i){return (i+1)+'. *'+x.titulo+'* ('+x.sistema+')\nPergunta: '+(x.pergunta||'—')+'\nResposta: ';}).join('\n\n');
+    return {txt:p.length?t:'Nenhuma pergunta do TI em aberto.',marcar:'Em desenvolvimento',ids:p.map(function(x){return x.id;})}; }
+  if(tipo==='testar'){ agrupa(function(x){return x.status==='Entregue — testar';});
+    ord.forEach(function(sn){ t+=(t?'\n\n':'')+'*'+sn+'* — subiu novidade, preciso que testem (é só atualizar a página, F5):\n'+porSis[sn].map(function(x){return '• '+x.titulo+(x.desc?': '+x.desc:'');}).join('\n'); });
+    return {txt:t?t+'\n\nMe avisem se está tudo certo ou mandem print se algo estiver estranho.':'Nada entregue para testar.'}; }
+  if(tipo==='lojas'||tipo==='confirmar'){ var pl={}, po=[]; L.filter(demAberta).forEach(function(x){ (x.orcs||[]).forEach(function(o){ var lj=o.loja||(x.lojas||'').split(/[,\s]+/)[0]||'Sem loja'; if(tipo==='confirmar'&&o.st) return;
+      if(!pl[lj]){pl[lj]={};po.push(lj);} (pl[lj][x.id]=pl[lj][x.id]||{x:x,o:[]}).o.push(o); }); });
+    if(tipo==='lojas'){ t='Estamos com algumas pendências no sistema:\n'; po.forEach(function(lj){ var l=S.lojas.find(function(y){return siglaLoja(y)===lj;}); t+='\n*'+lj+(l&&l.nome.indexOf('—')>0?' – '+l.nome.split('—')[1].trim():'')+'*\n';
+      Object.keys(pl[lj]).forEach(function(k){ var g=pl[lj][k]; t+=g.x.titulo+(g.x.desc?' — '+g.x.desc:'')+'\n'+g.o.length+' ORÇAMENTO(S)\n'+g.o.map(function(o){return o.n+(o.st?' → '+o.st:'');}).join('\n')+'\n'; }); }); }
+    else { po.forEach(function(lj){ t+=(t?'\n':'')+'*'+lj+'* — me confirma o que fazer com cada um (entregar de novo, entregue, cliente desistiu…):\n'; Object.keys(pl[lj]).forEach(function(k){ t+=pl[lj][k].o.map(function(o){return o.n+' ---> ';}).join('\n')+'\n'; }); }); }
+    return {txt:po.length?t:'Nenhum orçamento '+(tipo==='confirmar'?'sem retorno':'pendente')+'.'}; }
+  if(tipo==='novidades'){ agrupa(function(x){return x.status==='Validada';});
+    ord.forEach(function(sn){ t+=(t?'\n\n':'')+'🔥 *'+sn+': novidades de hoje ('+dd(hojeISO())+')*\n'+porSis[sn].map(function(x){return '\n✅ *'+x.titulo+'*'+(x.desc?'\n'+x.desc:'')+(x.funcao?'\n👤 Para: '+x.funcao:'');}).join('\n'); });
+    return {txt:t?t+'\n\nQualquer coisa estranha, me manda print!':'Nenhuma demanda validada para comunicar.',marcar:'Comunicada',ids:L.filter(function(x){return x.status==='Validada';}).map(function(x){return x.id;})}; }
+  return {txt:''};
+}
+var _mod=null;
+function formModelos(){
+  S.modelos=S.modelos||[];
+  abre('📲 Modelos para WhatsApp','<div class="f2">'+campo('Modelo',sel('f-mo',opts(MODELOS.concat(S.modelos.map(function(m){return ['meu:'+m.id,'⭐ '+m.nome];})),'lista')))+campo('Sistema',sel('f-ms','<option value="">Todos</option>'+opts(sistemas(FD.esp),FD.sis)))+'</div>'+
+    campo('Mensagem (pode editar antes de copiar)',ta('f-mt',''))+'<label class="chk" id="f-mk-l"><input type="checkbox" id="f-mk" checked><span class="t" id="f-mk-t"></span></label>'+
+    '<div class="row" style="margin-top:8px"><button class="btn sm" onclick="salvarMeuModelo()">⭐ Salvar como meu modelo</button><button class="btn sm dg" id="f-del" onclick="apagarMeuModelo()" style="display:none">Excluir meu modelo</button></div>',
+    function(){ copiar(v('f-mt'),'Mensagem copiada — cole no WhatsApp');
+      if(_mod&&_mod.marcar&&_mod.ids&&_mod.ids.length&&$('f-mk').checked){ _mod.ids.forEach(function(id){ setStatusDem(acha('demandas',id),_mod.marcar); }); }
+      else return 'x'; });
+  $('m-ok').textContent='Copiar';
+  $('f-mt').style.minHeight='260px';
+  function atual(){ var m=v('f-mo'); $('f-del').style.display=m.indexOf('meu:')===0?'':'none';
+    if(m.indexOf('meu:')===0){ var mm=S.modelos.find(function(x){return 'meu:'+x.id===m;}); _mod={txt:(mm.txt||'').replace(/\{data\}/g,fmt(hojeISO()))}; }
+    else _mod=gerarModelo(m,v('f-ms'));
+    $('f-mt').value=_mod.txt; var tem=_mod.marcar&&_mod.ids&&_mod.ids.length; $('f-mk-l').style.display=tem?'':'none';
+    if(tem) $('f-mk-t').textContent='Depois de copiar, marcar as '+_mod.ids.length+' demanda(s) como “'+_mod.marcar+'”'; }
+  $('f-mo').onchange=atual; $('f-ms').onchange=atual; atual();
+}
+function salvarMeuModelo(){ var n=prompt('Nome do modelo:'); if(!n) return; S.modelos.push({id:uid(),nome:n,txt:v('f-mt')}); saveLocal(); salvar(); toast('Modelo salvo. Use {data} para a data de hoje.'); }
+async function apagarMeuModelo(){ var m=v('f-mo').slice(4); if(!await confirmar('Excluir este modelo?')) return; S.modelos=S.modelos.filter(function(x){return x.id!==m;}); fecha(); salvar(); }
 var TIPOS_UN=['Loja','Escritório','Depósito','Outro'];
 var REDE_PADRAO=['CP | Loja Caparaó | Caparaó | Loja','AC | Loja Alto Caparaó | Alto Caparaó | Loja','EF | Loja de Espera Feliz | Espera Feliz | Loja','MH | Loja de Manhumirim | Manhumirim | Loja',
   'CR | Loja de Carangola | Carangola | Loja','MU | Loja de Manhuaçu | Manhuaçu | Loja','EXP | CR em Carangola | Carangola | Loja','ESC | Escritório Central |  | Escritório','CD | Depósito de Pisos | Alto Caparaó | Depósito'];
@@ -1212,7 +1377,7 @@ document.addEventListener('keydown',function(e){ if(e.key==='Escape') fecha(); }
 // ================= TELEMETRIA (painel Usabilidade do Hub) =================
 (function(){
   if(!window.orstTelemetria) return;
-  var ABAS={painel:'Painel',impl:'Implantações',lojas:'Lojas',pend:'Pendências e TI',trein:'Treinamentos',ind:'Indicadores',melh:'Melhorias',diario:'Checklist diário'};
+  var ABAS={painel:'Painel',impl:'Implantações',lojas:'Lojas',pend:'Pendências e TI',trein:'Treinamentos',ind:'Indicadores',melh:'Demandas TI',diario:'Checklist diário'};
   var _ir=irAba; irAba=function(p){ var r=_ir.apply(this,arguments); if(ABAS[p]) orstTelemetria.evento(ABAS[p]); return r; };
   // Ações: registradas ao abrir o formulário/usar a função
   var ACOES={formImpl:'Cadastro de implantação',formMissao:'Missões',togEtapa:'Etapa concluída',formPend:'Pendência registrada',
