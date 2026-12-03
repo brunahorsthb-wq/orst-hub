@@ -249,6 +249,15 @@ details.tb table{margin-top:6px}
 @media print{.top,.tabs,.banner,.np,.x,.btn{display:none!important}body{background:#fff}.card{box-shadow:none;break-inside:avoid}main{padding:0}.only-print{display:block}}
 @media (max-width:900px){.cic-p{grid-template-columns:repeat(4,1fr)}.boxes{grid-template-columns:repeat(3,1fr)}}
 @media (max-width:640px){.ciclo{grid-template-columns:repeat(4,1fr)}.cic-p{grid-template-columns:1fr 1fr}.boxes{grid-template-columns:1fr 1fr}}
+.gt{font-size:12px}.gt-r{display:grid;grid-template-columns:minmax(96px,30%) 1fr;gap:8px;align-items:center;min-height:24px}
+.gt-l{overflow:hidden;text-overflow:ellipsis;white-space:pre;color:var(--ink2)}.gt-l small{color:var(--ink3)}.gt-gr .gt-l{font-weight:600;color:var(--ink)}
+.gt-t{position:relative;height:24px}.gt-h .gt-t{height:16px}.gt-h .gt-t span{position:absolute;padding-left:3px;font-size:10.5px;color:var(--ink3);white-space:nowrap}.gt-h .gt-t .hj{transform:translateX(-50%);padding:0 3px;background:var(--surface);color:var(--ink);font-weight:600;z-index:3}
+.gt-g{position:absolute;top:0;bottom:0;width:1px;background:var(--grid)}.gt-hj{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--ink3);z-index:1}
+.gt-b{position:absolute;top:7px;height:10px;border-radius:4px;background:color-mix(in srgb,var(--c1) 32%,transparent);overflow:hidden;z-index:2}.gt-b i{display:block;height:100%;background:var(--c1)}
+.gt-b.o{background:color-mix(in srgb,var(--c2) 32%,transparent)}.gt-b.o i{background:var(--c2)}.gt-b.late{outline:2px solid var(--st-crit);outline-offset:1px}
+.gt-r.click{cursor:pointer}.gt-r.click:hover .gt-l{color:var(--c1)}
+.gl{max-width:560px;display:block}.gl text{font-size:11px;fill:var(--ink3);font-family:var(--fn)}.gl .g{stroke:var(--grid);stroke-width:1}.gl .mt{stroke:var(--ink3);stroke-dasharray:4 4;stroke-width:1.5}.gl .mtl{fill:var(--ink2)}
+.gl .ln{fill:none;stroke:var(--c1);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.gl .pt{fill:var(--c1);stroke:var(--surface);stroke-width:2}.gl .hit{fill:transparent}.gl .lv{fill:var(--ink);font-weight:600}
 </style>
 </head>
 <body>
@@ -281,6 +290,7 @@ details.tb table{margin-top:6px}
       <div class="card"><div class="sec">Avanço por implantação<span class="sp"></span><span class="meta" style="text-transform:none;letter-spacing:0;font-weight:400">% das etapas</span></div><div id="pn-g-avanco"></div></div>
       <div class="card"><div class="sec">Pendências abertas por prioridade</div><div id="pn-g-prio"></div></div>
     </div>
+    <div class="card"><div class="sec">Cronograma das implantações<span class="sp"></span><span class="meta" style="text-transform:none;letter-spacing:0;font-weight:400">início → prazo</span></div><div id="pn-crono"></div></div>
     <div class="card"><div class="sec">Ciclo de implantação ORST</div><div class="cic-p" id="pn-ciclo"></div></div>
     <div class="grid2">
       <div class="card"><div class="sec">Próximas datas</div><div id="pn-agenda"></div></div>
@@ -709,6 +719,7 @@ function renderPainel(){
   var pr=PRIOS.map(function(p){ var n=pendAbertas(function(x){return x.prioridade===p;}).length; return {nome:p,v:n,dot:COR_PRIO[p],cor:COR_PRIO[p],tip:p+': '+n+' pendência(s) em aberto',click:"irAba('pend')"}; });
   $('pn-g-prio').innerHTML=gBarras(pr,{titulo:'Pendências abertas por prioridade'})+tabelaSimples(['Prioridade','Em aberto'],pr.map(function(x){return [x.nome,x.v];}));
   setGcal('pn-gcal');
+  $('pn-crono').innerHTML=gantt(rowsPainel(),'Cronograma das implantações');
   $('pn-agenda').innerHTML=ev.length? ev.map(function(e){return '<div class="li click" onclick="abrir(\''+e.p+'\')">'+cdHtml(e.d)+'<div class="sp">'+esc(e.t)+'</div>'+gcBtn(e.t,e.d,nomeImpl(e.p))+'</div>';}).join('') : '<div class="empty">Nada agendado.</div>';
   var lj=ST_LOJA.map(function(st){ return {nome:st,v:vin.filter(function(x){return x.st===st;}).length}; });
   $('pn-lojas').innerHTML=gColunas(lj,'Lojas por situação')+tabelaSimples(['Situação','Lojas'],lj.map(function(x){return [x.nome,x.v];}))+
@@ -719,6 +730,12 @@ function renderPainel(){
 }
 
 var FMI={}, MOPEN={};
+var NOME_ONDA=function(n){ return n===1?'Piloto':'Onda '+n; };
+var COR_ONDA={'Liberada':'b-green','Em andamento':'b-amber','Aguardando':'b-gray'};
+var MES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+var FCR={};
+var FAD={};
+var ADO_EX='% das operações feitas no sistema | maior | 90 | %\nUsuários usando todo dia | maior | |\nErros / retrabalho na semana | menor | 0 |';
 function renderImpl(){
   var el=$('impl-view');
   if(cur && !impl(cur)) cur=null;
@@ -759,6 +776,7 @@ function renderImpl(){
       p.lojas.map(function(l){ var pc=p.concluida?100:(PESO_LOJA[l.status]||0), st=p.concluida?'Validada':l.status, tr=treinadas(id,l.lojaId), pv=+l.previstos||0, tx=pv?Math.min(100,Math.round(tr*100/pv)):null;
         return gDupla(nomeLoja(l.lojaId),esc(st),{nome:'Implantação',pct:pc,txt:st+' ('+pc+'%)'},{nome:'Treinadas',pct:tx,txt:pv?tr+' de '+pv+' pessoas':tr+' treinada(s) — sem previsão'}); }).join('')+
       tabelaSimples(['Loja','Situação','% implantação','Treinadas','Previstas'],p.lojas.map(function(l){ var st=p.concluida?'Validada':l.status; return [nomeLoja(l.lojaId),st,(p.concluida?100:(PESO_LOJA[l.status]||0))+'%',treinadas(id,l.lojaId),+l.previstos||'—']; }))+'</div>'; }
+  h+=cardOndas(p)+cardCronograma(p);
   // Missões
   h+=cardProntidao(p)+cardDemandasImpl(p);
   var proxM={}; p.missoes.forEach(function(m){ if(!m.feita&&!(m.lojaId in proxM)) proxM[m.lojaId]=m.id; });
@@ -797,6 +815,7 @@ function renderImpl(){
       p.indicadores.map(function(ind){ return '<tr><td>'+esc(ind.nome)+'</td><td class="n">'+esc(ind.antes||'—')+'</td><td class="n">'+esc(ind.atual||'—')+'</td><td class="n">'+esc(ind.meta||'—')+'</td><td>'+leitura(ind)+'</td>'+
         '<td style="white-space:nowrap"><button class="btn sm" onclick="formIndicador(\''+id+'\',\''+ind.id+'\')">Atualizar</button><button class="x" onclick="rmInd(\''+id+'\',\''+ind.id+'\')">×</button></td></tr>';}).join('')+'</tbody></table></div>'
       : '<div class="empty">Cadastre indicadores para medir o resultado (ex.: orçamentos atrasados, tempo de separação, erros por semana).</div>')+'</div>';
+  h+=cardAdocao(p);
   // Avaliação + histórico
   var falta=faltaConcluir(p);
   h+='<div class="grid2"><div class="card"><div class="sec">Avaliação pós-implantação</div>'+
@@ -906,6 +925,7 @@ function renderInd(){
       return gDupla(p.nome,esc(p.fase)+' · '+p.lojas.length+' loja(s)',{nome:'Lojas',pct:pl,txt:pl==null?'nenhuma loja vinculada':pl+'% (média das '+p.lojas.length+' lojas) · '+s.lojasVal+' validada(s)'},
         {nome:'Treinadas',pct:s.taxa,txt:s.prev?s.trein+' de '+s.prev+' pessoas ('+s.taxa+'%)':s.trein+' treinada(s) — informe as pessoas previstas nas lojas'},"abrir('"+p.id+"')"); }).join('')+
     tabelaSimples(['Implantação','% lojas','Treinadas','Previstas','% treinadas'],S.impl.map(function(p){ var s=stats(p), pl=pctImplLojas(p); return [p.nome,pl==null?'—':pl+'%',s.trein,s.prev||'—',s.taxa==null?'—':s.taxa+'%']; })):'<div class="empty">Nenhuma implantação.</div>')+'</div>';
+  h+=cardAdocaoGeral();
   // por loja
   h+='<div class="card"><div class="sec">Percentual de implantação por loja</div>'+(S.lojas.length?gBarras(S.lojas.map(function(l){ var r=pctLoja(l.id);
       return {nome:l.nome,v:r?r.pct:0,txt:r?r.pct+'%':'—',tip:l.nome+': '+(r?r.pct+'% (média de '+r.n+' implantação(ões))':'sem implantação')}; }),{max:100,titulo:'Percentual de implantação por loja'}):'<div class="empty">Cadastre lojas.</div>')+
@@ -1567,7 +1587,8 @@ var TPL_BASE=[
    '# Validação e entrada em operação | Validação | 28\n> Decisão registrada: liberada, liberada com pendências controladas ou não liberada.\n- Os processos principais foram testados na prática.\n- Os resultados dos testes foram registrados.\n- O gerente avaliou e aceitou a operação.\n- As pendências críticas foram resolvidas.\n- As pendências restantes têm responsável e prazo.\n- A decisão de entrada em operação foi registrada.\n'+
    '# Acompanhamento e entrega | Operação assistida | 42\n> Operação real acompanhada e continuidade garantida.\n- Acompanhei as primeiras operações reais.\n- Verifiquei se os processos estão sendo seguidos.\n- Apresentei os indicadores ao gerente.\n- Defini quem acompanhará os resultados após minha saída.\n- Confirmei o responsável local pelo suporte básico.\n- Entreguei as orientações e os canais de suporte.\n- Agendei a revisão pós-implantação.\n'+
    '# Encerramento | Melhoria contínua | 60\n> Passagem para a rotina normal realizada.\n- A equipe está apta a executar os processos principais.\n- O gerente sabe acompanhar a operação.\n- As responsabilidades foram transferidas.\n- Não há pendências críticas sem tratamento.\n- A passagem para a rotina normal foi realizada.\n',
-  ind:'Pedidos processados pelo sistema (%) | maior | 95\nPendências críticas em aberto | menor | 0\nTempo médio de expedição (min) | menor | '},
+  ind:'Pedidos processados pelo sistema (%) | maior | 95\nPendências críticas em aberto | menor | 0\nTempo médio de expedição (min) | menor | ',
+  ado:'% das operações feitas no sistema | maior | 90 | %\nUsuários usando todo dia | maior | |\nErros / retrabalho na semana | menor | 0 |'},
  {id:'base-sistema',base:1,nome:'Sistema novo (genérico)',tipo:'Sistema',porLoja:0,desc:'Para qualquer sistema novo: do levantamento até a adoção.',objetivo:'',
   txt:'# Levantamento | Diagnóstico | 7\n> Processo atual e necessidades por função mapeados.\n- Mapear o processo atual e quem executa cada parte.\n- Levantar requisitos por função (vendedor, gerente, CD…).\n- Definir o que está dentro e fora do escopo.\n- Definir critérios de aceite.\n'+
    '# Plano | Planejamento | 10\n> Cronograma, responsáveis e lojas piloto definidos.\n- Definir patrocinador, responsável do TI e multiplicadores.\n- Escolher a loja piloto.\n- Montar o cronograma por loja.\n- Combinar o plano de comunicação.\n'+
@@ -1605,14 +1626,16 @@ function aplicarTpl(p,t,lojaIds,porLoja){ var ms=parseTpl(t.txt), base=p.inicio|
     ms.forEach(function(m){ p.missoes.push(novaMissao({titulo:m.titulo+(sg?' — '+sg:''),resultado:m.resultado,fase:m.fase,prazo:somaDias(base,m.dias),lojaId:lj,resp:p.resp,
       etapas:m.etapas.map(function(e){return {id:uid(),t:e.t,ok:false,data:somaDias(base,e.dias)};})})); }); });
   parseInd(t.ind).forEach(function(i){ if(!p.indicadores.some(function(x){return x.nome===i.nome;})) p.indicadores.push({id:uid(),nome:i.nome,antes:'',atual:'',meta:i.meta,melhor:i.melhor}); });
+  if(t.ado){ var A=adoDe(p); parseAdo(t.ado).forEach(function(n){ if(!A.met.some(function(x){return x.nome===n.nome;})) A.met.push(Object.assign({id:uid()},n)); }); }
   p.tplId=t.id; p.tplNome=t.nome; }
 function tplDeImpl(p){ var ini=p.inicio||hojeISO(), linhas=[];
   p.missoes.forEach(function(m){ var tit=m.titulo.replace(/\s+—\s+[A-Z]{2,4}$/,''); if(linhas.some(function(l){return l.t===tit;})) return;
     linhas.push({t:tit,txt:'# '+tit+' | '+(m.fase||'')+' | '+(m.prazo?Math.max(0,dias(m.prazo,ini)):'')+'\n'+(m.resultado?'> '+m.resultado+'\n':'')+m.etapas.map(function(e){return '- '+e.t+(e.data?' | '+Math.max(0,dias(e.data,ini)):'');}).join('\n')}); });
   return {txt:linhas.map(function(l){return l.txt;}).join('\n'),ind:p.indicadores.map(function(i){return i.nome+' | '+(i.melhor||'maior')+' | '+(i.meta||'');}).join('\n'),
+    ado:(p.adocao&&p.adocao.met||[]).map(function(m){return m.nome+' | '+m.melhor+' | '+m.meta+' | '+m.un;}).join('\n'),
     porLoja:p.missoes.some(function(m){return m.lojaId;})?1:0}; }
 function salvarComoModelo(id){ var p=impl(id), d=tplDeImpl(p);
-  formTpl(null,{nome:'Modelo — '+p.nome,tipo:p.tipo,sistema:p.sistema,objetivo:p.objetivo,desc:'Criado a partir da implantação “'+p.nome+'” em '+fmt(hojeISO())+'.',txt:d.txt,ind:d.ind,porLoja:d.porLoja}); }
+  formTpl(null,{nome:'Modelo — '+p.nome,tipo:p.tipo,sistema:p.sistema,objetivo:p.objetivo,desc:'Criado a partir da implantação “'+p.nome+'” em '+fmt(hojeISO())+'.',txt:d.txt,ind:d.ind,ado:d.ado,porLoja:d.porLoja}); }
 function renderTpls(){ var L=tpls();
   return '<div class="sec">Modelos de implantação<span class="sp"></span><button class="btn sm" onclick="formTpl()">+ Novo modelo</button></div>'+
     '<p class="meta" style="margin-bottom:10px">Um modelo já traz as missões, etapas com prazos e indicadores. Use em “+ Nova implantação”. Toda implantação concluída pode virar modelo.</p>'+
@@ -1630,10 +1653,11 @@ function formTpl(id,pre){ var t=id?tplAcha(id):(pre||{nome:'',tipo:'Sistema',sis
     campo('Para que serve',inp('f-td',t.desc||''))+campo('Objetivo padrão (opcional)',inp('f-to',t.objetivo||''))+
     campo('Missões e etapas',ta('f-tx',t.txt))+'<p class="meta" style="margin:-6px 0 10px"><b># Missão | Fase | dias</b> (dias depois do início) · <b>&gt; resultado esperado</b> · <b>- etapa | dias</b>. Fases: '+esc(FASES.join(', '))+'.</p>'+
     campo('Indicadores (um por linha: nome | maior ou menor | meta)',ta('f-ti',t.ind||''))+
+    campo('Métricas de adoção (opcional · nome | maior ou menor | meta | unidade)',ta('f-tad',t.ado||''))+
     campo('Lista de prontidão das lojas (opcional · “# Grupo” e “- item”; em branco usa a padrão)',ta('f-tpr',t.pront||''))+
     '<label class="chk"><input type="checkbox" id="f-tl" '+(t.porLoja?'checked':'')+'><span class="t">Repetir as missões para cada loja (ex.: “Diagnóstico — MU”, “Diagnóstico — MH”)</span></label><div id="f-tp" class="meta" style="margin-top:6px"></div>',
     function(){ if(!v('f-tn')){ aviso('Dê um nome ao modelo.'); return false; } if(!parseTpl(v('f-tx')).length){ aviso('Escreva pelo menos uma missão.'); return false; }
-      var d={nome:v('f-tn'),tipo:v('f-tt'),sistema:v('f-ts'),desc:v('f-td'),objetivo:v('f-to'),txt:$('f-tx').value,ind:$('f-ti').value,pront:$('f-tpr').value,porLoja:$('f-tl').checked?1:0};
+      var d={nome:v('f-tn'),tipo:v('f-tt'),sistema:v('f-ts'),desc:v('f-td'),objetivo:v('f-to'),txt:$('f-tx').value,ind:$('f-ti').value,pront:$('f-tpr').value,ado:$('f-tad').value,porLoja:$('f-tl').checked?1:0};
       S.tpls=S.tpls||[]; if(id&&!copia) Object.assign(t,d); else { d.id=uid(); S.tpls.push(d); }
       setTimeout(function(){toast('Modelo salvo');},50); });
   $('f-tx').style.minHeight='260px';
@@ -1766,6 +1790,152 @@ document.addEventListener('keydown',function(e){ if(e.key==='Escape') fecha(); }
   orstTelemetria.evento('Painel');
 })();
 iniciar();
+
+// ================= ONDAS DE EXPANSAO =================
+function ondasDe(p){ return (p.ondas||[]).slice().sort(function(a,b){return a.n-b.n;}); }
+function lojasDaOnda(p,n){ return p.lojas.filter(function(l){return +l.onda===n;}); }
+function lojaPronta(p,l){ return p.concluida||ST_LOJA.indexOf(l.status)>=ST_LOJA.indexOf('Operação assistida')||(l.decisao&&l.decisao.r!=='Não liberada'); }
+function situOnda(p,o){ var L=lojasDaOnda(p,o.n);
+  if(L.length&&L.every(function(l){return lojaPronta(p,l);})) return 'Liberada';
+  if(L.some(function(l){return l.status!=='Não iniciada';})||(o.ini&&dias(o.ini)<=0)) return 'Em andamento';
+  return 'Aguardando'; }
+function alertaOnda(p,o){ if(o.n===1) return ''; var ant=ondasDe(p).filter(function(x){return x.n<o.n;}).pop();
+  if(!ant||situOnda(p,ant)==='Liberada'||situOnda(p,o)==='Aguardando') return '';
+  return '⚠ '+esc(ant.nome)+' ainda não foi liberada. Leve as lições antes de expandir.'; }
+function cardOndas(p){ if(!p.lojas.length) return ''; var O=ondasDe(p), sem=p.lojas.filter(function(l){return !l.onda;});
+  var h='<div class="card"><div class="sec">Ondas de expansão<span class="sp"></span><button class="btn sm'+(O.length?'':' p')+'" onclick="formOndas(\''+p.id+'\')">'+(O.length?'Organizar ondas':'Organizar em ondas')+'</button></div>';
+  if(!O.length) return h+'<div class="empty">Comece por uma loja piloto, aprenda com ela e depois leve para as outras em grupos (ondas), com datas. Assim os problemas aparecem numa loja só.</div></div>';
+  h+=O.map(function(o){ var L=lojasDaOnda(p,o.n), st=situOnda(p,o), al=alertaOnda(p,o);
+    return '<div class="li" style="align-items:flex-start"><span class="bd b-gray" style="min-width:54px;text-align:center">'+esc(o.nome)+'</span><div class="sp">'+
+      (L.length?L.map(function(l){ return '<span class="bd '+(lojaPronta(p,l)?'b-green':(l.status==='Não iniciada'?'b-gray':'b-blue'))+'" style="margin:0 4px 4px 0" title="'+att(l.status)+'">'+esc(siglaLoja(acha('lojas',l.lojaId)||{nome:''}))+'</span>'; }).join(''):'<span class="meta">sem lojas</span>')+
+      '<div class="meta">'+(o.ini||o.fim?fmt(o.ini)+' → '+fmt(o.fim):'sem datas')+' · '+L.filter(function(l){return lojaPronta(p,l);}).length+'/'+L.length+' em operação</div>'+
+      (al?'<div class="meta" style="color:var(--st-serious)">'+al+'</div>':'')+
+      (o.licoes?'<div class="meta" style="white-space:pre-wrap"><b>Lições:</b> '+esc(o.licoes)+'</div>':'')+
+      '</div><span class="bd '+COR_ONDA[st]+'">'+st+'</span><button class="btn sm" onclick="formLicoes(\''+p.id+'\','+o.n+')">Lições</button></div>'; }).join('');
+  if(sem.length) h+='<div class="meta" style="margin-top:6px">Sem onda: '+sem.map(function(l){return esc(nomeLoja(l.lojaId));}).join(', ')+'</div>';
+  return h+'</div>'; }
+function formOndas(id){ var p=impl(id), O=ondasDe(p), N=Math.max(2,Math.min(p.lojas.length,6));
+  function o(n){ return O.find(function(x){return x.n===n;})||{n:n,nome:NOME_ONDA(n),ini:'',fim:''}; }
+  var nums=[]; for(var n=1;n<=N;n++) nums.push(n);
+  abre('Ondas de expansão — '+esc(p.nome),
+    '<p class="meta" style="margin-bottom:10px">Escolha em que onda cada loja entra. A 1ª é o <b>Piloto</b>: só depois que ela for liberada, a próxima começa.</p>'+
+    '<div class="sec">Lojas</div>'+p.lojas.map(function(l,k){ return '<div class="f2" style="align-items:center"><div>'+esc(nomeLoja(l.lojaId))+'</div>'+
+      sel('f-on-'+k,'<option value="">Sem onda</option>'+opts(nums.map(function(n){return [String(n),o(n).nome];}),l.onda?String(l.onda):''))+'</div>'; }).join('')+
+    '<div class="sec" style="margin-top:12px">Datas de cada onda</div>'+nums.map(function(n){ var x=o(n);
+      return '<div class="f3" style="display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:8px;margin-bottom:6px">'+inp('f-onn-'+n,x.nome,'text','aria-label="Nome da onda '+n+'"')+inp('f-oni-'+n,x.ini,'date','aria-label="Início"')+inp('f-onf-'+n,x.fim,'date','aria-label="Fim"')+'</div>'; }).join('')+
+    '<p class="meta">Nome · início · fim. Ondas sem nenhuma loja são ignoradas.</p>',
+    function(){ var usados={}; p.lojas.forEach(function(l,k){ var x=v('f-on-'+k); l.onda=x?+x:0; if(x) usados[x]=1; });
+      var novas=nums.filter(function(n){return usados[n];}).map(function(n){ var ant=o(n); return {n:n,nome:v('f-onn-'+n)||NOME_ONDA(n),ini:v('f-oni-'+n),fim:v('f-onf-'+n),licoes:ant.licoes||''}; });
+      p.ondas=novas;
+      if(novas.length) hist(p,'Ondas organizadas: '+novas.map(function(x){ return x.nome+' ('+lojasDaOnda(p,x.n).map(function(l){return siglaLoja(acha('lojas',l.lojaId)||{nome:''});}).join(', ')+(x.ini?', '+fmt(x.ini):'')+')'; }).join(' · '),{tipo:'Decisão'}); });
+}
+function formLicoes(id,n){ var p=impl(id), o=(p.ondas||[]).find(function(x){return x.n===n;}); if(!o) return;
+  abre('Lições — '+esc(o.nome),'<p class="meta" style="margin-bottom:8px">O que aprendemos nesta onda e devemos levar para as próximas (ajustes no treinamento, cadastros, permissões, dúvidas comuns…).</p>'+campo('Lições aprendidas',ta('f-lic',o.licoes||'')),
+    function(){ var t=v('f-lic'); if(t&&t!==o.licoes) hist(p,'Lições — '+o.nome+': '+t,{tipo:'Resultado'}); o.licoes=t; }); }
+
+// ================= CRONOGRAMA (GANTT) =================
+function minD(a){ a=a.filter(Boolean).sort(); return a[0]||''; }
+function maxD(a){ a=a.filter(Boolean).sort(); return a[a.length-1]||''; }
+function iniMissao(p,m,ant){ return minD(m.etapas.map(function(e){return e.data;}))||ant||p.inicio||''; }
+function fimMissao(m){ return m.prazo||maxD(m.etapas.map(function(e){return e.data;})); }
+function pctMissao(m){ return m.etapas.length?Math.round(m.etapas.filter(function(e){return e.ok;}).length*100/m.etapas.length):(m.feita?100:0); }
+function gantt(rows,titulo){ rows=rows.filter(function(r){return r.ini&&r.fim;});
+  if(!rows.length) return '<div class="empty">Coloque datas (início, prazo das missões ou das ondas) para ver o cronograma.</div>';
+  var hj=hojeISO(), a=minD(rows.map(function(r){return r.ini;}).concat([hj])), b=maxD(rows.map(function(r){return r.fim;}).concat([hj]));
+  a=somaDias(a,-2); b=somaDias(b,3); var tot=Math.max(1,dias(b,a));
+  function x(d){ return Math.max(0,Math.min(100,dias(d,a)*100/tot)); }
+  var tk=[], d=new Date(a+'T12:00:00'); d.setDate(1); d.setMonth(d.getMonth()+1);
+  while(d.toISOString().slice(0,10)<b&&tk.length<24){ tk.push(d.toISOString().slice(0,10)); d.setMonth(d.getMonth()+1); }
+  if(tk.length>8) tk=tk.filter(function(_,i){return i%Math.ceil(tk.length/8)===0;});
+  var grade=tk.map(function(t){return '<i class="gt-g" style="left:'+x(t)+'%"></i>';}).join('')+'<i class="gt-hj" style="left:'+x(hj)+'%"></i>';
+  return '<div class="gt" role="img" aria-label="'+att(titulo)+'"><div class="gt-r gt-h"><span></span><div class="gt-t">'+tk.filter(function(t){return Math.abs(x(t)-x(hj))>7;}).map(function(t){ var p=t.split('-'); return '<span style="left:'+x(t)+'%">'+MES[+p[1]-1]+(p[1]==='01'?' '+p[0].slice(2):'')+'</span>'; }).join('')+'<span class="hj" style="left:'+x(hj)+'%">hoje</span></div></div>'+
+    rows.map(function(r){ var l=x(r.ini), w=Math.max(1.2,x(r.fim)-l), late=r.atrasada;
+      return '<div class="gt-r'+(r.grupo?' gt-gr':'')+(r.click?' click':'')+'"'+(r.click?' onclick="'+r.click+'"':'')+'><span class="gt-l" title="'+att(r.nome)+'">'+(late?'⚠ ':'')+esc(r.nome)+(r.sub?' <small>'+esc(r.sub)+'</small>':'')+'</span><div class="gt-t">'+grade+
+        '<b class="gt-b'+(r.cor==='c2'?' o':'')+(late?' late':'')+'" style="left:'+l+'%;width:'+w+'%" data-tip="'+att(r.tip||(r.nome+': '+fmt(r.ini)+' → '+fmt(r.fim)))+'"><i style="width:'+(r.pct||0)+'%"></i></b></div></div>'; }).join('')+
+    '</div><div class="lg" style="margin-top:6px">'+(rows.some(function(r){return r.cor==='c2';})?'<span><i style="background:var(--c2)"></i>Onda</span>':'')+'<span><i style="background:var(--c1)"></i>'+(rows.some(function(r){return r.cor==='c2';})?'Loja / missão':'Implantação')+' (parte cheia = feito)</span><span><i style="background:var(--st-crit)"></i>⚠ Atrasada</span><span><i class="m"></i>Hoje</span></div>'; }
+function rowsImpl(p){ var rows=[], hj=hojeISO(), det=FCR[p.id]||'';
+  ondasDe(p).forEach(function(o){ var L=lojasDaOnda(p,o.n), ms=p.missoes.filter(function(m){return L.some(function(l){return l.lojaId===m.lojaId;});});
+    var ini=o.ini||minD(ms.map(function(m){return iniMissao(p,m);})), fim=o.fim||maxD(ms.map(fimMissao)), st=situOnda(p,o);
+    rows.push({nome:o.nome,sub:L.map(function(l){return siglaLoja(acha('lojas',l.lojaId)||{nome:''});}).join(' '),ini:ini,fim:fim,cor:'c2',grupo:1,pct:st==='Liberada'?100:(L.length?Math.round(L.filter(function(l){return lojaPronta(p,l);}).length*100/L.length):0),
+      atrasada:st!=='Liberada'&&fim&&fim<hj,tip:o.nome+': '+fmt(ini)+' → '+fmt(fim)+' · '+st}); });
+  var grupos=p.lojas.map(function(l){return l.lojaId;}); if(p.missoes.some(function(m){return !m.lojaId;})) grupos.unshift('');
+  grupos.forEach(function(lj){ var ms=p.missoes.filter(function(m){return (m.lojaId||'')===lj;}), nm=lj?nomeLoja(lj):'Geral', l=lj?p.lojas.find(function(x){return x.lojaId===lj;}):null;
+    if(!ms.length) return; var ant='', its=ms.map(function(m){ var i=iniMissao(p,m,ant), f=fimMissao(m)||i; ant=f; return {m:m,ini:i,fim:f}; });
+    var et=0,ok=0; ms.forEach(function(m){ et+=m.etapas.length; ok+=m.etapas.filter(function(e){return e.ok;}).length; });
+    var fim=maxD(its.map(function(x){return x.fim;})), feito=l?lojaPronta(p,l):ms.every(function(m){return m.feita;});
+    rows.push({nome:nm,ini:minD(its.map(function(x){return x.ini;})),fim:fim,pct:et?Math.round(ok*100/et):0,atrasada:!feito&&fim<hj,click:"FCR['"+p.id+"']=FCR['"+p.id+"']==='"+lj+"'?null:'"+lj+"';renderImpl()",
+      tip:nm+': '+fmt(minD(its.map(function(x){return x.ini;})))+' → '+fmt(fim)+' · '+(et?Math.round(ok*100/et):0)+'% das etapas · toque para '+(det===lj?'recolher':'ver as missões')});
+    if(det===lj) its.forEach(function(x){ var pc=pctMissao(x.m); rows.push({nome:'  '+x.m.titulo.replace(/\s+—\s+[A-Z]{2,4}$/,''),ini:x.ini,fim:x.fim,pct:pc,atrasada:!x.m.feita&&pc<100&&x.fim<hj,tip:x.m.titulo+': '+fmt(x.ini)+' → '+fmt(x.fim)+' · '+pc+'% feito'}); }); });
+  return rows; }
+function cardCronograma(p){ if(!p.missoes.length&&!(p.ondas||[]).length) return '';
+  return '<div class="card"><div class="sec">Cronograma<span class="sp"></span><span class="meta" style="font-weight:400">toque numa loja para ver as missões</span></div>'+gantt(rowsImpl(p),'Cronograma de '+p.nome)+'</div>'; }
+function rowsPainel(){ var hj=hojeISO();
+  return S.impl.filter(function(p){return !p.concluida&&!p.pausada;}).map(function(p){ var s=stats(p);
+    var ini=p.inicio||minD(p.missoes.map(function(m){return iniMissao(p,m);})), fim=maxD([p.prazo].concat(p.missoes.map(fimMissao),(p.ondas||[]).map(function(o){return o.fim;})));
+    var on=ondasDe(p).filter(function(o){return situOnda(p,o)!=='Liberada';})[0];
+    return {nome:p.nome,sub:on?on.nome:'',ini:ini,fim:fim,pct:s.pct,atrasada:p.prazo&&p.prazo<hj,click:"abrir('"+p.id+"')",tip:p.nome+': '+fmt(ini)+' → '+fmt(fim)+' · '+s.pct+'% das etapas'+(on?' · agora: '+on.nome:'')}; }); }
+
+// ================= ADOCAO =================
+function parseAdo(txt){ return String(txt||'').split('\n').map(function(l){return l.trim();}).filter(Boolean).map(function(l){ var c=l.split('|').map(function(x){return x.trim();});
+  return {nome:c[0],melhor:/menor/i.test(c[1]||'')?'menor':'maior',meta:c[2]||'',un:c[3]||''}; }); }
+function adoDe(p){ if(!p.adocao) p.adocao={met:[],regs:[]}; return p.adocao; }
+function serieAdo(p,mid,lj){ var R=adoDe(p).regs.filter(function(r){return r.v&&numInd(r.v[mid])!=null;}).sort(function(a,b){return a.d<b.d?-1:1;});
+  if(lj) return R.filter(function(r){return r.lojaId===lj;}).map(function(r){return {d:r.d,v:numInd(r.v[mid])};});
+  var ult={}, out=[]; R.forEach(function(r){ ult[r.lojaId||'-']=numInd(r.v[mid]); var vs=Object.keys(ult).map(function(k){return ult[k];}), m=Math.round(vs.reduce(function(a,b){return a+b;},0)/vs.length*10)/10;
+    if(out.length&&out[out.length-1].d===r.d) out[out.length-1].v=m; else out.push({d:r.d,v:m,n:vs.length}); if(out.length) out[out.length-1].n=vs.length; });
+  return out; }
+function gLinha(pts,o){ o=o||{}; if(!pts.length) return '<div class="empty">'+(o.vazio||'Sem medições ainda.')+'</div>';
+  var W=430,H=180,L=34,R=66,T=14,B=24, meta=numInd(o.meta), un=o.un||'';
+  var mx=Math.max.apply(null,pts.map(function(p){return p.v;}).concat([meta||0,1])); mx=mx<=100&&un==='%'?100:Math.ceil(mx*1.1);
+  var d0=pts[0].d, span=Math.max(1,dias(pts[pts.length-1].d,d0));
+  function X(d){ return pts.length===1?L+(W-L-R)/2:L+dias(d,d0)*(W-L-R)/span; } function Y(v){ return T+(H-T-B)*(1-v/mx); }
+  var s='<svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="'+att(o.titulo||'Evolução')+'" class="gl">';
+  for(var i=0;i<=4;i++){ var yv=mx*i/4; s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(yv)+'" y2="'+Y(yv)+'" class="g"/><text x="'+(L-6)+'" y="'+(Y(yv)+4)+'" text-anchor="end">'+(Math.round(yv*10)/10)+'</text>'; }
+  if(meta!=null) s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(meta)+'" y2="'+Y(meta)+'" class="mt"/><text x="'+(W-R+4)+'" y="'+(Y(meta)+4)+'" class="mtl">meta '+esc(o.meta+un)+'</text>';
+  var xs=[pts[0]]; if(pts.length>2) xs.push(pts[Math.floor(pts.length/2)]); if(pts.length>1) xs.push(pts[pts.length-1]);
+  xs.forEach(function(p,k){ s+='<text x="'+X(p.d)+'" y="'+(H-6)+'" text-anchor="'+(pts.length===1?'middle':k===0?'start':k===xs.length-1?'end':'middle')+'">'+fmt(p.d).slice(0,5)+'</text>'; });
+  s+='<polyline points="'+pts.map(function(p){return X(p.d)+','+Y(p.v);}).join(' ')+'" class="ln"/>';
+  pts.forEach(function(p){ s+='<circle cx="'+X(p.d)+'" cy="'+Y(p.v)+'" r="4.5" class="pt"/>'; });
+  var u=pts[pts.length-1]; if(meta==null||Math.abs(Y(u.v)-Y(meta))>12) s+='<text x="'+(X(u.d)+8)+'" y="'+(Y(u.v)+4)+'" class="lv">'+u.v+un+'</text>';
+  pts.forEach(function(p){ s+='<circle cx="'+X(p.d)+'" cy="'+Y(p.v)+'" r="14" class="hit" data-tip="'+att(fmt(p.d)+': '+p.v+un+(p.n?' (média de '+p.n+' loja(s))':'')+(meta!=null?' · meta '+o.meta+un:''))+'"/>'; });
+  return s+'</svg>'; }
+function bateMeta(m,v){ var mt=numInd(m.meta); if(mt==null||v==null) return null; return m.melhor==='menor'?v<=mt:v>=mt; }
+function ultimoAdo(p,mid,lj){ var s=serieAdo(p,mid,lj); return s.length?s[s.length-1]:null; }
+function cardAdocao(p){ var A=adoDe(p), h='<div class="card"><div class="sec">Adoção do sistema<span class="sp"></span><button class="btn sm" onclick="formMetAdo(\''+p.id+'\')">Métricas</button>'+(A.met.length?'<button class="btn sm p" onclick="formRegAdo(\''+p.id+'\')">+ Medição</button>':'')+'</div>';
+  if(!A.met.length) return h+'<div class="empty">Implantar não basta: acompanhe se as lojas estão <b>usando</b>. Defina 2 a 5 métricas de uso (ex.: % das separações iniciadas no sistema) e registre a medição toda semana.</div></div>';
+  var f=FAD[p.id]||{}, m=A.met.find(function(x){return x.id===f.m;})||A.met[0], lj=f.l||'';
+  var ljs=p.lojas.filter(function(l){return A.regs.some(function(r){return r.lojaId===l.lojaId;});});
+  h+='<div class="row" style="margin-bottom:8px">'+(A.met.length>1?'<select class="mini-s" onchange="FAD[\''+p.id+'\']=Object.assign(FAD[\''+p.id+'\']||{},{m:this.value});renderImpl()">'+opts(A.met.map(function(x){return [x.id,x.nome];}),m.id)+'</select>':'<b style="font-size:13px">'+esc(m.nome)+'</b>')+
+    (ljs.length?'<select class="mini-s" onchange="FAD[\''+p.id+'\']=Object.assign(FAD[\''+p.id+'\']||{},{l:this.value});renderImpl()"><option value="">Média das lojas</option>'+opts(ljs.map(function(l){return [l.lojaId,nomeLoja(l.lojaId)];}),lj)+'</select>':'')+'</div>';
+  var s=serieAdo(p,m.id,lj);
+  h+='<div class="meta" style="margin-bottom:4px">'+esc(m.nome)+' · '+(lj?esc(nomeLoja(lj)):'média das lojas')+' · '+(m.melhor==='menor'?'quanto menor, melhor':'quanto maior, melhor')+'</div>'+gLinha(s,{meta:m.meta,un:m.un,titulo:m.nome+' ao longo do tempo',vazio:'Nenhuma medição ainda. Use “+ Medição”.'});
+  var por=p.lojas.map(function(l){ var u=ultimoAdo(p,m.id,l.lojaId), bm=u?bateMeta(m,u.v):null; return u?{nome:nomeLoja(l.lojaId),v:u.v,txt:u.v+m.un+(bm===false?' ⚠':''),cor:bm===false?'var(--st-serious)':null,tip:nomeLoja(l.lojaId)+': '+u.v+m.un+' em '+fmt(u.d)+(m.meta?' · meta '+m.meta+m.un+(bm?' ✔ atingida':' ⚠ abaixo'):'')}:null; }).filter(Boolean);
+  if(por.length>1) h+='<div class="tl-m">Última medição por loja</div>'+gBarras(por,{max:m.un==='%'?100:null,titulo:'Última medição por loja'});
+  var R=A.regs.slice().sort(function(a,b){return a.d<b.d?1:-1;});
+  h+=R.length?'<details class="tb"><summary>Ver medições ('+R.length+')</summary><div class="tw"><table><thead><tr><th>Data</th><th>Loja</th>'+A.met.map(function(x){return '<th class="n">'+esc(x.nome)+'</th>';}).join('')+'<th></th></tr></thead><tbody>'+
+    R.map(function(r){ return '<tr><td>'+fmt(r.d)+'</td><td>'+esc(nomeLoja(r.lojaId))+'</td>'+A.met.map(function(x){return '<td class="n">'+esc(r.v[x.id]==null||r.v[x.id]===''?'—':r.v[x.id])+'</td>';}).join('')+'<td><button class="x" onclick="rmRegAdo(\''+p.id+'\',\''+r.id+'\')">×</button></td></tr>'; }).join('')+'</tbody></table></div></details>':'';
+  return h+'</div>'; }
+function formMetAdo(id){ var p=impl(id), A=adoDe(p);
+  abre('Métricas de adoção — '+esc(p.nome),'<p class="meta" style="margin-bottom:8px">Uma por linha: <b>nome | maior ou menor | meta | unidade</b>. Ex.: “% das separações iniciadas no sistema | maior | 90 | %”.</p>'+
+    campo('Métricas',ta('f-ado',A.met.length?A.met.map(function(m){return m.nome+' | '+m.melhor+' | '+m.meta+' | '+m.un;}).join('\n'):ADO_EX)),
+    function(){ var nv=parseAdo(v('f-ado')); A.met=nv.map(function(n){ var e=A.met.find(function(o){return o.nome===n.nome;}); return Object.assign({id:e?e.id:uid()},n); }); });
+  $('f-ado').style.minHeight='150px'; }
+function formRegAdo(id){ var p=impl(id), A=adoDe(p);
+  abre('Medição de adoção','<div class="f2">'+campo('Data',inp('f-ad',hojeISO(),'date'))+campo('Loja',sel('f-al',opts(p.lojas.map(function(l){return [l.lojaId,nomeLoja(l.lojaId)];}),(FAD[id]||{}).l||'')))+'</div>'+
+    A.met.map(function(m,k){ return campo(esc(m.nome)+(m.meta?' <span class="meta">(meta '+esc(m.meta)+esc(m.un)+')</span>':''),inp('f-am-'+k,'','text','inputmode="decimal"')); }).join(''),
+    function(){ var r={id:uid(),d:v('f-ad')||hojeISO(),lojaId:v('f-al'),v:{}}, txt=[];
+      A.met.forEach(function(m,k){ var x=v('f-am-'+k); if(x!==''){ r.v[m.id]=x; txt.push(m.nome+': '+x+m.un); } });
+      if(!txt.length){ aviso('Preencha pelo menos um valor.'); return false; }
+      A.regs=A.regs.filter(function(o){return !(o.d===r.d&&o.lojaId===r.lojaId);}); A.regs.push(r);
+      hist(p,'Adoção — '+txt.join(' · '),{tipo:'Resultado',lojaId:r.lojaId,d:r.d}); }); }
+async function rmRegAdo(id,rid){ if(!await confirmar('Apagar esta medição?')) return; var A=adoDe(impl(id)); A.regs=A.regs.filter(function(r){return r.id!==rid;}); salvar(); }
+function cardAdocaoGeral(){ var I=S.impl.filter(function(p){return p.adocao&&p.adocao.met.length;});
+  var h='<div class="card"><div class="sec">Adoção por implantação</div>';
+  if(!I.length) return h+'<div class="empty">Nenhuma implantação com métricas de adoção. Defina em cada implantação → “Adoção do sistema”.</div></div>';
+  var it=[]; I.forEach(function(p){ p.adocao.met.forEach(function(m){ var u=ultimoAdo(p,m.id,''); if(!u) return; var bm=bateMeta(m,u.v);
+    it.push({nome:p.nome+' — '+m.nome,v:u.v,txt:u.v+m.un+(bm===false?' ⚠':''),cor:bm===false?'var(--st-serious)':null,click:"abrir('"+p.id+"')",tip:p.nome+' · '+m.nome+': '+u.v+m.un+' (média das lojas, '+fmt(u.d)+')'+(m.meta?' · meta '+m.meta+m.un:'')}); }); });
+  return h+gBarras(it,{titulo:'Última medição de adoção',vazio:'Nenhuma medição registrada ainda.'})+'<p class="meta" style="margin-top:6px">Média da última medição de cada loja. ⚠ = abaixo da meta.</p>'+
+    (it.length?tabelaSimples(['Implantação / métrica','Último valor'],it.map(function(x){return [x.nome,x.txt];})):'')+'</div>'; }
 </script>
 </body>
 </html>
