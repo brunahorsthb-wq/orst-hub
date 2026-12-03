@@ -282,6 +282,7 @@ details.tb table{margin-top:6px}
       <div class="card"><div class="sec">Lojas</div><div id="pn-lojas"></div></div>
     </div>
     <div class="card"><div class="sec">Pendências críticas e altas em aberto</div><div id="pn-pend"></div></div>
+    <div id="pn-gcal"></div>
   </section>
 
   <section class="page" id="p-impl"><div id="impl-view"></div></section>
@@ -331,6 +332,7 @@ details.tb table{margin-top:6px}
     <div class="ph"><div><h2>Checklist diário com o TI</h2><p>Mensagens enviadas para a equipe de TI e o que cobrar a cada dia para os projetos andarem.</p></div>
       <div class="row"><button class="btn" onclick="copiarDiario()">Copiar checklist p/ WhatsApp</button><button class="btn p" onclick="formMsg()">+ Mensagem enviada</button></div></div>
     <div id="diario-view"></div>
+    <div id="dg-gcal"></div>
   </section>
 
   <section class="page" id="p-melh">
@@ -618,6 +620,7 @@ function renderPainel(){
     (av.length?tabelaSimples(['Implantação','% concluído'],av.map(function(x){return [x.nome,x.txt];})):'');
   var pr=PRIOS.map(function(p){ var n=pendAbertas(function(x){return x.prioridade===p;}).length; return {nome:p,v:n,dot:COR_PRIO[p],cor:COR_PRIO[p],tip:p+': '+n+' pendência(s) em aberto',click:"irAba('pend')"}; });
   $('pn-g-prio').innerHTML=gBarras(pr,{titulo:'Pendências abertas por prioridade'})+tabelaSimples(['Prioridade','Em aberto'],pr.map(function(x){return [x.nome,x.v];}));
+  setGcal('pn-gcal');
   $('pn-agenda').innerHTML=ev.length? ev.map(function(e){return '<div class="li click" onclick="abrir(\''+e.p+'\')">'+cdHtml(e.d)+'<div class="sp">'+esc(e.t)+'</div>'+gcBtn(e.t,e.d,nomeImpl(e.p))+'</div>';}).join('') : '<div class="empty">Nada agendado.</div>';
   var lj=ST_LOJA.map(function(st){ return {nome:st,v:vin.filter(function(x){return x.st===st;}).length}; });
   $('pn-lojas').innerHTML=gColunas(lj,'Lojas por situação')+tabelaSimples(['Situação','Lojas'],lj.map(function(x){return [x.nome,x.v];}))+
@@ -1077,7 +1080,8 @@ function gAgendaUrl(titulo,iso,det){ if(!iso) return ''; var a=iso.replace(/-/g,
   var b=d.toISOString().slice(0,10).replace(/-/g,'');
   return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(titulo)+'&dates='+a+'/'+b+'&details='+encodeURIComponent((det||'')+'\n\nCriado pelo ORST Hub — Gestão de Implantação'); }
 function gcBtn(titulo,iso,det){ var u=gAgendaUrl(titulo,iso,det); return u?'<a class="gc-btn np" href="'+u+'" target="_blank" rel="noopener" title="Adicionar ao Google Agenda" onclick="event.stopPropagation()">📅+</a>':''; }
-function gcalCard(){
+function setGcal(id){ var el=$(id); if(!el) return; var h=gcalHtml(); if(el._h!==h){ el.innerHTML=h; el._h=h; } }
+function gcalHtml(){
   var id=S.gcal||'';
   if(!id) return '<div class="card"><div class="sec">Minha agenda do Google</div>'+
     '<p class="meta" style="margin-bottom:10px">Mostre aqui os horários que você já tem no Google Agenda. Digite o e-mail da conta Google onde está a sua agenda (fica salvo só na sua conta do Hub).</p>'+
@@ -1109,7 +1113,7 @@ function renderDiario(){
   var pc=tot?Math.round(ok*100/tot):0;
   var h='<div class="card"><div class="row"><button class="btn sm" onclick="mudaDia(-1)">← Dia anterior</button><div class="sp" style="text-align:center"><b>'+(hoje?'Hoje, ':'')+new Date(d+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long'})+'</b></div>'+
     '<button class="btn sm" onclick="mudaDia(1)"'+(hoje?' disabled':'')+'>Próximo dia →</button>'+(hoje?'':'<button class="btn sm" onclick="DIA=null;renderDiario()">Hoje</button>')+'</div>'+
-    gBarras([{nome:'Checklist do dia',v:pc,txt:pc+'%',tip:ok+' de '+tot+' itens concluídos'}],{max:100,titulo:'Progresso do checklist do dia'})+'</div>'+gcalCard();
+    gBarras([{nome:'Checklist do dia',v:pc,txt:pc+'%',tip:ok+' de '+tot+' itens concluídos'}],{max:100,titulo:'Progresso do checklist do dia'})+'</div>';
   h+='<div class="grid2"><div class="card"><div class="sec">Rotina diária<span class="sp"></span><button class="btn sm" onclick="formRotina()">Editar rotina</button></div>'+
     (S.rotina.length?S.rotina.map(function(r){ var f=feitas.indexOf(r.id)>=0; return '<label class="chk'+(f?' done':'')+'"><input type="checkbox" '+(f?'checked':'')+' onchange="togRot(\''+r.id+'\')"><span class="t">'+esc(r.txt)+'</span></label>'; }).join(''):'<div class="empty">Sem rotina. Toque em “Editar rotina”.</div>')+
     '<p class="meta" style="margin-top:8px">A rotina se repete todo dia e começa desmarcada.</p></div>'+
@@ -1118,7 +1122,7 @@ function renderDiario(){
   h+='<div class="card"><div class="sec">Mensagens enviadas ao TI neste dia<span class="sp"></span><button class="btn sm p" onclick="formMsg()">+ Mensagem</button></div>'+
     (doDia.length?doDia.map(function(m){return msgLinha(m,false);}).join(''):'<div class="empty">Nenhuma mensagem registrada neste dia.</div>')+
     '<p class="meta" style="margin-top:8px">Marque o quadradinho quando o TI responder ou resolver. O que ficar sem marcar aparece nos próximos dias até ser resolvido.</p></div>';
-  $('diario-view').innerHTML=h;
+  $('diario-view').innerHTML=h; setGcal('dg-gcal');
 }
 function formMsg(id){
   var m=id?acha('msgs',id):{d:diaSel(),para:'',msg:'',implId:'',prazo:'',resposta:''};
