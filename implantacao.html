@@ -285,8 +285,8 @@ details.tb table{margin-top:6px}
   <section class="page" id="p-lojas">
     <div id="lj-det"></div>
     <div id="lj-geral">
-    <div class="ph"><div><h2>Acompanhamento por loja</h2><p>Em que ponto cada loja está em cada implantação.</p></div>
-      <button class="btn p" onclick="formLoja()">+ Loja</button></div>
+    <div class="ph"><div><h2>Acompanhamento por loja</h2><p>Em que ponto cada loja, escritório ou depósito está em cada implantação.</p></div>
+      <div class="row"><button class="btn" onclick="formVariasLojas()">Cadastrar várias unidades</button><button class="btn p" onclick="formLoja()">+ Unidade</button></div></div>
     <div class="boxes" id="lj-boxes"></div>
     <div class="card tw" id="lj-matriz"></div>
     <div class="grid3" id="lj-cards"></div>
@@ -778,7 +778,7 @@ function renderLojas(){
     : '<div class="empty">Vincule lojas às implantações para ver a matriz.</div>');
   $('lj-cards').innerHTML=S.lojas.map(function(l){ var r=pctLoja(l.id);
     return '<div class="card"><div class="row"><h3 class="sp click" onclick="abrirLoja(\''+l.id+'\')">'+esc(l.nome)+'</h3><button class="btn sm p" onclick="abrirLoja(\''+l.id+'\')">Histórico</button><button class="btn sm" onclick="formLoja(\''+l.id+'\')">Editar</button><button class="x" onclick="apagarLoja(\''+l.id+'\')">×</button></div>'+
-      '<div class="meta">'+esc([l.cidade,l.contato&&('Contato: '+l.contato),l.func&&(l.func+' funcionários')].filter(Boolean).join(' · ')||'Sem detalhes')+'</div>'+
+      '<div class="meta">'+esc([l.tipo&&l.tipo!=='Loja'?l.tipo:'',l.cidade,l.contato&&('Contato: '+l.contato),l.func&&(l.func+' funcionários')].filter(Boolean).join(' · ')||'Sem detalhes')+'</div>'+
       (r?'<div class="bar"><i style="width:'+r.pct+'%"></i></div><div class="meta">'+r.pct+'% de avanço em '+r.n+' implantação(ões)</div>':'<div class="meta" style="margin-top:6px">Nenhuma implantação nesta loja.</div>')+'</div>';
   }).join('');
   $('pessoas-list').innerHTML=S.pessoas.length? S.pessoas.map(function(p){
@@ -1155,10 +1155,26 @@ function formMelhoria(id){
       var d={app:v('f-ap'),funcao:v('f-fu'),desc:v('f-d'),prioridade:v('f-pr'),status:v('f-st'),data:v('f-dt')||hojeISO(),obs:v('f-ob')};
       if(id) Object.assign(x,d); else { d.id=uid(); S.melhorias.push(d); } });
 }
+var TIPOS_UN=['Loja','Escritório','Depósito','Outro'];
+var REDE_PADRAO=['CP | Loja Caparaó | Caparaó | Loja','AC | Loja Alto Caparaó | Alto Caparaó | Loja','EF | Loja de Espera Feliz | Espera Feliz | Loja','MH | Loja de Manhumirim | Manhumirim | Loja',
+  'CR | Loja de Carangola | Carangola | Loja','MU | Loja de Manhuaçu | Manhuaçu | Loja','EXP | CR em Carangola | Carangola | Loja','ESC | Escritório Central |  | Escritório','CD | Depósito de Pisos | Alto Caparaó | Depósito'];
+function formVariasLojas(){
+  abre('Cadastrar várias unidades','<p class="note" style="margin-bottom:12px">Uma unidade por linha, no formato <b>SIGLA | Nome | Cidade | Tipo</b> (Loja, Escritório ou Depósito). Já deixei a sua rede preenchida: confira e toque em Salvar.<br>Se uma sigla já estiver cadastrada (ex.: CP), ela é <b>atualizada</b>, sem duplicar nem perder o histórico.</p>'+
+    campo('Unidades',ta('f-rede',REDE_PADRAO.join('\n'))),
+    function(){ var novas=0, atual=0;
+      v('f-rede').split('\n').map(function(x){return x.trim();}).filter(Boolean).forEach(function(lin){
+        var c=lin.split('|').map(function(x){return x.trim();}); if(c.length<2) c=lin.split(/\s+-\s+/).map(function(x){return x.trim();});
+        var sg=(c[0]||'').toUpperCase(), nm=c[1]||'', tp=TIPOS_UN.find(function(t){return t.toLowerCase()===(c[3]||'').toLowerCase();})||'Loja';
+        if(!sg) return; var nome=nm?sg+' — '+nm:sg;
+        var ex=S.lojas.find(function(l){ var n=(l.nome||'').toUpperCase().trim(); return n===sg||n.indexOf(sg+' —')===0||n.indexOf(sg+' -')===0||n===nome.toUpperCase(); });
+        if(ex){ ex.nome=nome; if(c[2]) ex.cidade=c[2]; ex.tipo=tp; atual++; }
+        else { S.lojas.push({id:uid(),nome:nome,cidade:c[2]||'',contato:'',func:'',tipo:tp}); novas++; } });
+      setTimeout(function(){ toast(novas+' nova(s), '+atual+' atualizada(s)'); },50); });
+}
 function formLoja(id){
-  var l=id?acha('lojas',id):{nome:'',cidade:'',contato:'',func:''};
-  abre(id?'Editar loja':'Nova loja',campo('Nome da loja',inp('f-n',l.nome))+'<div class="f3">'+campo('Cidade',inp('f-c',l.cidade))+campo('Contato (gerente)',inp('f-ct',l.contato))+campo('Nº de funcionários',inp('f-fu',l.func,'number','min="0"'))+'</div>',
-    function(){ if(!v('f-n')){ aviso('Informe o nome.'); return false; } var d={nome:v('f-n'),cidade:v('f-c'),contato:v('f-ct'),func:v('f-fu')};
+  var l=id?acha('lojas',id):{nome:'',cidade:'',contato:'',func:'',tipo:'Loja'};
+  abre(id?'Editar unidade':'Nova unidade','<div class="f2">'+campo('Nome (ex.: CP — Loja Caparaó)',inp('f-n',l.nome))+campo('Tipo',sel('f-tp',opts(TIPOS_UN,l.tipo||'Loja')))+'</div><div class="f3">'+campo('Cidade',inp('f-c',l.cidade))+campo('Contato (gerente)',inp('f-ct',l.contato))+campo('Nº de funcionários',inp('f-fu',l.func,'number','min="0"'))+'</div>',
+    function(){ if(!v('f-n')){ aviso('Informe o nome.'); return false; } var d={nome:v('f-n'),tipo:v('f-tp'),cidade:v('f-c'),contato:v('f-ct'),func:v('f-fu')};
       if(id) Object.assign(l,d); else { d.id=uid(); S.lojas.push(d); } });
 }
 function formPessoa(id){
