@@ -253,6 +253,7 @@ details.tb table{margin-top:6px}
   <a class="back" href="index.html">&#8592; Hub</a>
   <div class="tt"><h1><span class="pr">&gt;</span> gestão_de_implantação<span class="cur">_</span></h1><div class="sub">// tecnologia · processos · lojas</div></div>
   <div class="sync" id="sync">—</div>
+  <button class="tema" id="dados-btn" onclick="formDados()" title="Dados e segurança" aria-label="Dados e segurança">🛡</button>
   <button class="tema" id="tema" onclick="trocarTema()" title="Modo claro / escuro" aria-label="Alternar modo claro ou escuro">☾</button>
 </div>
 <nav class="tabs">
@@ -475,20 +476,44 @@ function norm(s){
   s.v=3; return s;
 }
 
-// ================= PERSISTENCIA =================
+// ================= PERSISTENCIA (v4: dados separados em partes + cópias automáticas) =================
+var PARTE_MAX=250000, BKP_DIAS=14, _salvoNuvem={}, _sincErro=false;
 function setSync(t){ $('sync').textContent=t; }
 function loadLocal(){ try{ var r=localStorage.getItem(LS_KEY); return r?JSON.parse(r):null; }catch(e){ return null; } }
-function saveLocal(){ try{ localStorage.setItem(LS_KEY,JSON.stringify(S)); }catch(e){} }
-function docRef(){ return db.collection('users').doc(user.uid).collection('implantacao').doc(DOC); }
+function saveLocal(){ try{ localStorage.setItem(LS_KEY,JSON.stringify(S)); return true; }catch(e){ console.warn(e); setSync('⚠ Memória do aparelho cheia — salvando só na nuvem'); return false; } }
+function colRef(){ return db.collection('users').doc(user.uid).collection('implantacao'); }
+function bkpRef(){ return db.collection('users').doc(user.uid).collection('impl_backup'); }
+// Divide o estado: cada coleção grande vira um ou mais documentos (máx. ~250 mil caracteres cada).
+function partesDe(st){ var base={}, P={};
+  Object.keys(st).forEach(function(k){ var v=st[k]; if(Array.isArray(v)||(v&&typeof v==='object')) P[k]=JSON.stringify(v); else base[k]=v; });
+  P._base=JSON.stringify(base); var docs={};
+  Object.keys(P).forEach(function(k){ var s=P[k], n=Math.max(1,Math.ceil(s.length/PARTE_MAX)); for(var i=0;i<n;i++) docs['p_'+k+'_'+i]=s.slice(i*PARTE_MAX,(i+1)*PARTE_MAX); });
+  return docs; }
+function montarDe(docs,meta){ var st={}, grupos={};
+  Object.keys(docs).forEach(function(id){ var m=id.match(/^p_(.+)_(\d+)$/); if(!m) return; (grupos[m[1]]=grupos[m[1]]||[])[+m[2]]=docs[id]; });
+  Object.keys(meta.partes||{}).forEach(function(k){ var n=meta.partes[k], g=grupos[k]||[]; for(var i=0;i<n;i++) if(typeof g[i]!=='string') throw new Error('Parte faltando: '+k+' '+i);
+    var v=JSON.parse(g.slice(0,n).join('')); if(k==='_base') Object.assign(st,v); else st[k]=v; });
+  return st; }
 function salvar(){
   S._upd=Date.now(); saveLocal(); render();
   if(!user){ setSync('Salvo neste aparelho'); return; }
-  setSync('Salvando…'); clearTimeout(saveTimer);
-  saveTimer=setTimeout(function(){
-    docRef().set({json:JSON.stringify(S),_ts:firebase.firestore.FieldValue.serverTimestamp()})
-      .then(function(){ setSync('Sincronizado ✓'); })
-      .catch(function(e){ console.error(e); setSync('Sem acesso à nuvem (salvo neste aparelho)'); });
-  },600);
+  setSync('Salvando…'); clearTimeout(saveTimer); saveTimer=setTimeout(enviarNuvem,700);
+}
+function enviarNuvem(){
+  var docs=partesDe(S), partes={}, b=db.batch(), col=colRef(), n=0;
+  Object.keys(docs).forEach(function(id){ var k=id.replace(/^p_/,'').replace(/_\d+$/,''); partes[k]=(partes[k]||0)+1;
+    if(_salvoNuvem[id]!==docs[id]){ b.set(col.doc(id),{json:docs[id]}); n++; } });
+  Object.keys(_salvoNuvem).forEach(function(id){ if(!(id in docs)){ b.delete(col.doc(id)); n++; } });
+  b.set(col.doc('meta4'),{v:4,upd:S._upd,partes:partes,_ts:firebase.firestore.FieldValue.serverTimestamp()});
+  b.commit().then(function(){ _salvoNuvem=docs; _sincErro=false; setSync('Sincronizado ✓'); backupDiario(); })
+   .catch(function(e){ console.error(e); _sincErro=true; setSync('Sem acesso à nuvem (salvo neste aparelho) — tento de novo ao salvar'); });
+}
+function carregarNuvem(){
+  return colRef().get().then(function(q){ var docs={}, meta=null, velho=null;
+    q.forEach(function(d){ if(d.id==='meta4') meta=d.data(); else if(d.id===DOC) velho=d.data(); else if(d.id.indexOf('p_')===0) docs[d.id]=d.data().json; });
+    if(meta){ var st=montarDe(docs,meta); _salvoNuvem=docs; return st; }
+    if(velho&&velho.json){ var v=JSON.parse(velho.json); v._migradoV4=hojeISO(); return v; } // versão antiga: um documento só (continua lá como cópia)
+    return null; });
 }
 function iniciar(){
   var l=loadLocal(); S=norm(l||seed()); if(!l) S._upd=0; saveLocal(); render();
@@ -498,13 +523,63 @@ function iniciar(){
     user=u;
     if(!u){ $('login-banner').style.display='block'; setSync('Salvo neste aparelho'); return; }
     $('login-banner').style.display='none'; setSync('Carregando nuvem…');
-    docRef().get().then(function(d){
-      if(d.exists){ var r=norm(JSON.parse(d.data().json||'{}'));
-        if((r._upd||0)>=(S._upd||0)){ S=r; saveLocal(); render(); setSync('Sincronizado ✓'); } else salvar(); }
+    carregarNuvem().then(function(r){
+      if(r){ r=norm(r); if((r._upd||0)>=(S._upd||0)){ S=r; saveLocal(); render(); setSync('Sincronizado ✓'); if(r._migradoV4&&!Object.keys(_salvoNuvem).length) salvar(); else backupDiario(); } else salvar(); }
       else salvar();
-    }).catch(function(e){ console.error(e); setSync('Sem acesso à nuvem (salvo neste aparelho)'); });
+    }).catch(function(e){ console.error(e); setSync('⚠ Erro ao ler a nuvem — usando a cópia do aparelho'); });
   });
 }
+// ---- cópias de segurança automáticas (1 por dia, guarda 14 dias) ----
+function gz(txt){ if(!window.CompressionStream) return Promise.resolve({gz:false,data:txt});
+  return new Response(new Blob([txt]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer().then(function(buf){ var b=new Uint8Array(buf), s=''; for(var i=0;i<b.length;i+=0x8000) s+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000)); return {gz:true,data:btoa(s)}; }); }
+function ungz(o){ if(!o.gz) return Promise.resolve(o.data); var bin=atob(o.data), b=new Uint8Array(bin.length); for(var i=0;i<bin.length;i++) b[i]=bin.charCodeAt(i);
+  return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text(); }
+var _bkpHoje=null;
+function backupDiario(forcar,rotulo){ if(!user) return Promise.resolve(); var id=rotulo||hojeISO(); if(!forcar&&_bkpHoje===id) return Promise.resolve();
+  var col=bkpRef();
+  return (forcar?Promise.resolve(false):col.doc(id+'_0').get().then(function(d){return d.exists;})).then(function(existe){ _bkpHoje=hojeISO(); if(existe) return;
+    var txt=JSON.stringify(S);
+    return gz(txt).then(function(o){ var n=Math.max(1,Math.ceil(o.data.length/700000)), b=db.batch();
+      for(var i=0;i<n;i++) b.set(col.doc(id+'_'+i),{d:id,parte:i,total:n,gz:o.gz,tam:txt.length,data:o.data.slice(i*700000,(i+1)*700000),_ts:firebase.firestore.FieldValue.serverTimestamp()});
+      return b.commit(); }).then(limparBackups); }).catch(function(e){ console.warn('backup',e); }); }
+function limparBackups(){ return bkpRef().get().then(function(q){ var dias={}; q.forEach(function(d){ var x=d.data(); if(/^\d{4}-\d{2}-\d{2}$/.test(x.d)) (dias[x.d]=dias[x.d]||[]).push(d.ref); });
+  var ks=Object.keys(dias).sort().reverse(); if(ks.length<=BKP_DIAS) return; var b=db.batch(); ks.slice(BKP_DIAS).forEach(function(k){ dias[k].forEach(function(r){ b.delete(r); }); }); return b.commit(); }); }
+function listarBackups(){ return bkpRef().get().then(function(q){ var m={}; q.forEach(function(d){ var x=d.data(); (m[x.d]=m[x.d]||{d:x.d,total:x.total,tam:x.tam,ps:[]}).ps[x.parte]=x; });
+  return Object.keys(m).sort().reverse().map(function(k){return m[k];}); }); }
+function lerBackup(b){ if(b.ps.filter(Boolean).length!==b.total) return Promise.reject(new Error('Cópia incompleta'));
+  return ungz({gz:b.ps[0].gz,data:b.ps.map(function(p){return p.data;}).join('')}).then(function(t){ return JSON.parse(t); }); }
+// ---- integridade ----
+function verificarDados(corrigir){ var prob=[], ids={};
+  ['impl','lojas','pessoas','trein','pend','chamados','hist','msgs','demandas','links'].forEach(function(k){ var vistos={};
+    (S[k]||[]).forEach(function(x){ if(!x||!x.id){ prob.push(k+': item sem identificador'); if(corrigir&&x) x.id=uid(); return; }
+      if(vistos[x.id]){ prob.push(k+': item repetido ('+x.id+')'); if(corrigir) x.id=uid(); } vistos[x.id]=1; }); ids[k]=vistos; });
+  function ref(k,campo,alvo,nome){ (S[k]||[]).forEach(function(x){ if(x[campo]&&!ids[alvo][x[campo]]){ prob.push(nome+' aponta para '+(alvo==='impl'?'implantação':'loja')+' que não existe mais'); if(corrigir) x[campo]=''; } }); }
+  ref('pend','implId','impl','Pendência'); ref('pend','lojaId','lojas','Pendência'); ref('trein','implId','impl','Treinamento'); ref('trein','lojaId','lojas','Treinamento');
+  ref('chamados','implId','impl','Chamado'); ref('hist','implId','impl','Atividade'); ref('hist','lojaId','lojas','Atividade'); ref('msgs','implId','impl','Mensagem'); ref('demandas','implId','impl','Demanda');
+  S.impl.forEach(function(p){ p.lojas=(p.lojas||[]).filter(function(l){ var ok=ids.lojas[l.lojaId]; if(!ok) prob.push('“'+p.nome+'” tem loja vinculada que não existe mais'); return ok||!corrigir; }); });
+  return prob; }
+function tamanhos(){ var r=[]; Object.keys(S).forEach(function(k){ var v=S[k]; if(Array.isArray(v)||(v&&typeof v==='object')) r.push({k:k,n:JSON.stringify(v).length}); }); return r.sort(function(a,b){return b.n-a.n;}); }
+var NOMES_PARTE={impl:'Implantações',demandas:'Demandas TI',hist:'Histórico das lojas',msgs:'Mensagens ao TI',pend:'Pendências',chamados:'Chamados',trein:'Treinamentos',lojas:'Lojas',links:'Links',pessoas:'Equipe',rotina:'Rotina',rotinaFeita:'Rotina (dias)',modelos:'Modelos',sistemas:'Sistemas',melhorias:'Melhorias (antigo)'};
+function kb(n){ return n<1024?n+' B':(n/1024).toFixed(n<10240?1:0)+' KB'; }
+function formDados(){
+  var t=tamanhos(), tot=JSON.stringify(S).length, prob=verificarDados(false);
+  abre('🛡 Dados e segurança',
+    '<div class="sec">Onde seus dados estão</div><p class="meta" style="margin-bottom:8px">'+(user?'Na sua conta (nuvem, separados em '+Object.keys(partesDe(S)).length+' partes, sem limite de tamanho) e uma cópia neste aparelho.':'Só neste aparelho. Entre no ORST Hub para guardar na nuvem.')+' Total: <b>'+kb(tot)+'</b>.</p>'+
+    gBarras(t.slice(0,8).map(function(x){return {nome:NOMES_PARTE[x.k]||x.k,v:x.n,txt:kb(x.n),tip:(NOMES_PARTE[x.k]||x.k)+': '+kb(x.n)};}),{titulo:'Tamanho por parte'})+
+    '<div class="sec" style="margin-top:14px">Conferência dos dados</div>'+(prob.length?'<div class="nok" style="margin-bottom:6px">⚠ '+prob.length+' problema(s): '+esc(prob.slice(0,4).join('; '))+(prob.length>4?'…':'')+'</div><button class="btn sm" onclick="corrigirDados()">Corrigir automaticamente</button>':'<div class="ok">✔ Tudo certo: nenhum item repetido ou ligado a algo que não existe.</div>')+
+    '<div class="sec" style="margin-top:14px">Cópias de segurança automáticas</div><p class="meta" style="margin-bottom:8px">Uma cópia por dia na nuvem, guardando os últimos '+BKP_DIAS+' dias.</p><div id="bk-list"><div class="meta">'+(user?'Carregando…':'Disponível quando estiver conectada.')+'</div></div>'+
+    '<div class="row" style="margin-top:10px">'+(user?'<button class="btn sm" onclick="backupAgora()">Fazer cópia agora</button>':'')+'<button class="btn sm" onclick="exportar()">Baixar arquivo (JSON)</button><label class="btn sm">Restaurar de arquivo<input type="file" accept=".json" style="display:none" onchange="fecha();importar(this)"></label></div>',
+    function(){});
+  $('m-ok').style.display='none'; $('md').querySelector('.mf .btn').textContent='Fechar';
+  if(user) listarBackups().then(function(L){ window._bks=L; $('bk-list').innerHTML=L.length?L.map(function(b,i){ return '<div class="li"><span class="sp">'+(/^\d{4}/.test(b.d)?fmt(b.d.slice(0,10)):esc(b.d))+(b.d.length>10?' <span class="meta">'+esc(b.d.slice(11))+'</span>':'')+'<div class="meta">'+kb(b.tam||0)+'</div></span><button class="btn sm" onclick="restaurarBackup('+i+')">Restaurar</button></div>'; }).join(''):'<div class="meta">Nenhuma cópia ainda (a primeira é feita hoje ao salvar).</div>'; })
+    .catch(function(){ $('bk-list').innerHTML='<div class="nok">Não consegui ler as cópias agora.</div>'; });
+}
+function corrigirDados(){ var n=verificarDados(true).length; salvar(); toast(n+' correção(ões) feita(s)'); formDados(); }
+function backupAgora(){ var r=hojeISO()+'-'+new Date().toTimeString().slice(0,5).replace(':','h'); backupDiario(true,r).then(function(){ toast('Cópia feita'); formDados(); }); }
+async function restaurarBackup(i){ var b=window._bks[i]; if(!await confirmar('Voltar seus dados para a cópia de '+b.d+'? Antes eu guardo uma cópia de como está agora.')) return;
+  setSync('Restaurando…');
+  backupDiario(true,'antes-de-restaurar-'+hojeISO()).then(function(){ return lerBackup(b); }).then(function(d){ S=norm(d); cur=null; salvar(); fecha(); toast('Dados restaurados da cópia de '+b.d); })
+    .catch(function(e){ console.error(e); aviso('Não consegui restaurar essa cópia: '+e.message); }); }
 
 // ================= NAVEGACAO =================
 function irAba(p){
