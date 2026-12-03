@@ -264,6 +264,7 @@ details.tb table{margin-top:6px}
   <button class="tab" data-p="trein">Treinamentos</button>
   <button class="tab" data-p="ind">Indicadores</button>
   <button class="tab" data-p="melh">Demandas TI</button>
+  <button class="tab" data-p="links">Links</button>
 </nav>
 <main>
   <div id="login-banner" class="banner" style="display:none">Você não está conectada, então os dados ficam só neste aparelho. <a href="index.html">Entre no ORST Hub</a> para sincronizar na nuvem.</div>
@@ -338,6 +339,12 @@ details.tb table{margin-top:6px}
   <section class="page" id="p-melh">
     <div class="ph"><div><h2>Demandas TI</h2><p>Tudo o que vai para o TI: do pedido da loja até avisar os usuários. Trabalho e projetos pessoais separados.</p></div></div>
     <div id="dem-view"></div>
+  </section>
+
+  <section class="page" id="p-links">
+    <div class="ph"><div><h2>Links</h2><p>Sistemas, portais, relatórios e tudo o que você usa no dia a dia, num lugar só.</p></div>
+      <div class="row"><button class="btn" onclick="formColarLinks()">Colar links</button><button class="btn" onclick="formTrello()">Importar do Trello</button><button class="btn p" onclick="formLink()">+ Link</button></div></div>
+    <div id="links-view"></div>
   </section>
 </main>
 
@@ -455,7 +462,7 @@ function seed(){
     rotina:[{id:'r1',txt:'Conferir chamados em aberto e cobrar retorno do TI'},{id:'r2',txt:'Ver pendências críticas e altas'},{id:'r3',txt:'Atualizar as etapas das implantações do dia'}]};
 }
 function norm(s){
-  s=s||{}; ['lojas','pessoas','impl','trein','pend','chamados','hist','melhorias','msgs','rotina','demandas','modelos'].forEach(function(k){ if(!Array.isArray(s[k])) s[k]=[]; });
+  s=s||{}; ['lojas','pessoas','impl','trein','pend','chamados','hist','melhorias','msgs','rotina','demandas','modelos','links'].forEach(function(k){ if(!Array.isArray(s[k])) s[k]=[]; });
   if(s.eu==null) s.eu='Bruna';
   if(!s.rotinaFeita||typeof s.rotinaFeita!=='object') s.rotinaFeita={};
   // Melhorias antigas viram Demandas TI (projetos pessoais)
@@ -560,7 +567,7 @@ function tempoImpl(){ return media(S.impl.filter(function(p){return p.concluida&
 // ================= RENDER =================
 function render(){
   $('hoje').textContent=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long',year:'numeric'});
-  renderPainel(); renderImpl(); renderLojas(); renderPend(); renderTrein(); renderInd(); renderDem(); renderDiario();
+  renderPainel(); renderImpl(); renderLojas(); renderPend(); renderTrein(); renderInd(); renderDem(); renderLinks(); renderDiario();
 }
 function kpi(v,l,alerta){ return '<div class="kpi'+(alerta&&v>0?' alert':'')+'"><div class="v">'+v+'</div><div class="l">'+l+'</div></div>'; }
 function stat(l,v){ return '<div class="stat"><span>'+l+'</span><b>'+v+'</b></div>'; }
@@ -1181,7 +1188,7 @@ function renderDem(){
     '<button class="'+(FD.esp==='pessoal'?'s-ok':'')+'" onclick="setFD(\'esp\',\'pessoal\')">🏠 Projetos pessoais ORST</button></div><span class="sp"></span>'+
     '<button class="btn" onclick="formColarLista()">📋 Colar lista</button><button class="btn" onclick="formColarTI()">💬 Colar resposta do TI</button>'+
     (FD.esp==='trabalho'?'<button class="btn" onclick="formColarLoja()">🏬 Colar retorno da loja</button>':'')+
-    '<button class="btn" onclick="formModelos()">📲 Modelos WhatsApp</button><button class="btn p" onclick="formDem()">+ Demanda</button></div>';
+    (FD.esp==='trabalho'?'<button class="btn" onclick="formTrello()">📥 Importar do Trello</button>':'')+'<button class="btn" onclick="formModelos()">📲 Modelos WhatsApp</button><button class="btn p" onclick="formDem()">+ Demanda</button></div>';
   var grupos=[['📝 Anotadas',function(x){return x.status==='Anotada';}],['📤 Com o TI',comTI],['❓ TI pediu informação',function(x){return x.status==='TI pediu informação';}],
     ['🧪 Para testar',function(x){return x.status==='Entregue — testar';}],['✅ Validadas'+(FD.esp==='trabalho'?' (avisar usuários)':''),function(x){return x.status==='Validada';}]];
   h+='<div class="kpis" style="grid-template-columns:repeat(5,1fr)">'+grupos.map(function(g,k){ return kpi(L.filter(g[1]).length,g[0],k===2); }).join('')+'</div>';
@@ -1196,14 +1203,14 @@ function renderDem(){
     '<button class="btn sm" onclick="formSistemas()">Editar sistemas</button></div>';
   var q=FD.q.toLowerCase();
   var F=L.filter(function(x){ return (!FD.sis||x.sistema===FD.sis)&&(FD.st==='abertas'?demAberta(x):(!FD.st||x.status===FD.st))&&
-      (!q||[x.titulo,x.desc,x.tema,x.lojas,x.funcao,orcsTxt(x.orcs)].join(' ').toLowerCase().indexOf(q)>=0); })
+      (!q||[x.titulo,x.desc,x.tema,x.lojas,x.funcao,orcsTxt(x.orcs),chkTxt(x.check)].join(' ').toLowerCase().indexOf(q)>=0); })
     .sort(function(a,b){ var s=sistemas(FD.esp); return s.indexOf(a.sistema)-s.indexOf(b.sistema)||(a.tema||'').localeCompare(b.tema||'')||PRIOS.indexOf(a.prioridade)-PRIOS.indexOf(b.prioridade); });
   if(!F.length) h+='<div class="card empty">'+(L.length?'Nada com esse filtro.':'Nenhuma demanda ainda. Use “📋 Colar lista” para trazer uma lista do WhatsApp, ou “+ Demanda”.')+'</div>';
   var gr={}, ordem=[]; F.forEach(function(x){ if(!gr[x.sistema]){ gr[x.sistema]=[]; ordem.push(x.sistema); } gr[x.sistema].push(x); });
   ordem.forEach(function(sn){ var g=gr[sn], te=null;
     h+='<div class="card"><div class="sec">'+esc(sn)+'<span class="sp"></span><span class="meta" style="font-weight:400">'+g.length+' item(ns)</span></div>'+
       g.map(function(x){ var t=''; if((x.tema||'')!==te){ te=x.tema||''; t='<div class="tl-m">'+esc(te||'Geral')+'</div>'; }
-        var info=[x.funcao&&('👤 '+x.funcao),x.lojas&&('🏬 '+x.lojas),(x.orcs&&x.orcs.length)?('🧾 '+x.orcs.length+' orçamento(s)'):'',comTI(x)&&x.enviadaEm?('com o TI há '+(-dias(x.enviadaEm))+'d'):'',x.status==='TI pediu informação'&&x.pergunta?('❓ '+x.pergunta):''].filter(Boolean).join(' · ');
+        var info=[x.funcao&&('👤 '+x.funcao),x.lojas&&('🏬 '+x.lojas),(x.orcs&&x.orcs.length)?('🧾 '+x.orcs.length+' orçamento(s)'):'',chkResumo(x),comTI(x)&&x.enviadaEm?('com o TI há '+(-dias(x.enviadaEm))+'d'):'',x.status==='TI pediu informação'&&x.pergunta?('❓ '+x.pergunta):''].filter(Boolean).join(' · ');
         return t+'<div class="li"><span class="dot" title="Prioridade '+esc(x.prioridade)+'" style="background:'+COR_PRIO[x.prioridade]+'"></span>'+
           '<div class="sp click" onclick="verDem(\''+x.id+'\')"><div><b style="font-weight:600">'+esc(x.titulo)+'</b>'+(x.desc?'<span class="meta"> — '+esc(x.desc.length>140?x.desc.slice(0,140)+'…':x.desc)+'</span>':'')+'</div>'+(info?'<div class="meta">'+esc(info)+'</div>':'')+'</div>'+
           '<select class="mini-s" onchange="mudaStDem(\''+x.id+'\',this.value)">'+ST_DEM.map(function(s){return '<option value="'+esc(s)+'"'+(s===x.status?' selected':'')+'>'+ICO_DEM[s]+' '+esc(s)+'</option>';}).join('')+'</select>'+
@@ -1216,9 +1223,10 @@ function mudaStDem(id,st){ var x=acha('demandas',id);
 function verDem(id){ var x=acha('demandas',id);
   var hs=(x.hist||[]).slice().reverse();
   abre(esc(x.titulo),'<div class="row" style="margin-bottom:10px">'+bdDem(x.status)+'<span class="meta">'+esc(x.sistema)+(x.tema?' · '+esc(x.tema):'')+' · prioridade '+esc(x.prioridade)+'</span></div>'+
-    (x.desc?'<p style="white-space:pre-wrap;margin-bottom:10px">'+esc(x.desc)+'</p>':'')+
+    (x.desc?'<p style="white-space:pre-wrap;margin-bottom:10px">'+linkify(x.desc)+'</p>':'')+
     '<div class="meta" style="margin-bottom:10px">'+esc([x.funcao&&'Quem usa: '+x.funcao,x.lojas&&'Lojas: '+x.lojas,x.criada&&'Anotada em '+fmt(x.criada),x.enviadaEm&&'enviada ao TI em '+fmt(x.enviadaEm),x.entregueEm&&'entregue em '+fmt(x.entregueEm),x.validadaEm&&'validada em '+fmt(x.validadaEm)].filter(Boolean).join(' · '))+'</div>'+
     ((x.orcs&&x.orcs.length)?'<div class="sec">Orçamentos</div><div class="tw"><table><tbody>'+x.orcs.map(function(o){return '<tr><td>'+esc(o.n)+'</td><td>'+esc(o.loja||'')+'</td><td>'+(o.st?esc(o.st):'<span class="meta">sem retorno</span>')+'</td></tr>';}).join('')+'</tbody></table></div>':'')+
+    chkHtml(x)+(x.trello?'<p class="meta" style="margin-top:8px"><a href="'+att(x.trello)+'" target="_blank" rel="noopener">Abrir o cartão no Trello ↗</a></p>':'')+
     '<div class="sec" style="margin-top:12px">Conversa e histórico</div>'+(hs.length?hs.map(function(e){return '<div class="log"><b>'+fmt(e.d)+' · '+esc(e.tipo)+'</b><span style="white-space:pre-wrap">'+esc(e.txt)+'</span></div>';}).join(''):'<div class="meta">Sem registros.</div>')+
     '<div class="f2" style="margin-top:12px">'+campo('Registrar',sel('f-ht',opts(['Eu','TI','Loja','Usuário'],'TI')))+campo('Nova situação (opcional)',sel('f-hs','<option value="">Manter</option>'+opts(ST_DEM,'')))+'</div>'+campo('Mensagem',ta('f-hx','')),
     function(){ var st=v('f-hs'); if(v('f-hx')) addHist(x,v('f-ht'),v('f-hx')); if(st){ if(st==='TI pediu informação'&&v('f-ht')==='TI') x.pergunta=v('f-hx'); setStatusDem(x,st); } });
@@ -1234,9 +1242,10 @@ function formDem(id){
     campo('Título',inp('f-ti',x.titulo,'text','placeholder="Ex.: Alteração de endereço"'))+campo('Descrição (o problema, a regra, um exemplo)',ta('f-de',x.desc))+
     '<div class="f3">'+campo('Quem usa (função)',inp('f-fn',x.funcao,'text','list="dl-fn"')+dl('dl-fn',FUNCOES))+campo('Lojas',inp('f-lj',x.lojas,'text','list="dl-lj" placeholder="Ex.: MU, MH"')+dl('dl-lj',lojasSiglas()))+campo('Prioridade',sel('f-pr',opts(PRIOS,x.prioridade)))+'</div>'+
     '<div class="f2">'+campo('Situação',sel('f-st',opts(ST_DEM,x.status)))+campo('Implantação (opcional)',sel('f-im',implSel(x.implId)))+'</div>'+
-    campo('Orçamentos (um por linha: número - situação | LOJA)',ta('f-or',orcsTxt(x.orcs))),
+    campo('Orçamentos (um por linha: número - situação | LOJA)',ta('f-or',orcsTxt(x.orcs)))+
+    campo('Checklist (um item por linha · “[x]” no começo = feito · “# Nome” abre um grupo)',ta('f-ck',chkTxt(x.check))),
     function(){ if(!v('f-ti')){ aviso('Informe o título.'); return false; }
-      var d={sistema:v('f-si'),tema:v('f-te'),titulo:v('f-ti'),desc:v('f-de'),funcao:v('f-fn'),lojas:v('f-lj'),prioridade:v('f-pr'),implId:v('f-im'),orcs:parseOrcs(v('f-or'))};
+      var d={sistema:v('f-si'),tema:v('f-te'),titulo:v('f-ti'),desc:v('f-de'),funcao:v('f-fn'),lojas:v('f-lj'),prioridade:v('f-pr'),implId:v('f-im'),orcs:parseOrcs(v('f-or')),check:parseChk(v('f-ck'))};
       if(id){ Object.assign(x,d); setStatusDem(x,v('f-st')); }
       else { d.id=uid(); d.espaco=FD.esp; d.criada=hojeISO(); d.status='Anotada'; d.hist=[]; S.demandas.push(d); setStatusDem(d,v('f-st'),true); } });
 }
@@ -1345,6 +1354,104 @@ function formModelos(){
 }
 function salvarMeuModelo(){ var n=prompt('Nome do modelo:'); if(!n) return; S.modelos.push({id:uid(),nome:n,txt:v('f-mt')}); saveLocal(); salvar(); toast('Modelo salvo. Use {data} para a data de hoje.'); }
 async function apagarMeuModelo(){ var m=v('f-mo').slice(4); if(!await confirmar('Excluir este modelo?')) return; S.modelos=S.modelos.filter(function(x){return x.id!==m;}); fecha(); salvar(); }
+// ================= CHECKLIST DAS DEMANDAS =================
+function chkTxt(c){ return (c||[]).map(function(i){ return (i.grupo&&i.cab?'# '+i.grupo+'\n':'')+(i.ok?'[x] ':'')+i.t; }).join('\n'); }
+function parseChk(txt){ var g='', r=[], prim={}; String(txt||'').split('\n').forEach(function(l){ l=l.trim(); if(!l) return;
+  if(l.charAt(0)==='#'){ g=l.replace(/^#+\s*/,''); return; } var ok=/^\[x\]\s*/i.test(l); var it={t:l.replace(/^\[[x ]?\]\s*/i,''),ok:ok}; if(g){ it.grupo=g; if(!prim[g]){ it.cab=1; prim[g]=1; } } r.push(it); }); return r; }
+function chkResumo(x){ var c=x.check||[]; if(!c.length) return ''; return '☑ '+c.filter(function(i){return i.ok;}).length+'/'+c.length; }
+function togChk(id,k){ var x=acha('demandas',id); x.check[k].ok=!x.check[k].ok; saveLocal(); salvar(); verDem(id); }
+function chkHtml(x){ var c=x.check||[]; if(!c.length) return '';
+  return '<div class="sec" style="margin-top:12px">Checklist <span class="meta" style="font-weight:400">'+chkResumo(x)+'</span></div>'+c.map(function(i,k){
+    return (i.cab?'<div class="tl-m" style="margin-top:8px">'+esc(i.grupo)+'</div>':'')+'<label class="chk'+(i.ok?' done':'')+'"><input type="checkbox" '+(i.ok?'checked':'')+' onchange="togChk(\''+x.id+'\','+k+')"><span class="t">'+linkify(i.t)+'</span></label>'; }).join(''); }
+function linkify(t){ return esc(t).replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>'); }
+
+// ================= LINKS =================
+var FL2={q:''};
+function renderLinks(){
+  var L=S.links||[], q=FL2.q.toLowerCase(), F=L.filter(function(x){return !q||[x.nome,x.url,x.grupo,x.obs].join(' ').toLowerCase().indexOf(q)>=0;});
+  var h='<div class="filters"><input placeholder="Buscar link…" value="'+att(FL2.q)+'" oninput="FL2.q=this.value;renderLinks();this.focus();this.setSelectionRange(this.value.length,this.value.length)" style="flex:1;min-width:180px;border:1px solid var(--border2);border-radius:6px;padding:7px 10px;background:var(--field);color:var(--ink)"></div>';
+  if(!F.length) h+='<div class="card empty">'+(L.length?'Nada com essa busca.':'Nenhum link ainda. Use “Colar links” ou importe do Trello.')+'</div>';
+  var gr={}, ord=[]; F.forEach(function(x){ var g=x.grupo||'Geral'; if(!gr[g]){gr[g]=[];ord.push(g);} gr[g].push(x); });
+  ord.sort(function(a,b){return a.localeCompare(b);}).forEach(function(g){
+    h+='<div class="card"><div class="sec">'+esc(g)+'<span class="sp"></span><span class="meta" style="font-weight:400">'+gr[g].length+'</span></div>'+gr[g].map(function(x){
+      return '<div class="li"><span style="font-size:16px">🔗</span><div class="sp" style="min-width:0"><a href="'+att(x.url)+'" target="_blank" rel="noopener" style="font-weight:600">'+esc(x.nome||x.url)+'</a>'+
+        '<div class="meta" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(x.url)+(x.obs?' · '+esc(x.obs):'')+'</div></div>'+
+        '<button class="x" title="Copiar link" onclick="copiar(acha(\'links\',\''+x.id+'\').url,\'Link copiado\')">⧉</button><button class="x" title="Editar" onclick="formLink(\''+x.id+'\')">✎</button><button class="x" title="Excluir" onclick="apagar(\'links\',\''+x.id+'\')">×</button></div>'; }).join('')+'</div>'; });
+  $('links-view').innerHTML=h;
+}
+function grupos(){ return (S.links||[]).map(function(x){return x.grupo;}).concat(sistemas('trabalho')); }
+function formLink(id){
+  var x=id?acha('links',id):{nome:'',url:'',grupo:'',obs:''};
+  abre(id?'Editar link':'Novo link',campo('Nome',inp('f-n',x.nome,'text','placeholder="Ex.: Fênix — login"'))+campo('Endereço (link)',inp('f-u',x.url,'url','placeholder="https://…"'))+
+    '<div class="f2">'+campo('Grupo / sistema',inp('f-g',x.grupo,'text','list="dl-g"')+dl('dl-g',grupos()))+campo('Observação',inp('f-o',x.obs))+'</div>'+
+    '<p class="meta">Não guarde senhas aqui: use o gerenciador de senhas do celular/navegador.</p>',
+    function(){ var u=normUrl(v('f-u')); if(!u){ aviso('Informe o link.'); return false; } var d={nome:v('f-n'),url:u,grupo:v('f-g'),obs:v('f-o')};
+      if(id) Object.assign(x,d); else { d.id=uid(); S.links.push(d); } });
+}
+function normUrl(u){ u=String(u||'').trim(); if(!u) return ''; if(!/^[a-z]+:\/\//i.test(u)) u='https://'+u; return u; }
+function addLink(nome,url,grupo,obs){ url=normUrl(url); if(!url) return false; var ex=S.links.find(function(l){return l.url.replace(/\/+$/,'')===url.replace(/\/+$/,'');});
+  if(ex){ if(nome&&!ex.nome) ex.nome=nome; if(grupo&&!ex.grupo) ex.grupo=grupo; return false; } S.links.push({id:uid(),nome:nome||'',url:url,grupo:grupo||'',obs:obs||''}); return true; }
+function formColarLinks(){
+  abre('Colar links','<p class="note" style="margin-bottom:12px">Um por linha: <b>Nome | link | Grupo</b>. Também aceito só o link, ou um texto com links no meio. Links repetidos não duplicam.</p>'+campo('Links',ta('f-tx','')),
+    function(){ var n=0; v('f-tx').split('\n').forEach(function(l){ l=l.trim(); if(!l) return; var c=l.split('|').map(function(x){return x.trim();});
+        if(c.length>=2&&/[.\/]/.test(c[1])){ if(addLink(c[0],c[1],c[2]||'')) n++; return; }
+        (l.match(/(https?:\/\/[^\s]+|\b[\w-]+(\.[\w-]+)*\.(com|br|net|org)(\.br)?(\/[^\s]*)?)/gi)||[]).forEach(function(u){ if(addLink('',u,'')) n++; }); });
+      setTimeout(function(){toast(n+' link(s) novo(s)');},50); });
+  $('f-tx').style.minHeight='180px';
+}
+
+// ================= IMPORTAR DO TRELLO =================
+var _tr=null;
+var DESTINOS=[['dem','Demandas (em aberto)'],['feito','Demandas concluídas (histórico)'],['links','Links'],['ign','Não importar']];
+function sisDoTexto(t){ var u=String(t||'').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+  var M=[[/FENIX/,'Fênix'],[/VENDAS WEB/,'Vendas WEB'],[/\bFIO\b|CHATBOT/,'Fio Chatbot'],[/\bRH\b|RUBRICA|FOLHA/,'Portal RH'],[/LOGISTIC|EXPEDIC|TRANSFER|FRETE|ROTA|ENTREGA|CARGA|\bCD\b|ESCANINH/,'Portal Logístico'],
+    [/COMERCIAL|CARRINHO|PRE VENDA|TABLET|CENTRAL DE RELACIONAMENTO/,'Portal Comercial'],[/FISCAL|NOTA|\bNF\b/,'Portal Fiscal'],[/FINANCEIR/,'Portal Financeiro'],[/MARKETING/,'Portal Marketing'],
+    [/ARQUITET/,'Portal Arquitetos'],[/PARCEIR/,'Portal Parceiros'],[/\bSIC\b/,'Portal SIC'],[/\bSUC\b/,'Portal SUC'],[/\bHUB\b|CENTRAO/,'Hub Centrão'],[/ERP|MICROUNIVERSO|ENTERPRISE|ESTOQUE/,'ERP Microuniverso']];
+  for(var i=0;i<M.length;i++) if(M[i][0].test(u)) return M[i][1]; return ''; }
+function destinoPadrao(nome,cards){ var u=nome.toUpperCase(); if(/LINK|CAMERA|CÂMERA/.test(u)) return 'links'; if(/RESOLVID|CONCLU|FEITO|FINALIZ/.test(u)) return 'feito';
+  if(cards.length&&cards.every(function(c){return /^https?:\/\//.test(c.name)||((c.attachments||[]).length&&!c.desc&&!(c.idChecklists||[]).length);})) return 'links'; return 'dem'; }
+function formTrello(){
+  abre('Importar do Trello','<p class="note" style="margin-bottom:12px">No computador, no seu quadro do Trello: <b>⋯ (menu) → Imprimir, exportar e compartilhar → Exportar como JSON</b>. Salve o arquivo e escolha ele aqui. Vêm os cartões, <b>descrições, checklists (com o que já está marcado), anexos e links</b>. Pode importar de novo depois: o que já existe é atualizado, sem duplicar.</p>'+
+    '<input type="file" id="f-tj" accept=".json,application/json"><div id="f-tp" style="margin-top:12px"></div>',
+    function(){ if(!_tr){ aviso('Escolha o arquivo JSON do Trello.'); return false; } return importarTrello(); });
+  $('m-ok').textContent='Importar';
+  $('f-tj').onchange=function(){ var f=this.files[0]; if(!f) return; var r=new FileReader();
+    r.onload=function(){ try{ var d=JSON.parse(r.result); if(!d.lists||!d.cards) throw 0; _tr=d; previewTrello(); }catch(e){ _tr=null; $('f-tp').innerHTML='<div class="nok">Esse arquivo não parece ser o JSON do Trello.</div>'; } };
+    r.readAsText(f); };
+}
+function previewTrello(){ var d=_tr, abertas=d.lists.filter(function(l){return !l.closed;});
+  $('f-tp').innerHTML='<div class="sec">Quadro “'+esc(d.name||'')+'” — para onde vai cada lista</div>'+abertas.map(function(l){
+    var cs=d.cards.filter(function(c){return c.idList===l.id&&!c.closed;}); if(!cs.length) return '';
+    var nck=cs.reduce(function(a,c){return a+(c.idChecklists||[]).length;},0);
+    return '<div class="li"><div class="sp"><b>'+esc(l.name)+'</b><div class="meta">'+cs.length+' cartão(ões)'+(nck?' · '+nck+' checklist(s)':'')+'</div></div><select class="mini-s" data-l="'+l.id+'">'+opts(DESTINOS,destinoPadrao(l.name,cs))+'</select></div>'; }).join('')+
+    '<p class="meta" style="margin-top:8px">O sistema de cada demanda é adivinhado pelo nome do cartão e da lista (Fênix, Logística, RH, Fio…). Você pode corrigir depois.</p>';
+}
+function importarTrello(){ var d=_tr, dest={}, n={dem:0,upd:0,lk:0,ck:0};
+  document.querySelectorAll('#f-tp select[data-l]').forEach(function(s){ dest[s.getAttribute('data-l')]=s.value; });
+  if(sistemas('trabalho').indexOf('Geral')<0) sistemas('trabalho').push('Geral');
+  var lst={}; d.lists.forEach(function(l){lst[l.id]=l.name;});
+  d.cards.filter(function(c){return !c.closed&&dest[c.idList]&&dest[c.idList]!=='ign';}).forEach(function(c){
+    var de=dest[c.idList], lista=lst[c.idList], atts=(c.attachments||[]).filter(function(a){return a.url&&!/trello\.com\/1\/cards/.test(a.url)||a.isUpload===false;});
+    var grupo=sisDoTexto(c.name+' '+lista)||lista;
+    var nomeL=lista.replace(/\bLINKS?\b/gi,'').replace(/[\s\-—]+$/,'').trim();
+    if(de==='links'){ if(/^https?:\/\//.test(c.name)&&addLink(c.name.replace(/^https?:\/\/(www\.)?/,'').replace(/\/(login)?\/?$/,''),c.name,grupo)) n.lk++;
+      atts.forEach(function(a){ if(addLink(a.name&&!/^https?:/.test(a.name)?a.name:c.name,a.url,grupo,'')) n.lk++; });
+      (c.desc||'').replace(/https?:\/\/[^\s)\]]+/g,function(u){ if(addLink(c.name,u,grupo)) n.lk++; }); return; }
+    var chk=[]; (d.checklists||[]).filter(function(k){return k.idCard===c.id;}).sort(function(a,b){return (a.pos||0)-(b.pos||0);}).forEach(function(k){
+      (k.checkItems||[]).slice().sort(function(a,b){return (a.pos||0)-(b.pos||0);}).forEach(function(it,i){ chk.push({t:it.name,ok:it.state==='complete',grupo:k.name,cab:i===0?1:undefined}); n.ck++; }); });
+    var links=atts.map(function(a){return a.url;});
+    var lojas=(c.name.match(/\b(CP|AC|EF|MH|CR|MU|EXP|CD)\b/g)||[]).filter(function(x,i,a){return a.indexOf(x)===i;}).join(', ');
+    var info={sistema:sisDoTexto(c.name+' '+lista)||'Geral',tema:lista,titulo:c.name.length>120?c.name.slice(0,117)+'…':c.name,desc:(c.name.length>120?c.name+'\n\n':'')+(c.desc||'')+(links.length?'\n\nAnexos/links:\n'+links.join('\n'):'')+((c.attachments||[]).filter(function(a){return a.isUpload;}).length?'\n\n📎 '+(c.attachments||[]).filter(function(a){return a.isUpload;}).length+' arquivo(s) anexado(s) no Trello (abra o cartão para ver).':''),check:chk,trello:c.shortUrl||c.url||'',lojas:lojas};
+    var ex=S.demandas.find(function(x){return x.trelloId===c.id;});
+    if(ex){ Object.assign(ex,{titulo:info.titulo,desc:info.desc,check:info.check,trello:info.trello}); if(de==='feito'&&demAberta(ex)) setStatusDem(ex,'Comunicada',true); n.upd++; }
+    else { var x=Object.assign({id:uid(),trelloId:c.id,espaco:'trabalho',funcao:'',orcs:[],prioridade:'Média',status:de==='feito'?'Comunicada':'Anotada',criada:(c.dateLastActivity||'').slice(0,10)||hojeISO(),hist:[{d:hojeISO(),tipo:'Eu',txt:'Importada do Trello (lista “'+lista+'”).'}]},info);
+      if(c.due) x.prazo=String(c.due).slice(0,10); S.demandas.push(x); n.dem++; }
+    atts.forEach(function(a){ if(/^https?:/.test(a.url)&&!/trello\.com/.test(a.url)) addLink(a.name||c.name,a.url,info.sistema,'do cartão “'+c.name.slice(0,40)+'”'); });
+  });
+  _tr=null; FD.esp='trabalho'; FD.sis='';
+  setTimeout(function(){ toast(n.dem+' demanda(s) nova(s), '+n.upd+' atualizada(s), '+n.ck+' itens de checklist, '+n.lk+' link(s)'); },50);
+}
+
 var TIPOS_UN=['Loja','Escritório','Depósito','Outro'];
 var REDE_PADRAO=['CP | Loja Caparaó | Caparaó | Loja','AC | Loja Alto Caparaó | Alto Caparaó | Loja','EF | Loja de Espera Feliz | Espera Feliz | Loja','MH | Loja de Manhumirim | Manhumirim | Loja',
   'CR | Loja de Carangola | Carangola | Loja','MU | Loja de Manhuaçu | Manhuaçu | Loja','EXP | CR em Carangola | Carangola | Loja','ESC | Escritório Central |  | Escritório','CD | Depósito de Pisos | Alto Caparaó | Depósito'];
@@ -1377,7 +1484,7 @@ document.addEventListener('keydown',function(e){ if(e.key==='Escape') fecha(); }
 // ================= TELEMETRIA (painel Usabilidade do Hub) =================
 (function(){
   if(!window.orstTelemetria) return;
-  var ABAS={painel:'Painel',impl:'Implantações',lojas:'Lojas',pend:'Pendências e TI',trein:'Treinamentos',ind:'Indicadores',melh:'Demandas TI',diario:'Checklist diário'};
+  var ABAS={painel:'Painel',impl:'Implantações',lojas:'Lojas',pend:'Pendências e TI',trein:'Treinamentos',ind:'Indicadores',melh:'Demandas TI',links:'Links',diario:'Checklist diário'};
   var _ir=irAba; irAba=function(p){ var r=_ir.apply(this,arguments); if(ABAS[p]) orstTelemetria.evento(ABAS[p]); return r; };
   // Ações: registradas ao abrir o formulário/usar a função
   var ACOES={formImpl:'Cadastro de implantação',formMissao:'Missões',togEtapa:'Etapa concluída',formPend:'Pendência registrada',
