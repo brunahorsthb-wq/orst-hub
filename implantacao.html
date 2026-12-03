@@ -9,10 +9,12 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-title" content="ORST Hub">
 <title>Gestão de Implantação</title>
+<script>try{var t=localStorage.getItem('orst_impl_tema');document.documentElement.setAttribute('data-theme',t||'dark');}catch(e){document.documentElement.setAttribute('data-theme','dark');}</script>
+<meta name="color-scheme" content="dark light">
 <script src="orst-avisos.js"></script>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{
   --navy:#0d2d4f;--cream:#f0ead8;--nude:#f5f0e8;--nude2:#ede6d8;--nude3:#e4dace;
@@ -26,8 +28,24 @@
   --ink:#1a1612;--ink2:#3d3630;--ink3:#7a6f64;
   --surface:#fff;--border:rgba(26,22,18,0.08);--border2:rgba(26,22,18,0.15);
   --shadow:0 2px 8px rgba(26,22,18,0.06),0 8px 24px rgba(26,22,18,0.04);
-  --r:12px;--fs:'Cormorant Garamond',serif;--fn:'DM Sans',sans-serif;
+  --c1:#257de0;--c2:#f47230;--grid:#e7e7e7;--field:#fff;--hover:var(--nude);--acc:#0b7a3e;
+  --st-good:#0aac23;--st-warn:#fbb315;--st-serious:#f18a59;--st-crit:#dc3c3d;
+  --r:8px;--fs:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;--fn:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
 }
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])){--navy:#0d1117;--cream:#e6edf3;--nude:#0d1117;--nude2:#161b22;--nude3:#262c36;
+  --warm:#7ee787;--warm2:#56d364;
+  --green:#2ea043;--green-bg:#12261a;--green-t:#7ee787;--red:#f85149;--red-bg:#2d1416;--red-t:#ffa198;
+  --blue:#4a95d6;--blue-bg:#0f2238;--blue-t:#9cc8f2;--amber:#c08420;--amber-bg:#2e2410;--amber-t:#f0c478;
+  --purple-bg:#231c3a;--purple-t:#d2a8ff;--gray-bg:#21262d;--gray-t:#b1bac4;
+  --ink:#e6edf3;--ink2:#c9d1d9;--ink3:#8b949e;--surface:#161b22;--border:rgba(240,246,252,0.08);--border2:rgba(240,246,252,0.16);
+  --shadow:none;--c1:#338ced;--c2:#e76624;--grid:#30363d;--field:#0d1117;--hover:#1c2129;--acc:#7ee787;}}
+:root[data-theme="dark"]{--navy:#0d1117;--cream:#e6edf3;--nude:#0d1117;--nude2:#161b22;--nude3:#262c36;
+  --warm:#7ee787;--warm2:#56d364;
+  --green:#2ea043;--green-bg:#12261a;--green-t:#7ee787;--red:#f85149;--red-bg:#2d1416;--red-t:#ffa198;
+  --blue:#4a95d6;--blue-bg:#0f2238;--blue-t:#9cc8f2;--amber:#c08420;--amber-bg:#2e2410;--amber-t:#f0c478;
+  --purple-bg:#231c3a;--purple-t:#d2a8ff;--gray-bg:#21262d;--gray-t:#b1bac4;
+  --ink:#e6edf3;--ink2:#c9d1d9;--ink3:#8b949e;--surface:#161b22;--border:rgba(240,246,252,0.08);--border2:rgba(240,246,252,0.16);
+  --shadow:none;--c1:#338ced;--c2:#e76624;--grid:#30363d;--field:#0d1117;--hover:#1c2129;--acc:#7ee787;}
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:var(--fn);background:var(--nude);color:var(--ink);font-size:14px;min-height:100vh}
 button{font-family:inherit;cursor:pointer}
@@ -58,6 +76,7 @@ main{max-width:1100px;margin:0 auto;padding:20px 16px 90px}
 .kpi .l{font-size:11px;color:var(--ink3);margin-top:4px}
 .kpi.alert .v{color:var(--red)}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid2>*,.grid3>*{min-width:0}
 .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
 .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:16px 18px;box-shadow:var(--shadow);margin-bottom:14px}
 .card h3{font-size:15px;font-weight:600}
@@ -84,7 +103,7 @@ main{max-width:1100px;margin:0 auto;padding:20px 16px 90px}
 .empty{text-align:center;color:var(--ink3);padding:22px 10px;font-size:13px}
 .li{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);font-size:13px}
 .li:last-child{border-bottom:none}
-.click{cursor:pointer}.click:hover{background:var(--nude)}
+.click{cursor:pointer}.click:hover{background:var(--hover)}
 .cd{font-family:var(--fs);font-size:21px;font-weight:500;min-width:52px;text-align:center;line-height:1}
 .cd small{display:block;font-family:var(--fn);font-size:10px;color:var(--ink3)}
 .filters{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
@@ -105,11 +124,11 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .stat:last-child{border-bottom:none}
 .stat b{font-variant-numeric:tabular-nums}
 .hbar{display:grid;grid-template-columns:130px 1fr 44px;align-items:center;gap:10px;font-size:13px;padding:5px 0}
-.hbar .tr{height:10px;background:var(--nude3);border-radius:10px;overflow:hidden}
-.hbar .tr i{display:block;height:100%;background:var(--navy);border-radius:10px}
+.hbar .tr{height:12px;background:var(--nude2);border-radius:4px;overflow:hidden}
+.hbar .tr i{display:block;height:100%;background:var(--c1);border-radius:0 4px 4px 0}
 .hbar .pv{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink2)}
-.mini{width:70px;border:1px solid var(--border2);border-radius:6px;padding:4px 6px;text-align:right}
-.mini-s{border:1px solid var(--border2);border-radius:6px;padding:4px 6px;background:#fff;font-size:12px}
+.mini{width:70px;background:var(--field);border:1px solid var(--border2);border-radius:6px;padding:4px 6px;text-align:right}
+.mini-s{border:1px solid var(--border2);border-radius:6px;padding:4px 6px;background:var(--field);color:var(--ink);font-size:12px}
 .ok{color:var(--green-t)}.nok{color:var(--red-t)}
 .mb{position:fixed;inset:0;background:rgba(13,45,79,.45);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
 .mb.on{display:flex}
@@ -117,12 +136,12 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .md h3{font-family:var(--fs);font-size:25px;font-weight:400;margin-bottom:14px}
 .fg{margin-bottom:12px}
 .fg label{display:block;font-size:12px;color:var(--ink3);margin-bottom:4px;font-weight:500}
-.fg input,.fg select,.fg textarea{width:100%;border:1px solid var(--border2);border-radius:8px;padding:9px 11px;background:#fff}
+.fg input,.fg select,.fg textarea{width:100%;border:1px solid var(--border2);border-radius:8px;padding:9px 11px;background:var(--field)}
 .fg textarea{min-height:76px;resize:vertical}
 .f2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .f3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
 .mf{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
-.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:100px;font-size:13px;opacity:0;transition:opacity .3s;z-index:60;pointer-events:none}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--surface);padding:10px 18px;border-radius:100px;font-size:13px;opacity:0;transition:opacity .3s;z-index:60;pointer-events:none}
 .toast.on{opacity:1}
 @media (max-width:900px){.kpis{grid-template-columns:repeat(3,1fr)}.grid3{grid-template-columns:1fr 1fr}}
 @media (max-width:640px){
@@ -148,12 +167,12 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .pq{padding:10px 0;border-bottom:1px solid var(--border)}
 .pq:last-of-type{border-bottom:none}
 .seg{display:inline-flex;border:1px solid var(--border2);border-radius:8px;overflow:hidden;margin-top:6px}
-.seg button{border:none;background:#fff;padding:5px 12px;font-size:12px;border-right:1px solid var(--border2)}
+.seg button{border:none;background:var(--field);color:var(--ink);padding:5px 12px;font-size:12px;border-right:1px solid var(--border2)}
 .seg button:last-child{border-right:none}
 .seg button.s-ok{background:var(--green);color:#fff}
 .seg button.s-mid{background:var(--amber);color:#fff}
 .seg button.s-bad{background:var(--red);color:#fff}
-.pq input{width:100%;border:1px solid var(--border);border-radius:6px;padding:5px 8px;font-size:12px;margin-top:6px}
+.pq input{background:var(--field);color:var(--ink);width:100%;border:1px solid var(--border);border-radius:6px;padding:5px 8px;font-size:12px;margin-top:6px}
 .boxes{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:14px}
 .tl-m{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink3);font-weight:600;margin:16px 0 4px}
 .tl{display:grid;grid-template-columns:62px 1fr auto;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);font-size:13px;align-items:start}
@@ -161,6 +180,64 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .tl .dt{font-family:var(--fs);font-size:19px;font-weight:500;line-height:1}
 .tl .dt small{display:block;font-family:var(--fn);font-size:10px;color:var(--ink3);margin-top:2px}
 .tl.prob{background:linear-gradient(90deg,var(--red-bg),transparent 40%)}
+.tema{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);color:var(--cream);width:34px;height:34px;border-radius:6px;font-size:15px;line-height:1}
+.tema:hover{background:rgba(255,255,255,.2)}
+.top{border-bottom:1px solid var(--border2)}
+.top h1{font-weight:500;font-size:19px;letter-spacing:-.01em}
+.top h1 .pr{color:var(--acc)}
+.top .sub{letter-spacing:.04em;font-size:11px;color:var(--ink3);text-transform:none}
+.top .cur{color:var(--acc);animation:pisca 1.1s steps(1) infinite}
+@keyframes pisca{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.top .cur{animation:none}}
+:root:not([data-theme="dark"]) .top .sub{color:#a9b4c2}
+:root:not([data-theme="dark"]) .top h1 .pr,:root:not([data-theme="dark"]) .top .cur{color:#7ee787}
+.ph h2{font-weight:600;font-size:23px;letter-spacing:-.02em}
+.ph h2::before{content:'# ';color:var(--acc)}
+.sec{text-transform:none;letter-spacing:0;font-size:12px}
+.sec::before{content:'//';color:var(--acc);font-weight:500}
+.kpi{border-top:2px solid var(--c1);border-radius:6px}.kpi.alert{border-top-color:var(--st-crit)}
+.kpi .v{font-size:28px;font-weight:600;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.kpi .l{font-size:11px}
+.tab{border-radius:6px;font-size:12.5px}
+.tab.on{background:var(--surface);color:var(--acc);box-shadow:inset 0 -2px 0 var(--acc)}
+:root:not([data-theme="dark"]) .tab.on{background:var(--navy);color:#7ee787}
+.btn{border-radius:6px;font-size:12.5px}
+.btn.p{background:var(--acc);border-color:var(--acc);color:#0d1117;font-weight:600}
+.bd{border-radius:4px;font-weight:500}
+.cd,.tl .dt,.cic-p .col .n,.fase b{font-weight:600;letter-spacing:-.03em}
+.cd{font-size:17px}.tl .dt{font-size:15px}.cic-p .col .n{font-size:22px}.fase b{font-size:14px}
+.md h3{font-size:19px;font-weight:600}
+.card{border-radius:8px}
+.ch{display:grid;grid-template-columns:minmax(90px,34%) 1fr 48px;align-items:center;gap:10px;font-size:12.5px;padding:4px 0}
+.ch .lb{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink2)}
+.ch .tr{height:14px;position:relative;border-left:1px solid var(--grid);background:repeating-linear-gradient(90deg,transparent 0 calc(25% - 1px),var(--grid) calc(25% - 1px) 25%)}
+.ch .tr i{position:absolute;left:0;top:0;bottom:0;background:var(--c1);border-radius:0 4px 4px 0;min-width:2px}
+.ch .pv{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink)}
+.ch:hover .tr i{filter:brightness(1.15)}
+.cols{display:flex;align-items:flex-end;gap:10px;height:150px;border-bottom:1px solid var(--grid);padding:0 4px;background:repeating-linear-gradient(0deg,transparent 0 calc(25% - 1px),var(--grid) calc(25% - 1px) 25%)}
+.cols .c{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%}
+.cols .c i{display:block;width:min(36px,70%);background:var(--c1);border-radius:4px 4px 0 0;min-height:2px}
+.cols .c b{font-size:12px;font-variant-numeric:tabular-nums;margin-bottom:3px;color:var(--ink)}
+.cols-l{display:flex;gap:10px;padding:6px 4px 0}.cols-l span{flex:1;text-align:center;font-size:10.5px;color:var(--ink3);line-height:1.2}
+.ind{padding:10px 0;border-bottom:1px solid var(--border)}.ind:last-of-type{border-bottom:none}
+.ind h5{font-size:13px;font-weight:600;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;margin-bottom:4px}
+.ind h5 small{font-weight:400;color:var(--ink3);font-size:11.5px}
+.ind .ch{grid-template-columns:92px 1fr 72px}
+main a{color:var(--c1)}
+:root:not([data-theme="dark"]) .btn.p{color:#fff}
+.top a.back{white-space:nowrap}
+@media (max-width:640px){.top .sub,.sync{display:none}}
+.ind .tr .mt{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink);margin-left:-1px}
+.lg{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--ink2);margin-bottom:6px}
+.lg span{display:inline-flex;align-items:center;gap:6px}.lg i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.lg i.m{width:2px;height:14px;border-radius:0;background:var(--ink)}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex-shrink:0;vertical-align:-1px}
+details.tb{margin-top:8px}details.tb summary{font-size:12px;color:var(--ink3);cursor:pointer}
+details.tb table{margin-top:6px}
+#tip{position:fixed;z-index:70;pointer-events:none;background:var(--surface);color:var(--ink);border:1px solid var(--border2);box-shadow:0 4px 16px rgba(0,0,0,.25);border-radius:6px;padding:7px 10px;font-size:12px;line-height:1.4;opacity:0;transition:opacity .12s;max-width:260px}
+#tip.on{opacity:1}
+@media (max-width:640px){.top h1{font-size:15px}.ph h2{font-size:20px}.kpi .v{font-size:24px}}
+@media print{#tip,.tema{display:none!important}}
 .only-print{display:none}
 @media print{.top,.tabs,.banner,.np,.x,.btn{display:none!important}body{background:#fff}.card{box-shadow:none;break-inside:avoid}main{padding:0}.only-print{display:block}}
 @media (max-width:900px){.cic-p{grid-template-columns:repeat(4,1fr)}.boxes{grid-template-columns:repeat(3,1fr)}}
@@ -170,16 +247,19 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 <body>
 <div class="top">
   <a class="back" href="index.html">&#8592; Hub</a>
-  <div class="tt"><h1>Gestão de Implantação</h1><div class="sub">TECNOLOGIA • PROCESSOS • LOJAS</div></div>
+  <div class="tt"><h1><span class="pr">&gt;</span> gestão_de_implantação<span class="cur">_</span></h1><div class="sub">// tecnologia · processos · lojas</div></div>
   <div class="sync" id="sync">—</div>
+  <button class="tema" id="tema" onclick="trocarTema()" title="Modo claro / escuro" aria-label="Alternar modo claro ou escuro">☾</button>
 </div>
 <nav class="tabs">
   <button class="tab on" data-p="painel">Painel</button>
   <button class="tab" data-p="impl">Implantações</button>
   <button class="tab" data-p="lojas">Lojas</button>
   <button class="tab" data-p="pend">Pendências e TI</button>
+  <button class="tab" data-p="diario">Checklist diário</button>
   <button class="tab" data-p="trein">Treinamentos</button>
   <button class="tab" data-p="ind">Indicadores</button>
+  <button class="tab" data-p="melh">Melhorias</button>
 </nav>
 <main>
   <div id="login-banner" class="banner" style="display:none">Você não está conectada, então os dados ficam só neste aparelho. <a href="index.html">Entre no ORST Hub</a> para sincronizar na nuvem.</div>
@@ -188,6 +268,10 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
     <div class="ph"><div><h2>Painel de Tecnologia</h2><p id="hoje"></p></div>
       <div class="row"><button class="btn" onclick="copiarResumo()">Copiar resumo p/ WhatsApp</button><button class="btn p" onclick="formImpl()">+ Nova implantação</button></div></div>
     <div class="kpis" id="kpis"></div>
+    <div class="grid2">
+      <div class="card"><div class="sec">Avanço por implantação<span class="sp"></span><span class="meta" style="text-transform:none;letter-spacing:0;font-weight:400">% das etapas</span></div><div id="pn-g-avanco"></div></div>
+      <div class="card"><div class="sec">Pendências abertas por prioridade</div><div id="pn-g-prio"></div></div>
+    </div>
     <div class="card"><div class="sec">Ciclo de implantação ORST</div><div class="cic-p" id="pn-ciclo"></div></div>
     <div class="grid2">
       <div class="card"><div class="sec">Próximas datas</div><div id="pn-agenda"></div></div>
@@ -238,10 +322,23 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
     <div class="ph"><div><h2>Indicadores de desempenho</h2><p>Avanço, tempo, pendências, chamados, treinamentos e resultados.</p></div></div>
     <div id="ind-view"></div>
   </section>
+
+  <section class="page" id="p-diario">
+    <div class="ph"><div><h2>Checklist diário com o TI</h2><p>Mensagens enviadas para a equipe de TI e o que cobrar a cada dia para os projetos andarem.</p></div>
+      <div class="row"><button class="btn" onclick="copiarDiario()">Copiar checklist p/ WhatsApp</button><button class="btn p" onclick="formMsg()">+ Mensagem enviada</button></div></div>
+    <div id="diario-view"></div>
+  </section>
+
+  <section class="page" id="p-melh">
+    <div class="ph"><div><h2>Melhorias dos aplicativos</h2><p>Ideias e ajustes para cada função dos apps. Anote aqui, acompanhe até ficar pronto.</p></div>
+      <button class="btn p" onclick="formMelhoria()">+ Nova melhoria</button></div>
+    <div id="melh-view"></div>
+  </section>
 </main>
 
 <div class="mb" id="mb" onclick="if(event.target===this)fecha()"><div class="md" id="md"></div></div>
 <div class="toast" id="toast"></div>
+<div id="tip" role="tooltip"></div>
 
 <script src="orst-telemetria.js" data-app="implantacao"></script>
 <script>window.ORST_INSTALAR={nome:'ORST Hub',icone:'icon-192.png',cor:'#0d2d4f',fundo:'#f5f0e8',chave:'orst-hub'}</script>
@@ -274,7 +371,9 @@ var ST_CHAM=['Enviado','Em correção','Em teste','Resolvido'];
 var PRIOS=['Crítica','Alta','Média','Baixa'];
 var TIPOS_PEND=['Erro','Melhoria','Dificuldade','Dúvida'];
 var PUBLICOS=['Funcionários','Gestores','Funcionários e gestores'];
-var COR={'Diagnóstico':'b-gray','Planejamento':'b-gray','Configuração e testes':'b-blue','Treinamento':'b-amber','Operação assistida':'b-purple','Validação':'b-purple','Melhoria contínua':'b-green','Pausada':'b-red',
+var APPS=['ORST Hub — Financeiro','ORST Hub — Implantação','ORST Hub — Vendas','ORST Hub — Usabilidade','ORST Dona','ORST CAFÉ','Site / divulgação','Outro'];
+var ST_MELH=['Ideia','Planejada','Em andamento','Feita'];
+var COR={'Ideia':'b-gray','Planejada':'b-blue','Em andamento':'b-amber','Feita':'b-green','Diagnóstico':'b-gray','Planejamento':'b-gray','Configuração e testes':'b-blue','Treinamento':'b-amber','Operação assistida':'b-purple','Validação':'b-purple','Melhoria contínua':'b-green','Pausada':'b-red',
   'Não iniciada':'b-gray','Em implantação':'b-blue','Validada':'b-green',
   'Aberta':'b-red','Encaminhada ao TI':'b-amber','Resolvida':'b-green',
   'Enviado':'b-amber','Em correção':'b-blue','Em teste':'b-purple','Resolvido':'b-green',
@@ -347,11 +446,13 @@ function seed(){
         lojas:[{lojaId:cp,status:'Em implantação',previstos:''}],
         historico:[{d:'2026-11-30',txt:'Testes do Fênix iniciados em CP.'}]})
     ],
-    trein:[], pend:[], chamados:[]};
+    trein:[], pend:[], chamados:[], melhorias:[], msgs:[], rotinaFeita:{},
+    rotina:[{id:'r1',txt:'Conferir chamados em aberto e cobrar retorno do TI'},{id:'r2',txt:'Ver pendências críticas e altas'},{id:'r3',txt:'Atualizar as etapas das implantações do dia'}]};
 }
 function norm(s){
-  s=s||{}; ['lojas','pessoas','impl','trein','pend','chamados','hist'].forEach(function(k){ if(!Array.isArray(s[k])) s[k]=[]; });
+  s=s||{}; ['lojas','pessoas','impl','trein','pend','chamados','hist','melhorias','msgs','rotina'].forEach(function(k){ if(!Array.isArray(s[k])) s[k]=[]; });
   if(s.eu==null) s.eu='Bruna';
+  if(!s.rotinaFeita||typeof s.rotinaFeita!=='object') s.rotinaFeita={};
   s.impl=s.impl.map(novaImpl);
   // versões anteriores guardavam o histórico dentro de cada implantação
   s.impl.forEach(function(p){ (p.historico||[]).forEach(function(h){ s.hist.push({id:uid(),d:h.d,implId:p.id,lojaId:p.lojas.length===1?p.lojas[0].lojaId:'',autor:s.eu,tipo:'Observação',txt:h.txt}); }); p.historico=[]; });
@@ -450,10 +551,54 @@ function tempoImpl(){ return media(S.impl.filter(function(p){return p.concluida&
 // ================= RENDER =================
 function render(){
   $('hoje').textContent=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long',year:'numeric'});
-  renderPainel(); renderImpl(); renderLojas(); renderPend(); renderTrein(); renderInd();
+  renderPainel(); renderImpl(); renderLojas(); renderPend(); renderTrein(); renderInd(); renderMelh(); renderDiario();
 }
-function kpi(v,l,alerta){ return '<div class="kpi'+(alerta&&v>0?' alert':'')+'"><div class="v">'+(typeof v==='number'?pad2(v):v)+'</div><div class="l">'+l+'</div></div>'; }
+function kpi(v,l,alerta){ return '<div class="kpi'+(alerta&&v>0?' alert':'')+'"><div class="v">'+v+'</div><div class="l">'+l+'</div></div>'; }
 function stat(l,v){ return '<div class="stat"><span>'+l+'</span><b>'+v+'</b></div>'; }
+// ================= GRAFICOS =================
+function att(t){ return esc(t).replace(/"/g,'&quot;'); }
+function gBarras(itens,o){ o=o||{};
+  if(!itens.length) return '<div class="empty">'+(o.vazio||'Sem dados ainda.')+'</div>';
+  var mx=o.max||Math.max.apply(null,itens.map(function(x){return x.v;}).concat([1]));
+  return '<div role="img" aria-label="'+att(o.titulo||'Gráfico de barras')+'">'+itens.map(function(x){
+    return '<div class="ch'+(x.click?' click':'')+'" data-tip="'+att(x.tip||(x.nome+': '+(x.txt!=null?x.txt:x.v)))+'"'+(x.click?' onclick="'+x.click+'"':'')+'><span class="lb">'+(x.dot?'<span class="dot" style="background:'+x.dot+';margin-right:6px"></span>':'')+esc(x.nome)+'</span><div class="tr"><i style="width:'+(mx?Math.max(0,x.v)*100/mx:0)+'%'+(x.cor?';background:'+x.cor:'')+'"></i></div><span class="pv">'+(x.txt!=null?x.txt:x.v)+'</span></div>';
+  }).join('')+'</div>';
+}
+function gColunas(itens,titulo){
+  var mx=Math.max.apply(null,itens.map(function(x){return x.v;}).concat([1]));
+  return '<div role="img" aria-label="'+att(titulo)+'"><div class="cols">'+itens.map(function(x){
+    return '<div class="c" data-tip="'+att(x.nome+': '+x.v+(x.v===1?' loja':' lojas'))+'"><b>'+x.v+'</b><i style="height:'+(x.v*100/mx)+'%"></i></div>'; }).join('')+
+    '</div><div class="cols-l">'+itens.map(function(x){return '<span>'+esc(x.nome)+'</span>';}).join('')+'</div></div>';
+}
+function tabelaSimples(cab,linhas){ return '<details class="tb"><summary>Ver como tabela</summary><div class="tw"><table><thead><tr>'+cab.map(function(c,k){return '<th'+(k?' class="n"':'')+'>'+esc(c)+'</th>';}).join('')+'</tr></thead><tbody>'+
+  linhas.map(function(l){return '<tr>'+l.map(function(c,k){return '<td'+(k?' class="n"':'')+'>'+esc(c)+'</td>';}).join('')+'</tr>';}).join('')+'</tbody></table></div></details>'; }
+function gDupla(titulo,sub,a,b,click){ // a,b: {nome,pct,txt}
+  function lin(x,cor){ return '<div class="ch" data-tip="'+att(x.nome+': '+x.txt)+'"><span class="lb">'+esc(x.nome)+'</span><div class="tr"><i style="width:'+(x.pct==null?0:x.pct)+'%;background:'+cor+'"></i></div><span class="pv">'+(x.pct==null?'—':x.pct+'%')+'</span></div>'; }
+  return '<div class="ind'+(click?' click':'')+'"'+(click?' onclick="'+click+'"':'')+'><h5>'+esc(titulo)+(sub?' <small>'+sub+'</small>':'')+'</h5>'+lin(a,'var(--c1)')+lin(b,'var(--c2)')+'</div>';
+}
+var LG_LT='<div class="lg"><span><i style="background:var(--c1)"></i>Lojas implantadas</span><span><i style="background:var(--c2)"></i>Pessoas treinadas</span></div>';
+function pctImplLojas(p){ if(!p.lojas.length) return null; return Math.round(p.lojas.reduce(function(a,l){return a+(p.concluida?100:(PESO_LOJA[l.status]||0));},0)/p.lojas.length); }
+var COR_PRIO={'Crítica':'var(--st-crit)','Alta':'var(--st-serious)','Média':'var(--st-warn)','Baixa':'var(--st-good)'};
+function numInd(v){ var n=parseFloat(String(v==null?'':v).replace(',','.')); return isNaN(n)?null:n; }
+function gIndicador(x){
+  var a=numInd(x.i.antes), b=numInd(x.i.atual), m=numInd(x.i.meta);
+  var h='<div class="ind"><h5>'+esc(x.i.nome)+' <small>'+esc(x.p.nome)+(x.i.melhor==='maior'?' · quanto maior, melhor':' · quanto menor, melhor')+'</small><span class="sp"></span>'+leitura(x.i)+'</h5>';
+  if(a==null&&b==null) return h+'<div class="meta">Preencha os valores para ver o gráfico.</div></div>';
+  var mx=Math.max(a||0,b||0,m||0)||1, mt=m!=null?'<span class="mt" style="left:'+(m*100/mx)+'%"></span>':'';
+  function lin(nome,v,raw,cor){ return '<div class="ch" data-tip="'+att(nome+': '+(raw||'—')+(m!=null?' · meta '+x.i.meta:''))+'"><span class="lb">'+nome+'</span><div class="tr"><i style="width:'+((v||0)*100/mx)+'%;background:'+cor+'"></i>'+mt+'</div><span class="pv">'+esc(raw||'—')+'</span></div>'; }
+  return h+lin('Antes',a,x.i.antes,'var(--c2)')+lin('Atual',b,x.i.atual,'var(--c1)')+'</div>';
+}
+(function(){ var tip=null;
+  function pos(e){ var w=tip.offsetWidth,h=tip.offsetHeight,x=e.clientX+14,y=e.clientY+14; if(x+w>innerWidth-8) x=e.clientX-w-14; if(y+h>innerHeight-8) y=e.clientY-h-14; tip.style.left=Math.max(8,x)+'px'; tip.style.top=Math.max(8,y)+'px'; }
+  document.addEventListener('mouseover',function(e){ tip=tip||document.getElementById('tip'); var t=e.target.closest&&e.target.closest('[data-tip]'); if(!t||!tip){ if(tip) tip.classList.remove('on'); return; } tip.textContent=t.getAttribute('data-tip'); tip.classList.add('on'); pos(e); });
+  document.addEventListener('mousemove',function(e){ if(tip&&tip.classList.contains('on')) pos(e); });
+  document.addEventListener('scroll',function(){ if(tip) tip.classList.remove('on'); },true);
+})();
+function temaAtual(){ return document.documentElement.getAttribute('data-theme')==='light'?'light':'dark'; }
+function iconeTema(){ var b=document.getElementById('tema'); if(b) b.textContent=temaAtual()==='dark'?'☀':'☾'; }
+function trocarTema(){ var n=temaAtual()==='dark'?'light':'dark'; document.documentElement.setAttribute('data-theme',n); try{localStorage.setItem('orst_impl_tema',n);}catch(e){} iconeTema(); }
+document.addEventListener('DOMContentLoaded',iconeTema);
+
 function renderPainel(){
   var I=S.impl, at=I.filter(function(p){return !p.concluida&&!p.pausada;});
   var vin=vinculos();
@@ -464,8 +609,14 @@ function renderPainel(){
     return '<div class="col" title="'+esc(c[1])+'"><h4>'+(k+1)+'. '+esc(c[0])+'</h4><div class="n">'+l.length+'</div>'+
       l.map(function(p){ var s=stats(p); return '<span class="it" onclick="abrir(\''+p.id+'\')">'+esc(p.nome)+(p.pausada?' <span class="bd b-red">Pausada</span>':'')+'<div class="bar" style="margin:4px 0 0"><i style="width:'+s.pct+'%"></i></div></span>'; }).join('')+'</div>'; }).join('');
   var ev=eventos().filter(function(e){return dias(e.d)>=-7;}).slice(0,8);
+  var av=I.filter(function(p){return !p.concluida;}).map(function(p){ var s=stats(p); return {nome:p.nome,v:s.pct,txt:s.pct+'%',tip:p.nome+' — '+s.pct+'% das etapas · '+s.misOk+'/'+s.mis+' missões · fase: '+p.fase,click:"abrir('"+p.id+"')"}; });
+  $('pn-g-avanco').innerHTML=gBarras(av,{max:100,titulo:'Avanço por implantação',vazio:'Nenhuma implantação em andamento.'})+
+    (av.length?tabelaSimples(['Implantação','% concluído'],av.map(function(x){return [x.nome,x.txt];})):'');
+  var pr=PRIOS.map(function(p){ var n=pendAbertas(function(x){return x.prioridade===p;}).length; return {nome:p,v:n,dot:COR_PRIO[p],cor:COR_PRIO[p],tip:p+': '+n+' pendência(s) em aberto',click:"irAba('pend')"}; });
+  $('pn-g-prio').innerHTML=gBarras(pr,{titulo:'Pendências abertas por prioridade'})+tabelaSimples(['Prioridade','Em aberto'],pr.map(function(x){return [x.nome,x.v];}));
   $('pn-agenda').innerHTML=ev.length? ev.map(function(e){return '<div class="li click" onclick="abrir(\''+e.p+'\')">'+cdHtml(e.d)+'<div>'+esc(e.t)+'</div></div>';}).join('') : '<div class="empty">Nada agendado.</div>';
-  $('pn-lojas').innerHTML=ST_LOJA.map(function(st){ return stat(bd(st),vin.filter(function(x){return x.st===st;}).length); }).join('')+
+  var lj=ST_LOJA.map(function(st){ return {nome:st,v:vin.filter(function(x){return x.st===st;}).length}; });
+  $('pn-lojas').innerHTML=gColunas(lj,'Lojas por situação')+tabelaSimples(['Situação','Lojas'],lj.map(function(x){return [x.nome,x.v];}))+
     stat('<span class="bd b-red">Com pendências abertas</span>',S.lojas.filter(function(l){return pendAbertas(function(x){return x.lojaId===l.id;}).length;}).length)+
     '<div class="meta" style="margin-top:6px">Contagem de lojas por situação, somando todas as implantações. <a href="#" onclick="irAba(\'lojas\');return false">Ver por loja →</a></div>';
   var crit=pendAbertas(function(x){return x.prioridade==='Crítica'||x.prioridade==='Alta';});
@@ -505,6 +656,11 @@ function renderImpl(){
     stat('Pessoas treinadas',s.trein+(s.prev?' de '+s.prev+' ('+s.taxa+'%)':''))+
     stat('Pendências abertas',s.abertas+' de '+s.pend)+stat('Chamados TI',s.cham+(s.cham?' ('+s.chamAb+' em aberto)':''))+
     stat('Tempo médio dos chamados',s.chamTempo==null?'—':s.chamTempo+' dia(s)')+stat('Lojas validadas',s.lojasVal+' de '+p.lojas.length)+'</div></div>';
+  if(p.lojas.length){ var pl=pctImplLojas(p);
+    h+='<div class="card"><div class="sec">Lojas e pessoas treinadas<span class="sp"></span><span class="meta" style="font-weight:400">'+(pl==null?'':pl+'% das lojas')+(s.taxa!=null?' · '+s.taxa+'% treinadas':'')+'</span></div>'+LG_LT+
+      p.lojas.map(function(l){ var pc=p.concluida?100:(PESO_LOJA[l.status]||0), st=p.concluida?'Validada':l.status, tr=treinadas(id,l.lojaId), pv=+l.previstos||0, tx=pv?Math.min(100,Math.round(tr*100/pv)):null;
+        return gDupla(nomeLoja(l.lojaId),esc(st),{nome:'Implantação',pct:pc,txt:st+' ('+pc+'%)'},{nome:'Treinadas',pct:tx,txt:pv?tr+' de '+pv+' pessoas':tr+' treinada(s) — sem previsão'}); }).join('')+
+      tabelaSimples(['Loja','Situação','% implantação','Treinadas','Previstas'],p.lojas.map(function(l){ var st=p.concluida?'Validada':l.status; return [nomeLoja(l.lojaId),st,(p.concluida?100:(PESO_LOJA[l.status]||0))+'%',treinadas(id,l.lojaId),+l.previstos||'—']; }))+'</div>'; }
   // Missões
   h+='<div class="card"><div class="sec">Missões<span class="sp"></span><button class="btn sm p" onclick="formMissao(\''+id+'\')">+ Missão</button></div>'+
     '<p class="meta" style="margin-bottom:10px">Missão é um objetivo específico dentro da implantação, com prazo e resultado esperado. As etapas são as atividades para cumpri-la.</p>'+
@@ -642,12 +798,18 @@ function renderInd(){
     kpi(prev?Math.min(100,Math.round(tr*100/prev))+'%':'—','Taxa de conclusão dos treinamentos')+
     kpi(S.impl.filter(function(p){return p.concluida;}).length,'Concluídas e validadas')+'</div>';
   h+='<p class="meta" style="margin:-8px 0 16px">Tempo médio de implantação considera só as concluídas (início → validação)'+(andamento!=null?'; as em andamento estão, em média, há '+andamento+' dia(s) abertas':'')+'. Taxa de treinamentos = pessoas treinadas ÷ previstas ('+tr+' de '+prev+'). Chamados em aberto: '+chAb+'.</p>';
+  h+='<div class="card"><div class="sec">Lojas e pessoas treinadas por implantação</div>'+(S.impl.length?LG_LT+S.impl.map(function(p){ var s=stats(p), pl=pctImplLojas(p);
+      return gDupla(p.nome,esc(p.fase)+' · '+p.lojas.length+' loja(s)',{nome:'Lojas',pct:pl,txt:pl==null?'nenhuma loja vinculada':pl+'% (média das '+p.lojas.length+' lojas) · '+s.lojasVal+' validada(s)'},
+        {nome:'Treinadas',pct:s.taxa,txt:s.prev?s.trein+' de '+s.prev+' pessoas ('+s.taxa+'%)':s.trein+' treinada(s) — informe as pessoas previstas nas lojas'},"abrir('"+p.id+"')"); }).join('')+
+    tabelaSimples(['Implantação','% lojas','Treinadas','Previstas','% treinadas'],S.impl.map(function(p){ var s=stats(p), pl=pctImplLojas(p); return [p.nome,pl==null?'—':pl+'%',s.trein,s.prev||'—',s.taxa==null?'—':s.taxa+'%']; })):'<div class="empty">Nenhuma implantação.</div>')+'</div>';
   // por loja
-  h+='<div class="card"><div class="sec">Percentual de implantação por loja</div>'+(S.lojas.map(function(l){ var r=pctLoja(l.id);
-      return '<div class="hbar"><span>'+esc(l.nome)+'</span><div class="tr"><i style="width:'+(r?r.pct:0)+'%"></i></div><span class="pv">'+(r?r.pct+'%':'—')+'</span></div>'; }).join('')||'<div class="empty">Cadastre lojas.</div>')+
+  h+='<div class="card"><div class="sec">Percentual de implantação por loja</div>'+(S.lojas.length?gBarras(S.lojas.map(function(l){ var r=pctLoja(l.id);
+      return {nome:l.nome,v:r?r.pct:0,txt:r?r.pct+'%':'—',tip:l.nome+': '+(r?r.pct+'% (média de '+r.n+' implantação(ões))':'sem implantação')}; }),{max:100,titulo:'Percentual de implantação por loja'}):'<div class="empty">Cadastre lojas.</div>')+
     '<p class="meta" style="margin-top:8px">Não iniciada 0% · Em implantação 25% · Treinamento 50% · Operação assistida 75% · Validada 100%. Média das implantações da loja.</p></div>';
   // pendências / chamados
   var tc=tempoCham(S.chamados);
+  var sp=ST_PEND.map(function(st){return {nome:st,v:S.pend.filter(function(x){return x.status===st;}).length};}), sc=ST_CHAM.map(function(st){return {nome:st,v:S.chamados.filter(function(x){return x.status===st;}).length};});
+  h+='<div class="grid2"><div class="card"><div class="sec">Pendências por situação</div>'+gBarras(sp,{titulo:'Pendências por situação'})+'</div><div class="card"><div class="sec">Chamados TI por situação</div>'+gBarras(sc,{titulo:'Chamados TI por situação'})+'</div></div>';
   h+='<div class="grid2"><div class="card"><div class="sec">Pendências</div>'+ST_PEND.map(function(st){ return stat(bd(st),S.pend.filter(function(x){return x.status===st;}).length); }).join('')+
     PRIOS.map(function(pr){ return stat(pr+' em aberto',pendAbertas(function(x){return x.prioridade===pr;}).length); }).join('')+
     TIPOS_PEND.map(function(t){ return stat(t+' (total)',S.pend.filter(function(x){return x.tipo===t;}).length); }).join('')+'</div>'+
@@ -658,8 +820,8 @@ function renderInd(){
     S.impl.map(function(p){ var s=stats(p); return '<tr class="click" onclick="abrir(\''+p.id+'\')"><td>'+esc(p.nome)+'</td><td>'+bd(situacao(p))+'</td><td class="n">'+s.misOk+'/'+s.mis+'</td><td class="n">'+s.pct+'%</td><td class="n">'+s.trein+(s.prev?'/'+s.prev:'')+'</td><td class="n">'+s.abertas+'</td><td class="n">'+s.cham+'</td><td class="n">'+s.lojasVal+'/'+p.lojas.length+'</td></tr>'; }).join('')+
     '</tbody></table></div></div>';
   var inds=[]; S.impl.forEach(function(p){ p.indicadores.forEach(function(i){ inds.push({p:p,i:i}); }); });
-  h+='<div class="card"><div class="sec">Resultados antes × depois</div>'+(inds.length? '<div class="tw"><table><thead><tr><th>Implantação</th><th>Indicador</th><th class="n">Antes</th><th class="n">Atual</th><th class="n">Meta</th><th>Leitura</th></tr></thead><tbody>'+
-    inds.map(function(x){ return '<tr><td>'+esc(x.p.nome)+'</td><td>'+esc(x.i.nome)+'</td><td class="n">'+esc(x.i.antes||'—')+'</td><td class="n">'+esc(x.i.atual||'—')+'</td><td class="n">'+esc(x.i.meta||'—')+'</td><td>'+leitura(x.i)+'</td></tr>'; }).join('')+'</tbody></table></div>'
+  h+='<div class="card"><div class="sec">Resultados antes × depois</div>'+(inds.length? '<div class="lg"><span><i style="background:var(--c2)"></i>Antes</span><span><i style="background:var(--c1)"></i>Atual</span><span><i class="m"></i>Meta</span></div>'+inds.map(gIndicador).join('')+'<details class="tb"><summary>Ver como tabela</summary><div class="tw"><table><thead><tr><th>Implantação</th><th>Indicador</th><th class="n">Antes</th><th class="n">Atual</th><th class="n">Meta</th><th>Leitura</th></tr></thead><tbody>'+
+    inds.map(function(x){ return '<tr><td>'+esc(x.p.nome)+'</td><td>'+esc(x.i.nome)+'</td><td class="n">'+esc(x.i.antes||'—')+'</td><td class="n">'+esc(x.i.atual||'—')+'</td><td class="n">'+esc(x.i.meta||'—')+'</td><td>'+leitura(x.i)+'</td></tr>'; }).join('')+'</tbody></table></div></details>'
     : '<div class="empty">Nenhum indicador de resultado cadastrado.</div>')+'</div>';
   $('ind-view').innerHTML=h;
 }
@@ -906,6 +1068,93 @@ function formChamado(id,pendId){
     function(){ if(!v('f-t')){ aviso('Informe o título.'); return false; }
       Object.assign(c,{titulo:v('f-t'),desc:v('f-d'),numero:v('f-nu'),prioridade:v('f-pr'),status:v('f-st'),enviadoEm:v('f-en'),implId:v('f-im'),retorno:v('f-rt')}); sincCham(c); });
 }
+// ================= CHECKLIST DIARIO =================
+var DIA=null;
+function diaSel(){ return DIA||hojeISO(); }
+function mudaDia(n){ var d=new Date(diaSel()+'T12:00:00'); d.setDate(d.getDate()+n); DIA=d.toISOString().slice(0,10); if(DIA===hojeISO()) DIA=null; renderDiario(); }
+function rotFeita(d){ return S.rotinaFeita[d]||[]; }
+function togRot(id){ var d=diaSel(), l=rotFeita(d).slice(), k=l.indexOf(id); if(k<0) l.push(id); else l.splice(k,1); S.rotinaFeita[d]=l; salvar(); }
+function togMsg(id){ var m=acha('msgs',id); m.ok=!m.ok; m.okEm=m.ok?hojeISO():''; salvar(); }
+function msgLinha(m,atraso){
+  return '<div class="chk'+(m.ok?' done':'')+'"><input type="checkbox" '+(m.ok?'checked':'')+' onchange="togMsg(\''+m.id+'\')" title="Marcar como respondido/resolvido">'+
+    '<div class="t"><div>'+esc(m.msg)+'</div><div class="meta">Para <b>'+esc(m.para||'TI')+'</b>'+(m.implId?' · '+esc(nomeImpl(m.implId)):'')+(m.prazo?' · retorno até '+fmt(m.prazo):'')+
+    (atraso?' · <span class="nok">enviada em '+fmt(m.d)+' ('+(-dias(m.d))+' dia(s) sem retorno)</span>':'')+(m.resposta?' · resposta: '+esc(m.resposta):'')+(m.ok&&m.okEm?' · resolvida em '+fmt(m.okEm):'')+'</div></div>'+
+    '<button class="x" title="Copiar mensagem" onclick="copiar(acha(\'msgs\',\''+m.id+'\').msg,\'Mensagem copiada\')">⧉</button><button class="x" title="Editar" onclick="formMsg(\''+m.id+'\')">✎</button><button class="x" title="Excluir" onclick="apagar(\'msgs\',\''+m.id+'\')">×</button></div>';
+}
+function renderDiario(){
+  var d=diaSel(), hoje=d===hojeISO(), feitas=rotFeita(d), doDia=S.msgs.filter(function(m){return m.d===d;}),
+      atras=hoje?S.msgs.filter(function(m){return !m.ok&&m.d<d;}).sort(function(a,b){return a.d<b.d?-1:1;}):[];
+  var tot=S.rotina.length+doDia.length+atras.length, ok=S.rotina.filter(function(r){return feitas.indexOf(r.id)>=0;}).length+doDia.filter(function(m){return m.ok;}).length;
+  var pc=tot?Math.round(ok*100/tot):0;
+  var h='<div class="card"><div class="row"><button class="btn sm" onclick="mudaDia(-1)">← Dia anterior</button><div class="sp" style="text-align:center"><b>'+(hoje?'Hoje, ':'')+new Date(d+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long'})+'</b></div>'+
+    '<button class="btn sm" onclick="mudaDia(1)"'+(hoje?' disabled':'')+'>Próximo dia →</button>'+(hoje?'':'<button class="btn sm" onclick="DIA=null;renderDiario()">Hoje</button>')+'</div>'+
+    gBarras([{nome:'Checklist do dia',v:pc,txt:pc+'%',tip:ok+' de '+tot+' itens concluídos'}],{max:100,titulo:'Progresso do checklist do dia'})+'</div>';
+  h+='<div class="grid2"><div class="card"><div class="sec">Rotina diária<span class="sp"></span><button class="btn sm" onclick="formRotina()">Editar rotina</button></div>'+
+    (S.rotina.length?S.rotina.map(function(r){ var f=feitas.indexOf(r.id)>=0; return '<label class="chk'+(f?' done':'')+'"><input type="checkbox" '+(f?'checked':'')+' onchange="togRot(\''+r.id+'\')"><span class="t">'+esc(r.txt)+'</span></label>'; }).join(''):'<div class="empty">Sem rotina. Toque em “Editar rotina”.</div>')+
+    '<p class="meta" style="margin-top:8px">A rotina se repete todo dia e começa desmarcada.</p></div>'+
+    '<div class="card"><div class="sec">Sem retorno de dias anteriores<span class="sp"></span><span class="meta" style="font-weight:400">'+atras.length+'</span></div>'+
+    (hoje?(atras.length?atras.map(function(m){return msgLinha(m,true);}).join(''):'<div class="empty">Tudo respondido. 👏</div>'):'<div class="empty">Aparece só no dia de hoje.</div>')+'</div></div>';
+  h+='<div class="card"><div class="sec">Mensagens enviadas ao TI neste dia<span class="sp"></span><button class="btn sm p" onclick="formMsg()">+ Mensagem</button></div>'+
+    (doDia.length?doDia.map(function(m){return msgLinha(m,false);}).join(''):'<div class="empty">Nenhuma mensagem registrada neste dia.</div>')+
+    '<p class="meta" style="margin-top:8px">Marque o quadradinho quando o TI responder ou resolver. O que ficar sem marcar aparece nos próximos dias até ser resolvido.</p></div>';
+  $('diario-view').innerHTML=h;
+}
+function formMsg(id){
+  var m=id?acha('msgs',id):{d:diaSel(),para:'',msg:'',implId:'',prazo:'',resposta:''};
+  abre(id?'Editar mensagem':'Mensagem enviada ao TI',
+    '<div class="f2">'+campo('Para quem (pessoa ou equipe)',inp('f-pa',m.para,'text','list="dl-pes" placeholder="Ex.: João — TI Sistemas"')+pessoasDl())+campo('Enviada em',inp('f-d',m.d,'date'))+'</div>'+
+    campo('Mensagem / o que foi pedido',ta('f-m',m.msg))+
+    '<div class="f2">'+campo('Implantação (opcional)',sel('f-im',implSel(m.implId)))+campo('Retorno esperado até (opcional)',inp('f-pz',m.prazo,'date'))+'</div>'+
+    campo('Resposta do TI (opcional)',inp('f-rs',m.resposta)),
+    function(){ if(!v('f-m')){ aviso('Escreva a mensagem.'); return false; }
+      var d={para:v('f-pa'),d:v('f-d')||hojeISO(),msg:v('f-m'),implId:v('f-im'),prazo:v('f-pz'),resposta:v('f-rs')};
+      if(id) Object.assign(m,d); else { d.id=uid(); d.ok=false; S.msgs.push(d); } });
+}
+function formRotina(){
+  abre('Rotina diária','<p class="meta" style="margin-bottom:10px">Um item por linha. Essa lista aparece todo dia para você ir marcando.</p>'+campo('Itens da rotina',ta('f-ro',S.rotina.map(function(r){return r.txt;}).join('\n'))),
+    function(){ var ant=S.rotina; S.rotina=v('f-ro').split('\n').map(function(t){return t.trim();}).filter(Boolean).map(function(t){ var e=ant.find(function(r){return r.txt===t;}); return {id:e?e.id:uid(),txt:t}; }); });
+}
+function copiarDiario(){
+  var d=diaSel(), f=rotFeita(d), t='*Checklist TI — '+fmt(d)+'*\n';
+  if(S.rotina.length) t+='\n*Rotina*\n'+S.rotina.map(function(r){return (f.indexOf(r.id)>=0?'✅ ':'⬜ ')+r.txt;}).join('\n')+'\n';
+  var ab=S.msgs.filter(function(m){return !m.ok&&m.d<=d;}), fe=S.msgs.filter(function(m){return m.ok&&m.okEm===d;});
+  if(ab.length) t+='\n*Aguardando retorno*\n'+ab.map(function(m){return '⬜ '+(m.para?m.para+': ':'')+m.msg+(m.implId?' ('+nomeImpl(m.implId)+')':'')+(m.d<d?' — desde '+fmt(m.d):'');}).join('\n')+'\n';
+  if(fe.length) t+='\n*Resolvido hoje*\n'+fe.map(function(m){return '✅ '+m.msg;}).join('\n')+'\n';
+  copiar(t,'Checklist copiado');
+}
+var FM={app:'',st:'abertas'};
+function setFM(k,val){ FM[k]=val; renderMelh(); }
+function renderMelh(){
+  var L=S.melhorias||[], ab=L.filter(function(x){return x.status!=='Feita';});
+  var porApp=APPS.map(function(a){ return {nome:a.replace('ORST Hub — ','Hub · '),v:ab.filter(function(x){return x.app===a;}).length,app:a}; }).filter(function(x){return x.v;});
+  var h='<div class="kpis" style="grid-template-columns:repeat(4,1fr)">'+ST_MELH.map(function(st){ return kpi(L.filter(function(x){return x.status===st;}).length,st); }).join('')+'</div>';
+  h+='<div class="card"><div class="sec">Melhorias em aberto por aplicativo</div>'+gBarras(porApp.map(function(x){return {nome:x.nome,v:x.v,tip:x.app+': '+x.v+' melhoria(s) em aberto',click:"setFM('app','"+x.app+"')"};}),{titulo:'Melhorias em aberto por aplicativo',vazio:'Nenhuma melhoria em aberto. Toque em “+ Nova melhoria”.'})+'</div>';
+  h+='<div class="filters"><select onchange="setFM(\'app\',this.value)"><option value="">Todos os aplicativos</option>'+opts(APPS,FM.app)+'</select>'+
+    '<select onchange="setFM(\'st\',this.value)">'+opts([['abertas','Em aberto'],['','Todas'],'Ideia','Planejada','Em andamento','Feita'],FM.st)+'</select></div>';
+  var F=L.filter(function(x){ return (!FM.app||x.app===FM.app)&&(FM.st==='abertas'?x.status!=='Feita':(!FM.st||x.status===FM.st)); })
+    .sort(function(a,b){ return APPS.indexOf(a.app)-APPS.indexOf(b.app) || (a.funcao||'').localeCompare(b.funcao||'') || PRIOS.indexOf(a.prioridade)-PRIOS.indexOf(b.prioridade); });
+  if(!F.length) h+='<div class="card empty">Nada por aqui com esse filtro.</div>';
+  var grupos={}; F.forEach(function(x){ (grupos[x.app]=grupos[x.app]||[]).push(x); });
+  APPS.forEach(function(a){ var g=grupos[a]; if(!g) return; var fu=null;
+    h+='<div class="card"><div class="sec">'+esc(a)+'<span class="sp"></span><span class="meta" style="font-weight:400">'+g.length+' item(ns)</span></div>'+
+      g.map(function(x){ var t=''; if(x.funcao!==fu){ fu=x.funcao; t='<div class="tl-m">'+esc(x.funcao||'Geral')+'</div>'; }
+        return t+'<div class="li"><span class="dot" title="Prioridade '+esc(x.prioridade)+'" style="background:'+COR_PRIO[x.prioridade]+'"></span><div class="sp"><div'+(x.status==='Feita'?' style="text-decoration:line-through;color:var(--ink3)"':'')+'>'+esc(x.desc)+'</div><div class="meta">'+esc(x.prioridade)+' · '+fmt(x.data)+(x.obs?' · '+esc(x.obs):'')+'</div></div>'+
+          '<select class="mini-s" onchange="setMelhSt(\''+x.id+'\',this.value)">'+opts(ST_MELH,x.status)+'</select>'+
+          '<button class="x" title="Editar" onclick="formMelhoria(\''+x.id+'\')">✎</button><button class="x" title="Excluir" onclick="apagar(\'melhorias\',\''+x.id+'\')">×</button></div>'; }).join('')+'</div>'; });
+  $('melh-view').innerHTML=h;
+}
+function setMelhSt(id,st){ var x=acha('melhorias',id); x.status=st; if(st==='Feita') x.feitaEm=hojeISO(); salvar(); toast(st==='Feita'?'Melhoria concluída ✔':'Situação atualizada'); }
+function formMelhoria(id){
+  var x=id?acha('melhorias',id):{app:FM.app||APPS[0],funcao:'',desc:'',prioridade:'Média',status:'Ideia',data:hojeISO(),obs:''};
+  abre(id?'Editar melhoria':'Nova melhoria',
+    '<div class="f2">'+campo('Aplicativo',sel('f-ap',opts(APPS,x.app)))+campo('Função / tela',inp('f-fu',x.funcao,'text','list="dl-fu" placeholder="Ex.: Agenda, Relatórios, Login"')+dl('dl-fu',(S.melhorias||[]).map(function(m){return m.funcao;})))+'</div>'+
+    campo('O que melhorar',ta('f-d',x.desc))+
+    '<div class="f3">'+campo('Prioridade',sel('f-pr',opts(PRIOS,x.prioridade)))+campo('Situação',sel('f-st',opts(ST_MELH,x.status)))+campo('Data',inp('f-dt',x.data,'date'))+'</div>'+
+    campo('Observação (opcional)',inp('f-ob',x.obs)),
+    function(){ if(!v('f-d')){ aviso('Descreva a melhoria.'); return false; }
+      var d={app:v('f-ap'),funcao:v('f-fu'),desc:v('f-d'),prioridade:v('f-pr'),status:v('f-st'),data:v('f-dt')||hojeISO(),obs:v('f-ob')};
+      if(id) Object.assign(x,d); else { d.id=uid(); S.melhorias.push(d); } });
+}
 function formLoja(id){
   var l=id?acha('lojas',id):{nome:'',cidade:'',contato:'',func:''};
   abre(id?'Editar loja':'Nova loja',campo('Nome da loja',inp('f-n',l.nome))+'<div class="f3">'+campo('Cidade',inp('f-c',l.cidade))+campo('Contato (gerente)',inp('f-ct',l.contato))+campo('Nº de funcionários',inp('f-fu',l.func,'number','min="0"'))+'</div>',
@@ -922,7 +1171,7 @@ document.addEventListener('keydown',function(e){ if(e.key==='Escape') fecha(); }
 // ================= TELEMETRIA (painel Usabilidade do Hub) =================
 (function(){
   if(!window.orstTelemetria) return;
-  var ABAS={painel:'Painel',impl:'Implantações',lojas:'Lojas',pend:'Pendências e TI',trein:'Treinamentos',ind:'Indicadores'};
+  var ABAS={painel:'Painel',impl:'Implantações',lojas:'Lojas',pend:'Pendências e TI',trein:'Treinamentos',ind:'Indicadores',melh:'Melhorias',diario:'Checklist diário'};
   var _ir=irAba; irAba=function(p){ var r=_ir.apply(this,arguments); if(ABAS[p]) orstTelemetria.evento(ABAS[p]); return r; };
   // Ações: registradas ao abrir o formulário/usar a função
   var ACOES={formImpl:'Cadastro de implantação',formMissao:'Missões',togEtapa:'Etapa concluída',formPend:'Pendência registrada',
