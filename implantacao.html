@@ -428,7 +428,7 @@ var TIPOS_IMPL=['Sistema','Processo','Melhoria'];
 var ST_PEND=['Aberta','Encaminhada ao TI','Resolvida'];
 var ST_CHAM=['Enviado','Em correção','Em teste','Resolvido'];
 var PRIOS=['Crítica','Alta','Média','Baixa'];
-var TIPOS_PEND=['Erro','Melhoria','Dificuldade','Dúvida'];
+var TIPOS_PEND=['Erro','Melhoria','Sugestão','Dificuldade','Dúvida'];
 var PUBLICOS=['Funcionários','Gestores','Funcionários e gestores'];
 var APPS=['ORST Hub — Financeiro','ORST Hub — Implantação','ORST Hub — Vendas','ORST Hub — Usabilidade','ORST Dona','ORST CAFÉ','Site / divulgação','Outro'];
 var ST_MELH=['Ideia','Planejada','Em andamento','Feita'];
@@ -846,6 +846,7 @@ function renderImpl0(){
         '<input id="ned-'+m.id+'" type="date" class="mini-s"><button class="btn sm" onclick="addEtapa(\''+id+'\',\''+m.id+'\')">+ Etapa</button>'+
         (m.etapas.length?'':'<button class="btn sm" onclick="togMissao(\''+id+'\',\''+m.id+'\')">'+(m.feita?'Reabrir':'Marcar concluída')+'</button>')+'</div></details>'; }).join('')||'<div class="empty">Nenhuma missão. Crie a primeira com “+ Missão”.</div>')+'</div>';
   // Lojas + pendências
+  h+=safe('Participantes',function(){return cardPart(p);});
   var pd=S.pend.filter(function(x){return x.implId===id;}).sort(ordPend);
   h+='<div class="grid2"><div class="card"><div class="sec">Lojas e setores<span class="sp"></span><button class="btn sm" onclick="formLojaImpl(\''+id+'\')">+ Loja / setor</button></div>'+
     (p.lojas.length? '<div class="tw"><table><thead><tr><th>Loja / setor</th><th>Situação</th><th>Aguardando</th><th class="n">Treinadas</th><th class="n">Previstas</th><th class="n">Pend.</th><th></th></tr></thead><tbody>'+
@@ -892,7 +893,7 @@ function ordPend(a,b){ return (a.status==='Resolvida')-(b.status==='Resolvida') 
 function pendLinha(x){
   var ch=x.chamadoId?acha('chamados',x.chamadoId):null;
   var idade=x.status==='Resolvida'? (x.resolvidaEm?'resolvida em '+Math.max(0,dias(x.resolvidaEm,x.data))+'d':'') : 'aberta há '+Math.max(0,-dias(x.data))+'d';
-  return '<div class="li" style="align-items:flex-start">'+bd(x.prioridade)+'<div class="sp"><b>'+esc(x.tipo)+(x.tela?' · '+esc(x.tela):'')+'</b> — '+esc(x.desc)+
+  return '<div class="li" style="align-items:flex-start">'+bd(x.prioridade)+'<div class="sp"><b>'+(x.tipo==='Sugestão'?'💡 ':'')+esc(x.tipo)+(x.tela?' · '+esc(x.tela):'')+'</b> — '+esc(x.desc)+
     '<div class="meta">'+esc(nomeImpl(x.implId))+' · '+esc(nomeLoja(x.lojaId))+' · '+fmt(x.data)+(x.quem?' · '+esc(x.quem):'')+' · '+idade+'</div>'+
     (ch?'<div class="meta">Chamado TI'+(ch.numero?' nº '+esc(ch.numero):'')+': '+esc(ch.status)+(ch.retorno?' — '+esc(ch.retorno):'')+'</div>':'')+
     '<div class="row" style="margin-top:6px">'+
@@ -1235,17 +1236,18 @@ function formTrein(id,implId,pre){
       if(!qtdPessoas(d)){ aviso('Liste as pessoas ou informe a quantidade.'); return false; }
       if(id) Object.assign(t,d); else { d.id=uid(); S.trein.push(d); hist(impl(d.implId),'Treinamento ('+(d.funcao||d.publico).toLowerCase()+'): '+qtdPessoas(d)+' pessoa(s)'+(d.pessoas?' — '+d.pessoas:''),{tipo:'Treinamento',lojaId:d.lojaId,d:d.data}); } });
 }
-function formPend(id,implId){
-  var x=id?acha('pend',id):{data:hojeISO(),implId:implId||'',lojaId:'',tipo:'Erro',prioridade:'Média',tela:'',quem:'',desc:'',status:'Aberta',chamadoId:'',resolvidaEm:''};
+function formPend(id,implId,pre){
+  var x=id?acha('pend',id):Object.assign({data:hojeISO(),implId:implId||'',lojaId:'',tipo:'Erro',prioridade:'Média',tela:'',quem:'',desc:'',status:'Aberta',chamadoId:'',resolvidaEm:''},pre||{});
   abre(id?'Editar pendência':'Nova pendência',
     '<div class="f2">'+campo('Implantação',sel('f-im',implSel(x.implId)))+campo('Loja',sel('f-lj',lojasOpts(x.lojaId||primeiraLoja(x.implId),'—')))+'</div>'+
     '<div class="f3">'+campo('Tipo',sel('f-tp',opts(TIPOS_PEND,x.tipo)))+campo('Prioridade',sel('f-pr',opts(PRIOS,x.prioridade)))+campo('Data',inp('f-dt',x.data,'date'))+'</div>'+
-    '<div class="f2">'+campo('Tela / módulo',inp('f-tl',x.tela))+campo('Quem relatou',inp('f-qm',x.quem))+'</div>'+
+    '<div class="f2">'+campo('Tela / módulo',inp('f-tl',x.tela))+campo('Quem relatou / deu a ideia',inp('f-qm',x.quem,'text','list="dl-part"')+dl('dl-part',todosPart().map(function(a){return a.nome;})))+'</div>'+
     campo('Descrição',ta('f-ds',x.desc))+(id?'':'<label class="chk" style="border:none"><input type="checkbox" id="f-ti"><span class="t">Já encaminhar ao TI (cria o chamado)</span></label>'),
     function(){ if(!v('f-ds')){ aviso('Descreva a pendência.'); return false; }
       var d={implId:v('f-im'),lojaId:v('f-lj'),tipo:v('f-tp'),prioridade:v('f-pr'),data:v('f-dt'),tela:v('f-tl'),quem:v('f-qm'),desc:v('f-ds')};
+      var pa=acharPart(d.implId,d.quem); d.partId=pa?pa.id:''; if(pa&&!d.lojaId) d.lojaId=pa.lojaId||'';
       if(id){ Object.assign(x,d); return; }
-      Object.assign(x,d); x.id=uid(); S.pend.push(x); hist(impl(x.implId),'Problema encontrado ('+x.tipo+', '+x.prioridade+')'+(x.tela?' na tela '+x.tela:'')+': '+x.desc+(x.quem?' — relatado por '+x.quem:''),{tipo:'Problema',lojaId:x.lojaId,d:x.data});
+      Object.assign(x,d); x.id=uid(); S.pend.push(x); hist(impl(x.implId),(x.tipo==='Sugestão'?'Sugestão':'Problema encontrado')+' ('+x.tipo+', '+x.prioridade+')'+(x.tela?' na tela '+x.tela:'')+': '+x.desc+(x.quem?' — relatado por '+x.quem:''),{tipo:'Problema',lojaId:x.lojaId,d:x.data});
       if($('f-ti').checked){ criarChamado(x,''); toast('Pendência e chamado TI criados'); } });
 }
 function criarChamado(x,numero){
@@ -2554,6 +2556,41 @@ function cardMelhoria(){
   if(ps.length) h+=gBarras(ps,{titulo:'Demandas TI por setor'});
   return h+'</div>'; }
 function togGcalTema(){ var c=document.documentElement.classList.toggle('gcal-claro'); try{ if(c) localStorage.setItem('orst_gcal_claro','1'); else localStorage.removeItem('orst_gcal_claro'); }catch(e){} renderAgenda(); }
+
+// ================= PARTICIPANTES (quem está testando / dando ideias) =================
+var FUNCOES_PART=['Vendedor','Gerente','Conferente','Separador','Motorista','Caixa','Estoquista','Administrativo','TI'];
+function todosPart(){ var a=[]; S.impl.forEach(function(p){ (p.part||[]).forEach(function(x){ if(!a.some(function(y){return y.nome.toLowerCase()===x.nome.toLowerCase();})) a.push(x); }); }); return a; }
+function acharPart(implId,nome){ var p=impl(implId); nome=(nome||'').trim().toLowerCase(); if(!p||!nome) return null; return (p.part||[]).find(function(x){return x.nome.toLowerCase()===nome;})||null; }
+function pendDaPessoa(p,a){ return S.pend.filter(function(x){ return x.implId===p.id&&(x.partId===a.id||(!x.partId&&(x.quem||'').trim().toLowerCase()===a.nome.toLowerCase())); }).sort(ordPend); }
+function cardPart(p){ var P=p.part||[], id=p.id;
+  var h='<div class="card"><div class="sec">Pessoas participando<span class="sp"></span>'+(P.length?'<span class="meta" style="font-weight:400">'+P.length+' pessoa(s)</span>':'')+'<button class="btn sm p" onclick="formPart(\''+id+'\')">+ Pessoas</button></div>';
+  if(!P.length) return h+'<div class="empty">Quem está testando ou ajudando nesta implantação? Ex.: vendedores da filial que usam o sistema, o conferente do CD. Cadastre os nomes e registre as sugestões de cada um: elas entram nas pendências da implantação e você sempre sabe de quem veio a ideia.</div></div>';
+  var grupos={}, ordem=[]; P.forEach(function(a){ var k=a.lojaId||''; if(!(k in grupos)){ grupos[k]=[]; ordem.push(k); } grupos[k].push(a); });
+  ordem.sort(function(a,b){ return !a-!b||nomeLoja(a).localeCompare(nomeLoja(b)); });
+  var tot=0, ab=0;
+  h+=ordem.map(function(k){ return '<div class="meta" style="font-weight:600;margin:10px 0 2px">'+(k?esc(nomeLoja(k)):'Sem filial / setor')+' · '+grupos[k].length+'</div>'+grupos[k].map(function(a){
+      var L=pendDaPessoa(p,a), na=L.filter(function(x){return x.status!=='Resolvida';}).length; tot+=L.length; ab+=na;
+      return '<details class="pt"><summary class="li" style="cursor:pointer;list-style:none"><div class="sp"><b>'+esc(a.nome)+'</b>'+(a.funcao?' <span class="meta">· '+esc(a.funcao)+'</span>':'')+
+        '<div class="meta">'+(L.length?L.length+' registro(s)'+(na?' · '+na+' em aberto':' · tudo resolvido'):'Nenhuma sugestão ainda')+'</div></div>'+
+        '<button class="btn sm" onclick="event.preventDefault();formPend(null,\''+id+'\',{tipo:\'Sugestão\',quem:'+att(JSON.stringify(a.nome))+',lojaId:\''+(a.lojaId||'')+'\',partId:\''+a.id+'\',prioridade:\'Média\'})">+ Sugestão</button>'+
+        '<button class="x" title="Editar" onclick="event.preventDefault();formPart(\''+id+'\',\''+a.id+'\')">✎</button></summary>'+
+        '<div style="padding:0 0 8px 12px;border-left:2px solid var(--border2)">'+(L.length?L.map(pendLinha).join(''):'<div class="meta">Toque em “+ Sugestão” para registrar o que essa pessoa trouxe.</div>')+'</div></details>'; }).join(''); }).join('');
+  return h+'<div class="meta" style="margin-top:8px">'+tot+' sugestão(ões) e problema(s) vindos dessas pessoas, '+ab+' em aberto. Todos também aparecem em Pendências.</div></div>'; }
+function formPart(id,aid){ var p=impl(id); p.part=p.part||[]; var a=aid?p.part.find(function(x){return x.id===aid;}):null;
+  var un=opts(p.lojas.map(function(l){return [l.lojaId,nomeLoja(l.lojaId)];}),a?a.lojaId:(p.lojas[0]?p.lojas[0].lojaId:''));
+  abre(a?'Editar pessoa':'Pessoas participando',
+    (a?campo('Nome',inp('f-pn',a.nome)):campo('Nomes (um por linha)',ta('f-pn',''))+'<p class="meta" style="margin:-4px 0 8px">Pode colar a lista inteira de uma vez.</p>')+
+    '<div class="f2">'+campo('Filial / setor',sel('f-pl','<option value="">—</option>'+un))+campo('Função',inp('f-pf',a?a.funcao:'Vendedor','text','list="dl-fpart"')+dl('dl-fpart',FUNCOES_PART.concat(todosPart().map(function(x){return x.funcao;}))))+'</div>'+
+    (p.lojas.length?'':'<p class="meta">Dica: vincule as filiais ou setores à implantação para agrupar as pessoas.</p>')+
+    (a?'<p style="margin-top:6px"><a href="#" class="nok" onclick="rmPart(\''+id+'\',\''+aid+'\');return false">Tirar esta pessoa da implantação</a></p>':''),
+    function(){ var L=v('f-pn').split('\n').map(function(t){return t.replace(/^[\s\-•*\d.)]+/,'').trim();}).filter(Boolean);
+      if(!L.length){ aviso('Escreva pelo menos um nome.'); return false; }
+      if(a){ var velho=a.nome; Object.assign(a,{nome:L[0],lojaId:v('f-pl'),funcao:v('f-pf')}); if(velho!==a.nome) S.pend.forEach(function(x){ if(x.partId===a.id) x.quem=a.nome; }); return; }
+      var n=0; L.forEach(function(nm){ if(p.part.some(function(x){return x.nome.toLowerCase()===nm.toLowerCase();})) return; p.part.push({id:uid(),nome:nm,lojaId:v('f-pl'),funcao:v('f-pf'),desde:hojeISO()}); n++; });
+      if(n) hist(p,n+' pessoa(s) participando'+(v('f-pl')?' em '+nomeLoja(v('f-pl')):'')+': '+L.join(', '),{tipo:'Observação',lojaId:v('f-pl')}); toast(n+' pessoa(s) incluída(s)'); }); }
+async function rmPart(id,aid){ var p=impl(id), n=S.pend.filter(function(x){return x.partId===aid;}).length;
+  if(!await confirmar('Tirar esta pessoa da implantação?'+(n?' As '+n+' sugestão(ões) dela continuam nas pendências, com o nome.':''))) return;
+  p.part=p.part.filter(function(x){return x.id!==aid;}); S.pend.forEach(function(x){ if(x.partId===aid) x.partId=''; }); fecha(); salvar(); }
 </script>
 </body>
 </html>
