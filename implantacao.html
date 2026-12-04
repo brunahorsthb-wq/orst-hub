@@ -241,7 +241,7 @@ details.tb table{margin-top:6px}
 #tip.on{opacity:1}
 @media (max-width:640px){.top h1{font-size:15px}.ph h2{font-size:20px}.kpi .v{font-size:24px}}
 @media print{#tip,.tema{display:none!important}}
-.gcal{width:100%;height:520px;border:1px solid var(--border2);border-radius:6px;background:#fff}
+.gcal-g{height:640px}.gcal{width:100%;height:520px;border:1px solid var(--border2);border-radius:6px;background:#fff}
 .gc-btn{text-decoration:none;font-size:14px;padding:2px 6px;border-radius:4px;border:1px solid var(--border2);color:var(--ink2)!important;white-space:nowrap}
 .gc-btn:hover{border-color:var(--c1)}
 @media (max-width:640px){.gcal{height:440px}}
@@ -296,6 +296,7 @@ details.tb table{margin-top:6px}
   <button class="tab" data-p="trein">Treinamentos</button>
   <button class="tab" data-p="ind">Indicadores</button>
   <button class="tab" data-p="melh">TI e pendências</button>
+  <button class="tab" data-p="agenda">Agenda</button>
   <button class="tab" data-p="links">Links</button>
 </nav>
 <main>
@@ -377,6 +378,12 @@ details.tb table{margin-top:6px}
       <div class="card"><div class="sec">Chamados TI (problemas encaminhados)</div>
         <div class="filters"><select id="fc-st" onchange="renderPend()"></select></div><div id="cham-list"></div></div>
     </div>
+  </section>
+
+  <section class="page" id="p-agenda">
+    <div class="ph"><div><h2>Minha agenda</h2><p>Todas as suas agendas do Google juntas: cada e-mail com uma cor.</p></div>
+      <div class="row"><a class="btn" href="https://calendar.google.com/calendar/r/week" target="_blank" rel="noopener">Abrir no Google Agenda</a><button class="btn" onclick="formAgenda()">+ E-mail</button><button class="btn p" onclick="formEvento()">+ Evento</button></div></div>
+    <div id="agenda-view"></div>
   </section>
 
   <section class="page" id="p-links">
@@ -686,7 +693,7 @@ function normImpl(p){ ['missoes','lojas','indicadores','historico'].forEach(func
 function render(){
   (S.impl||[]).forEach(normImpl);
   $('hoje').textContent=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long',year:'numeric'});
-  renderPainel(); renderImpl(); renderLojas(); renderPend(); renderTrein(); renderInd(); renderDem(); renderVis(); renderLinks(); renderDiario();
+  renderPainel(); renderImpl(); renderLojas(); renderPend(); renderTrein(); renderInd(); renderDem(); renderVis(); renderAgenda(); renderLinks(); renderDiario();
 }
 function kpi(v,l,alerta){ return '<div class="kpi'+(alerta&&v>0?' alert':'')+'"><div class="v">'+v+'</div><div class="l">'+l+'</div></div>'; }
 function stat(l,v){ return '<div class="stat"><span>'+l+'</span><b>'+v+'</b></div>'; }
@@ -1251,18 +1258,56 @@ function gAgendaUrl(titulo,iso,det){ if(!iso) return ''; var a=iso.replace(/-/g,
   var b=d.toISOString().slice(0,10).replace(/-/g,'');
   return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(titulo)+'&dates='+a+'/'+b+'&details='+encodeURIComponent((det||'')+'\n\nCriado pelo ORST Hub — Gestão de Implantação'); }
 function gcBtn(titulo,iso,det){ var u=gAgendaUrl(titulo,iso,det); return u?'<a class="gc-btn np" href="'+u+'" target="_blank" rel="noopener" title="Adicionar ao Google Agenda" onclick="event.stopPropagation()">📅+</a>':''; }
+var COR_AG=['#039BE5','#33B679','#F4511E','#8E24AA','#F6BF26','#E67C73','#0B8043','#3F51B5'];
+function agendas(){ if(!Array.isArray(S.agendas)){ S.agendas=[]; if(S.gcal) S.agendas.push({email:S.gcal,nome:'Principal',cor:COR_AG[0],on:true}); } return S.agendas; }
+var AGMODO='';
+function gcalSrc(modo,so){ var A=agendas().filter(function(a){return a.on!==false&&(!so||a.email===so);}); if(!A.length) return '';
+  return 'https://calendar.google.com/calendar/embed?'+A.map(function(a){return 'src='+encodeURIComponent(a.email)+'&color='+encodeURIComponent(a.cor||COR_AG[0]);}).join('&')+
+    '&ctz=America%2FSao_Paulo&mode='+(modo||(innerWidth<700?'AGENDA':'WEEK'))+'&showTitle=0&showPrint=0&showTabs=1&showCalendars=0&hl=pt_BR'; }
 function setGcal(id){ var el=$(id); if(!el) return; var h=gcalHtml(); if(el._h!==h){ el.innerHTML=h; el._h=h; } }
-function gcalHtml(){
-  var id=S.gcal||'';
-  if(!id) return '<div class="card"><div class="sec">Minha agenda do Google</div>'+
-    '<p class="meta" style="margin-bottom:10px">Mostre aqui os horários que você já tem no Google Agenda. Digite o e-mail da conta Google onde está a sua agenda (fica salvo só na sua conta do Hub).</p>'+
-    '<div class="row"><input class="gcal-in" type="email" autocomplete="email" placeholder="seuemail@gmail.com" style="flex:1;min-width:200px;border:1px solid var(--border2);border-radius:6px;padding:8px 10px;background:var(--field);color:var(--ink)"><button class="btn p" onclick="salvarGcal(this)">Ligar agenda</button></div></div>';
-  var src='https://calendar.google.com/calendar/embed?src='+encodeURIComponent(id)+'&ctz=America%2FSao_Paulo&mode='+(innerWidth<700?'AGENDA':'WEEK')+'&showTitle=0&showPrint=0&showTabs=1&showCalendars=0&hl=pt_BR';
-  return '<div class="card"><div class="sec">Minha agenda do Google<span class="sp"></span><a class="btn sm" href="https://calendar.google.com/calendar/r/day" target="_blank" rel="noopener">Abrir Google Agenda</a><button class="btn sm" onclick="S.gcal=\'\';salvar()">Trocar</button></div>'+
-    '<iframe class="gcal" src="'+src+'" loading="lazy" title="Google Agenda"></iframe>'+
-    '<p class="meta" style="margin-top:6px">Se aparecer em branco ou pedir login: entre na sua conta Google neste navegador. No iPhone, se não carregar, use “Abrir Google Agenda”.</p></div>';
-}
-function salvarGcal(b){ var i=b&&b.parentNode.querySelector('.gcal-in'), x=(i?i.value:'').replace(/[\s\u200B-\u200D\uFEFF]/g,'').toLowerCase(); if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x)){ aviso('Digite um e-mail válido.'); return; } S.gcal=x; salvar(); toast('Agenda ligada'); }
+function gcalHtml(){ var A=agendas();
+  if(!A.length) return '<div class="card"><div class="sec">Minha agenda do Google</div><p class="meta" style="margin-bottom:10px">Mostre aqui os horários do seu Google Agenda. Você pode ligar vários e-mails.</p><button class="btn p" onclick="irAba(\'agenda\')">Ligar minhas agendas</button></div>';
+  var src=gcalSrc();
+  return '<div class="card"><div class="sec">Minha agenda do Google<span class="sp"></span>'+A.filter(function(a){return a.on!==false;}).map(function(a){return '<span class="dot" title="'+att(a.nome||a.email)+'" style="background:'+a.cor+';margin-left:4px"></span>';}).join('')+
+    '<button class="btn sm" style="margin-left:8px" onclick="irAba(\'agenda\')">Agenda completa</button></div>'+(src?'<iframe class="gcal" src="'+src+'" loading="lazy" title="Google Agenda"></iframe>':'<div class="meta">Todas as agendas estão desligadas.</div>')+'</div>'; }
+function renderAgenda(){ var el=$('agenda-view'); if(!el) return; var A=agendas(), src=gcalSrc(AGMODO);
+  var h='<div class="card"><div class="sec">Meus e-mails<span class="sp"></span><span class="meta" style="font-weight:400">'+A.length+' de 8</span></div>'+
+    (A.length?A.map(function(a,k){ return '<div class="li"><input type="checkbox" '+(a.on!==false?'checked':'')+' onchange="agendas()['+k+'].on=this.checked;salvar()" aria-label="Mostrar"><span class="dot" style="background:'+a.cor+'"></span><span class="sp"><b>'+esc(a.nome||'Agenda')+'</b><div class="meta">'+esc(a.email)+'</div></span>'+
+      '<a class="btn sm" target="_blank" rel="noopener" href="https://calendar.google.com/calendar/r?authuser='+encodeURIComponent(a.email)+'">Abrir</a><button class="x" title="Editar" onclick="formAgenda('+k+')">✎</button><button class="x" title="Remover" onclick="rmAgenda('+k+')">×</button></div>'; }).join('')
+     :'<div class="empty">Nenhum e-mail ainda. Toque em “+ E-mail”.</div>')+'</div>';
+  if(A.length) h+='<div class="card"><div class="row" style="margin-bottom:8px"><div class="seg" style="margin:0">'+[['','Automático'],['WEEK','Semana'],['MONTH','Mês'],['AGENDA','Lista']].map(function(m){return '<button class="'+(AGMODO===m[0]?'s-ok':'')+'" onclick="AGMODO=\''+m[0]+'\';renderAgenda()">'+m[1]+'</button>';}).join('')+'</div></div>'+
+    (src?'<iframe class="gcal gcal-g" src="'+src+'" loading="lazy" title="Google Agenda"></iframe>':'<div class="empty">Marque pelo menos uma agenda para ver.</div>')+'</div>';
+  h+='<details class="card"><summary class="sec" style="cursor:pointer;list-style:none">❔ Algum e-mail não aparece?</summary><div class="meta" style="line-height:1.7">'+
+    'A agenda aqui dentro usa a conta Google que está <b>conectada neste navegador</b>. Ela só consegue mostrar as agendas que essa conta pode ver. Para ver todas juntas, compartilhe as outras com a sua conta principal (uma vez só):<br>'+
+    '1. No computador, entre no Google Agenda com o <b>outro</b> e-mail.<br>2. Na agenda dele, em ⋮ → <b>Configurações e compartilhamento</b>.<br>3. Em <b>Compartilhar com pessoas específicas</b>, adicione o seu e-mail principal com “<b>Ver todos os detalhes dos eventos</b>”.<br>4. Repita para cada e-mail.<br>'+
+    'E-mail de empresa (Google Workspace) pode ter o compartilhamento bloqueado pelo TI. Nesse caso, use o botão <b>Abrir</b> daquele e-mail.</div></details>';
+  el.innerHTML=h; }
+function formAgenda(k){ var A=agendas(), a=k!=null?A[k]:{email:'',nome:'',cor:COR_AG[A.length%COR_AG.length],on:true};
+  if(k==null&&A.length>=8){ aviso('Máximo de 8 agendas.'); return; }
+  abre(k!=null?'Editar agenda':'Adicionar agenda',campo('E-mail da conta Google',inp('f-ae',a.email,'email','autocomplete="email" placeholder="seuemail@gmail.com"'))+
+    campo('Nome (para você saber de qual função é)',inp('f-an',a.nome,'text','placeholder="Ex.: Trabalho TI, Pessoal, ORST…"'))+
+    '<div class="fg"><label>Cor</label><div class="row">'+COR_AG.map(function(c){return '<label style="cursor:pointer"><input type="radio" name="f-ac" value="'+c+'" '+(c===a.cor?'checked':'')+'> <span class="dot" style="background:'+c+';width:18px;height:18px"></span></label>';}).join('')+'</div></div>',
+    function(){ var e=v('f-ae').replace(/[\s​-‍﻿]/g,'').toLowerCase(); if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)){ aviso('Digite um e-mail válido.'); return false; }
+      if(A.some(function(x,i){return x.email===e&&i!==k;})){ aviso('Esse e-mail já está na lista.'); return false; }
+      var c=(document.querySelector('input[name=f-ac]:checked')||{}).value||a.cor, d={email:e,nome:v('f-an'),cor:c,on:a.on!==false};
+      if(k!=null) A[k]=d; else A.push(d); S.gcal=A[0].email; }); }
+async function rmAgenda(k){ if(!await confirmar('Tirar esta agenda do app? (Nada muda no Google.)')) return; agendas().splice(k,1); S.gcal=agendas()[0]?agendas()[0].email:''; salvar(); }
+function gcalEvLink(o){ var dt=function(d,h){ return d.replace(/-/g,'')+(h?'T'+h.replace(':','')+'00':''); };
+  var fim=o.d2||o.d, dates;
+  if(o.h){ dates=dt(o.d,o.h)+'/'+dt(fim,o.h2||o.h); }
+  else { var x=new Date(fim+'T12:00:00'); x.setDate(x.getDate()+1); dates=dt(o.d)+'/'+x.toISOString().slice(0,10).replace(/-/g,''); }
+  return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(o.t)+'&dates='+dates+'&ctz=America/Sao_Paulo'+(o.det?'&details='+encodeURIComponent(o.det):'')+(o.loc?'&location='+encodeURIComponent(o.loc):'')+(o.em?'&authuser='+encodeURIComponent(o.em):''); }
+function formEvento(pre){ pre=pre||{}; var A=agendas();
+  abre('Novo evento no Google Agenda',campo('Título',inp('f-et',pre.t||'','text','placeholder="Ex.: Treinamento loja X"'))+
+    '<div class="row">'+campo('Dia',inp('f-ed',pre.d||hojeISO(),'date'))+campo('Início (vazio = dia todo)',inp('f-eh',pre.h||'','time'))+campo('Fim',inp('f-eh2','','time'))+'</div>'+
+    campo('Em qual agenda',A.length?'<select id="f-ea">'+A.map(function(a){return '<option value="'+att(a.email)+'">'+esc((a.nome||'Agenda')+' — '+a.email)+'</option>';}).join('')+'</select>':'<div class="meta">Será salvo na conta Google aberta no navegador.</div>')+
+    campo('Local',inp('f-el',pre.loc||''))+campo('Detalhes',ta('f-edt',pre.det||'')),
+    function(){ var t=v('f-et'), d=v('f-ed'); if(!t||!d){ aviso('Preencha título e dia.'); return false; }
+      var h=v('f-eh'), h2=v('f-eh2'); if(h&&!h2){ var p=h.split(':'), m=(+p[0])*60+(+p[1])+60; h2=('0'+Math.floor(m/60)%24).slice(-2)+':'+('0'+m%60).slice(-2); }
+      window.open(gcalEvLink({t:t,d:d,h:h,h2:h2,loc:v('f-el'),det:v('f-edt'),em:$('f-ea')?$('f-ea').value:''}),'_blank','noopener');
+      toast('Confira no Google e toque em Salvar'); });
+  var ok=$('m-ok'); if(ok) ok.textContent='Abrir no Google para salvar'; }
+function salvarGcal(b){ irAba('agenda'); formAgenda(); }
 
 // ================= CHECKLIST DIARIO =================
 var DIA=null;
@@ -1864,7 +1909,7 @@ document.addEventListener('keydown',function(e){ if(e.key==='Escape') fecha(); }
 // ================= TELEMETRIA (painel Usabilidade do Hub) =================
 (function(){
   if(!window.orstTelemetria) return;
-  var ABAS={painel:'Painel',impl:'Implantações',lojas:'Lojas',pend:'TI e pendências',trein:'Treinamentos',ind:'Indicadores',melh:'TI e pendências',links:'Links',diario:'Checklist diário'};
+  var ABAS={painel:'Painel',impl:'Implantações',lojas:'Lojas',pend:'TI e pendências',trein:'Treinamentos',ind:'Indicadores',melh:'TI e pendências',agenda:'Agenda',links:'Links',diario:'Checklist diário'};
   var _ir=irAba; irAba=function(p){ var r=_ir.apply(this,arguments); if(ABAS[p]) orstTelemetria.evento(ABAS[p]); return r; };
   // Ações: registradas ao abrir o formulário/usar a função
   var ACOES={formImpl:'Cadastro de implantação',formMissao:'Missões',togEtapa:'Etapa concluída',formPend:'Pendência registrada',
