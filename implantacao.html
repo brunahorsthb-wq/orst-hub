@@ -2415,6 +2415,12 @@ function planoAcao(a){ var p={ok:true,txt:'',erro:''};
   else if(a.tipo==='treinamento'){ var it=implNome(a.implantacao); p.txt='🎓 Treinamento: '+(a.qtd||String(a.pessoas||'').split(',').filter(Boolean).length)+' pessoa(s)'+(a.funcao?' · '+esc(a.funcao):'')+' · '+esc(a.loja||'')+' · '+(it?esc(it.nome):'<span class="nok">implantação não encontrada</span>'); if(!it){ p.ok=false; p.erro='implantação não encontrada'; } }
   else if(a.tipo==='etapa'){ var ie=implNome(a.implantacao), m=ie&&(ie.missoes.find(function(x){return parecido(x.titulo,a.missao||'');})||ie.missoes.filter(function(x){return !x.feita;})[0]);
     p.txt='🧩 Etapa: '+esc(a.texto)+' → '+(ie?esc(ie.nome)+(m?' / '+esc(m.titulo):''):'<span class="nok">implantação não encontrada</span>'); if(!ie||!m){ p.ok=false; p.erro='implantação/missão não encontrada'; } }
+  else if(a.tipo==='participantes'){ var ia=implNome(a.implantacao), ex=ia?(ia.part||[]):[], nv=(a.nomes||[]).filter(function(n){return !ex.some(function(x){return nrm(x.nome)===nrm(n);});});
+    p.txt='👥 Pessoas participando'+(ia?' em <b>'+esc(ia.nome)+'</b>':'')+(a.loja?' · '+esc(a.loja)+(lojaSig(a.loja)?'':' <span class="nok">(filial não cadastrada)</span>'):'')+(a.funcao?' · '+esc(a.funcao):'')+
+      '<div class="meta">'+(nv.length?'+ '+nv.map(esc).join(', '):'todas já cadastradas')+'</div>'; if(!ia){ p.ok=false; p.erro='implantação não encontrada'; } }
+  else if(a.tipo==='sugestao'){ var is=implNome(a.implantacao), ps=is&&acharPart(is.id,a.pessoa), rep=ps&&pendDaPessoa(is,ps).some(function(x){return parecido(x.desc,a.texto);});
+    p.txt='💡 '+esc(a.tipoPend||'Sugestão')+' de <b>'+esc(a.pessoa||'?')+'</b>'+(ps?'':' <span class="meta">(pessoa nova)</span>')+': '+esc(a.texto)+' · '+(is?esc(is.nome):'<span class="nok">implantação não encontrada</span>')+(rep?' <span class="meta">(parece já registrada)</span>':'');
+    if(!is||!a.texto){ p.ok=false; p.erro='implantação não encontrada'; } if(rep) p.dup=true; }
   else if(a.tipo==='processo') p.txt='📘 Processo na biblioteca: '+esc(a.titulo)+(a.sistema?' ('+esc(a.sistema)+')':'');
   else { p.ok=false; p.txt='Ação desconhecida: '+esc(a.tipo); }
   return p; }
@@ -2429,7 +2435,14 @@ function aplicarAcao(a){ var hj=hojeISO();
     if(a.status){ if(a.status==='TI pediu informação'&&a.pergunta) x.pergunta=a.pergunta; setStatusDem(x,a.status); }
     return; }
   if(a.tipo==='nota'){ notas().push({id:uid(),t:a.texto,d:agoraTxt()}); return; }
-  if(a.tipo==='pendencia'){ var ip=implNome(a.implantacao); S.pend.push({id:uid(),data:hj,implId:ip?ip.id:'',lojaId:lojaSig(a.loja),tipo:a.tipoPend||'Erro',prioridade:a.prioridade||'Média',tela:a.tela||'',quem:a.quem||'',desc:a.desc,status:'Aberta',chamadoId:'',resolvidaEm:''}); return; }
+  if(a.tipo==='pendencia'){ var ip=implNome(a.implantacao), pq=ip&&acharPart(ip.id,a.quem); S.pend.push({id:uid(),data:hj,implId:ip?ip.id:'',lojaId:lojaSig(a.loja)||(pq?pq.lojaId:''),tipo:a.tipoPend||'Erro',prioridade:a.prioridade||'Média',tela:a.tela||'',quem:a.quem||'',partId:pq?pq.id:'',desc:a.desc,status:'Aberta',chamadoId:'',resolvidaEm:''}); return; }
+  if(a.tipo==='participantes'){ var ia=implNome(a.implantacao); ia.part=ia.part||[]; var n=[];
+    (a.nomes||[]).forEach(function(nm){ nm=String(nm).trim(); if(!nm||ia.part.some(function(x){return nrm(x.nome)===nrm(nm);})) return; ia.part.push({id:uid(),nome:nm,lojaId:lojaSig(a.loja),funcao:a.funcao||'',desde:hj}); n.push(nm); });
+    if(n.length) hist(ia,n.length+' pessoa(s) participando'+(a.loja?' em '+a.loja:'')+': '+n.join(', '),{tipo:'Observação',lojaId:lojaSig(a.loja)}); return; }
+  if(a.tipo==='sugestao'){ var is=implNome(a.implantacao); is.part=is.part||[]; var ps=acharPart(is.id,a.pessoa);
+    if(!ps&&a.pessoa){ ps={id:uid(),nome:String(a.pessoa).trim(),lojaId:lojaSig(a.loja),funcao:a.funcao||'',desde:hj}; is.part.push(ps); }
+    var x={id:uid(),data:a.data||hj,implId:is.id,lojaId:lojaSig(a.loja)||(ps?ps.lojaId:''),tipo:a.tipoPend||'Sugestão',prioridade:a.prioridade||'Média',tela:a.tela||'',quem:ps?ps.nome:'',partId:ps?ps.id:'',desc:a.texto,status:'Aberta',chamadoId:'',resolvidaEm:''};
+    S.pend.push(x); hist(is,x.tipo+(x.quem?' de '+x.quem:'')+': '+x.desc,{tipo:'Observação',lojaId:x.lojaId,d:x.data}); return; }
   if(a.tipo==='mensagem'){ S.msgs.push({id:uid(),d:a.data||hj,para:a.para||'',msg:a.msg,implId:'',prazo:a.prazo||'',resposta:'',ok:false}); return; }
   if(a.tipo==='treinamento'){ var it=implNome(a.implantacao); var d={id:uid(),data:a.data||hj,implId:it.id,lojaId:lojaSig(a.loja),publico:a.publico||'Funcionários',funcao:a.funcao||'',procIds:[],pessoas:a.pessoas||'',qtd:a.qtd||'',obs:a.obs||''};
     S.trein.push(d); hist(it,'Treinamento ('+(d.funcao||d.publico).toLowerCase()+'): '+qtdPessoas(d)+' pessoa(s)'+(d.pessoas?' — '+d.pessoas:''),{tipo:'Treinamento',lojaId:d.lojaId,d:d.data}); return; }
@@ -2448,7 +2461,7 @@ function formClaude(){
   $('f-cb').oninput=function(){ var el=$('f-cbp'); if(!this.value.trim()){ el.innerHTML=''; _cb=null; return; }
     try{ _cb=lerBloco(this.value); }catch(e){ _cb=null; el.innerHTML='<div class="nok" style="margin-top:6px">Não consegui ler o bloco. Copie de novo, inteiro (do { até o }).</div>'; return; }
     el.innerHTML='<div class="sec" style="margin-top:10px">O que vai entrar'+(_cb.titulo?' — '+esc(_cb.titulo):'')+'</div>'+_cb.acoes.map(function(a,k){ var pl=planoAcao(a);
-      return '<label class="chk" style="align-items:flex-start"><input type="checkbox" data-k="'+k+'" '+(pl.ok?'checked':'disabled')+'><span class="t">'+pl.txt+(pl.erro?' <span class="nok">('+esc(pl.erro)+')</span>':'')+'</span></label>'; }).join(''); };
+      return '<label class="chk" style="align-items:flex-start"><input type="checkbox" data-k="'+k+'" '+(pl.ok?(pl.dup?'':'checked'):'disabled')+'><span class="t">'+pl.txt+(pl.erro?' <span class="nok">('+esc(pl.erro)+')</span>':'')+'</span></label>'; }).join(''); };
 }
 
 // ================= MELHORIAS DA PESQUISA: SETORES, TESTES, PRAZOS, IMPEDIMENTOS =================
