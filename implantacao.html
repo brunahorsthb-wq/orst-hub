@@ -151,7 +151,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
   .top h1{font-size:19px}.f2,.f3{grid-template-columns:1fr}.ficha{grid-template-columns:96px 1fr}
   .hbar{grid-template-columns:90px 1fr 40px}
 }
-.ciclo{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:4px 0 6px}
+.ciclo{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:4px 0 6px}
 .fase{border:none;background:var(--nude2);color:var(--ink3);padding:8px 4px;font-size:11px;line-height:1.2;border-radius:6px;text-align:center;min-height:44px}
 .fase b{display:block;font-family:var(--fs);font-size:17px;font-weight:500}
 .fase.feita{background:var(--green-bg);color:var(--green-t)}
@@ -161,7 +161,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .passo{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px}
 .passo .ic{width:20px;text-align:center;flex-shrink:0}.passo.ok .t{color:var(--ink3);text-decoration:line-through}
 .passo .t{flex:1}
-.cic-p{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+.cic-p{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .cic-p .col{background:var(--nude);border-radius:9px;padding:10px;min-height:96px}
 .cic-p .col h4{font-size:11px;font-weight:600;color:var(--ink3);margin-bottom:6px;text-transform:uppercase;letter-spacing:.04em}
 .cic-p .col .n{font-family:var(--fs);font-size:26px;line-height:1}
@@ -419,13 +419,12 @@ var FB_CONFIG = {
 var LS_KEY='orst_gestao_impl_v3', DOC='estado3';
 // Ciclo de implantação ORST
 var CICLO=[
-  ['Diagnóstico','Entender o processo atual e identificar problemas.'],
-  ['Planejamento','Definir objetivos, responsáveis, prazos e etapas.'],
-  ['Configuração e testes','Preparar o sistema e validar seu funcionamento.'],
-  ['Treinamento','Capacitar os funcionários e gestores.'],
-  ['Operação assistida','Acompanhar a utilização real nas lojas.'],
-  ['Validação','Conferir resultados, corrigir pendências e formalizar a conclusão.'],
-  ['Melhoria contínua','Acompanhar indicadores e identificar novas oportunidades.']];
+  ['Planejamento','Cadastrar, definir o objetivo, as lojas, as pessoas e os prazos.'],
+  ['Testes e treinamento','Testar e treinar junto com as pessoas, acompanhando o uso real nas lojas.'],
+  ['Validação','Conferir se deu certo, responder a avaliação e concluir.'],
+  ['Melhoria contínua','Acompanhar o uso e as novas ideias, sem prazo.']];
+var FASE_ANT={'Diagnóstico':'Planejamento','Configuração e testes':'Testes e treinamento','Treinamento':'Testes e treinamento','Operação assistida':'Testes e treinamento'};
+function faseNova(n){ return FASE_ANT[n]||n||''; }
 var FASES=CICLO.map(function(c){return c[0];});
 var ST_LOJA=['Não iniciada','Em implantação','Treinamento','Operação assistida','Validada'];
 var PESO_LOJA={'Não iniciada':0,'Em implantação':25,'Treinamento':50,'Operação assistida':75,'Validada':100};
@@ -437,7 +436,7 @@ var TIPOS_PEND=['Erro','Melhoria','Sugestão','Dificuldade','Dúvida'];
 var PUBLICOS=['Funcionários','Gestores','Funcionários e gestores'];
 var APPS=['ORST Hub — Financeiro','ORST Hub — Implantação','ORST Hub — Vendas','ORST Hub — Usabilidade','ORST Dona','ORST CAFÉ','Site / divulgação','Outro'];
 var ST_MELH=['Ideia','Planejada','Em andamento','Feita'];
-var COR={'Ideia':'b-gray','Planejada':'b-blue','Em andamento':'b-amber','Feita':'b-green','Diagnóstico':'b-gray','Planejamento':'b-gray','Configuração e testes':'b-blue','Treinamento':'b-amber','Operação assistida':'b-purple','Validação':'b-purple','Melhoria contínua':'b-green','Pausada':'b-red',
+var COR={'Ideia':'b-gray','Planejada':'b-blue','Em andamento':'b-amber','Feita':'b-green','Diagnóstico':'b-gray','Planejamento':'b-gray','Testes e treinamento':'b-blue','Configuração e testes':'b-blue','Treinamento':'b-amber','Operação assistida':'b-purple','Validação':'b-purple','Melhoria contínua':'b-green','Pausada':'b-red',
   'Não iniciada':'b-gray','Em implantação':'b-blue','Validada':'b-green',
   'Aberta':'b-red','Encaminhada ao TI':'b-amber','Resolvida':'b-green',
   'Enviado':'b-amber','Em correção':'b-blue','Em teste':'b-purple','Resolvido':'b-green',
@@ -474,7 +473,7 @@ function media(a){ return a.length? Math.round(a.reduce(function(x,y){return x+y
 function etapas(lista){ return lista.map(function(e){ return typeof e==='string'?{id:uid(),t:e,ok:false,data:''}:{id:uid(),t:e[0],ok:!!e[1],data:e[2]||''}; }); }
 function novaMissao(d){ return Object.assign({id:uid(),titulo:'',resultado:'',prazo:'',resp:'',lojaId:'',feita:false,etapas:[]},d); }
 function novaImpl(d){
-  var p=Object.assign({id:uid(),nome:'',tipo:'Sistema',sistema:'',resp:'',objetivo:'',fase:'Diagnóstico',pausada:false,concluida:false,inicio:'',prazo:'',conclusao:'',
+  var p=Object.assign({id:uid(),nome:'',tipo:'Sistema',sistema:'',resp:'',objetivo:'',fase:'Planejamento',pausada:false,concluida:false,inicio:'',prazo:'',conclusao:'',
     missoes:[],lojas:[],indicadores:[],avaliacao:{},historico:[]},d);
   AVAL.forEach(function(a){ p.avaliacao[a[0]]=Object.assign({r:'',obs:''},p.avaliacao[a[0]]); });
   p.missoes=p.missoes.map(novaMissao);
@@ -698,7 +697,9 @@ function tempoImpl(){ return media(S.impl.filter(function(p){return p.concluida&
 function normImpl(p){ ['missoes','lojas','indicadores','historico'].forEach(function(k){ if(!Array.isArray(p[k])) p[k]=[]; });
   p.lojas=p.lojas.filter(Boolean); p.missoes=p.missoes.filter(Boolean); p.missoes.forEach(function(m){ if(!Array.isArray(m.etapas)) m.etapas=[]; m.etapas=m.etapas.filter(Boolean); if(m.titulo==null) m.titulo=''; m.etapas.forEach(function(e){ if(e.t==null) e.t=''; }); });
   if(!p.avaliacao||typeof p.avaliacao!=='object') p.avaliacao={}; AVAL.forEach(function(a){ p.avaliacao[a[0]]=Object.assign({r:'',obs:''},p.avaliacao[a[0]]); });
-  if(!p.fase) p.fase='Diagnóstico'; return p; }
+  if(!p.fase) p.fase='Planejamento';
+  if(p.fasesV!==2){ var o=p.fasesOk||{}, n={}; if(o[1]) n[0]=o[1]; if(o[4]) n[1]=o[4]; if(o[5]) n[2]=o[5]; p.fasesOk=n; p.fasesV=2; }
+  p.fase=faseNova(p.fase); p.missoes.forEach(function(m){ if(m&&m.fase) m.fase=faseNova(m.fase); }); return p; }
 function render(){
   (S.impl||[]).forEach(normImpl);
   $('hoje').textContent=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long',year:'numeric'});
@@ -780,12 +781,9 @@ function renderPainel(){
 
 var FMI={}, MOPEN={}, VF={};
 var SECF=[
-  ['ficha','result','riscos'],                                   // Diagnóstico
-  ['lojas','part','missoes','ondas','crono','riscos'],           // Planejamento
-  ['testes','part','dem','lojas','riscos'],                      // Configuração e testes
-  ['trein','part','missoes','lojas','pront'],                    // Treinamento
-  ['pront','lojas','adocao','dem','riscos'],                     // Operação assistida
-  ['aval','result','testes','adocao'],                           // Validação
+  ['ficha','lojas','part','missoes','ondas','crono','result'],          // Planejamento
+  ['testes','trein','part','dem','pront','lojas','riscos','adocao'],    // Testes e treinamento
+  ['aval','result','testes','adocao'],                                  // Validação
   ['adocao','result','lojas','part','linha']];                   // Melhoria contínua
 var AG_UN=['','Aguardando desenvolvimento','Aguardando teste','Aguardando validação','Aguardando treinamento','Aguardando terceiros'], ST_TESTE=['A testar','Aprovado','Reprovado','Corrigido — retestar'], COR_TESTE={'A testar':'b-gray','Aprovado':'b-green','Reprovado':'b-red','Corrigido — retestar':'b-amber'}, FUN={t:''};
 var FPR={}, FMT={}, NV={'Alta':3,'Média':2,'Baixa':1}, ST_RISCO=['Aberto','Mitigado','Aconteceu','Encerrado'], COR_RISCO={'Alto':'b-red','Médio':'b-amber','Baixo':'b-gray'}, COR_STR={'Aberto':'b-amber','Mitigado':'b-green','Aconteceu':'b-red','Encerrado':'b-gray'};
@@ -809,7 +807,7 @@ function renderImpl0(){
     return;
   }
   var p=impl(cur), s=stats(p), id=p.id, fi=FASES.indexOf(p.fase);
-  var vf=VF[id]!=null?VF[id]:(fi<0?0:fi), V=function(k){ return vf===-1||SECF[vf].indexOf(k)>=0; };
+  if(p.concluida) fi=3; var vf=VF[id]!=null?VF[id]:(fi<0?0:fi), V=function(k){ return vf===-1||SECF[vf].indexOf(k)>=0; };
   var h='<div class="row" style="margin-bottom:12px"><button class="btn sm" onclick="cur=null;renderImpl()">← Todas as implantações</button></div>'+
     '<div class="ph"><div><div class="meta">'+esc(p.tipo)+(p.sistema?' · '+esc(p.sistema):'')+'</div><h2>'+esc(p.nome)+'</h2></div>'+
     '<div class="row">'+bd(situacao(p))+'<button class="btn sm" onclick="formImpl(\''+id+'\')">Editar</button>'+
@@ -1101,7 +1099,7 @@ function moveEtapa(id,mid,k){ var a=missao(impl(id),mid).etapas; if(k<1) return;
 async function rmMissao(id,mid){ if(!await confirmar('Excluir esta missão e suas etapas?')) return; var p=impl(id); p.missoes=p.missoes.filter(function(m){return m.id!==mid;}); salvar(); }
 function setFase(id,k){ var p=impl(id);
   if(p.concluida){ aviso('Implantação concluída. Use “Reabrir implantação” para voltar ao ciclo.'); return; }
-  if(k===6){ aviso('Melhoria contínua começa quando a implantação é concluída e validada pela avaliação pós-implantação.'); return; }
+  if(k===3){ aviso('Melhoria contínua começa quando a implantação é concluída e validada pela avaliação pós-implantação.'); return; }
   if(FASES[k]===p.fase) return; histLojas(p,'Fase do ciclo: '+p.fase+' → '+FASES[k]); p.fase=FASES[k]; salvar(); }
 function pausar(id){ var p=impl(id); p.pausada=!p.pausada; histLojas(p,p.pausada?'Implantação pausada.':'Implantação retomada.'); salvar(); }
 function setLojaAg(id,k,v){ var p=impl(id), l=p.lojas[k]; l.ag=v; hist(p,v?v:'Não está mais aguardando',{tipo:'Status',lojaId:l.lojaId}); salvar(); }
@@ -1113,7 +1111,7 @@ function setAvalObs(id,k,v){ impl(id).avaliacao[k].obs=v; salvar(); }
 async function concluir(id){ var p=impl(id), f=faltaConcluir(p);
   if(f.length){ if(!await confirmar('Ainda falta: '+f.join('; ')+'. Concluir mesmo assim, com ressalvas? Esses pontos ficam registrados na implantação e no relatório.')) return; }
   else if(!await confirmar('Concluir e validar “'+p.nome+'”? Ela passa para Melhoria contínua.')) return;
-  p.concluida=true; p.pausada=false; p.conclusao=hojeISO(); p.fase='Melhoria contínua'; p.ressalvas=f; p.fasesOk=p.fasesOk||{}; for(var j=0;j<6;j++) if(!p.fasesOk[j]) p.fasesOk[j]=hojeISO(); VF[id]=6;
+  p.concluida=true; p.pausada=false; p.conclusao=hojeISO(); p.fase='Melhoria contínua'; p.ressalvas=f; p.fasesOk=p.fasesOk||{}; for(var j=0;j<3;j++) if(!p.fasesOk[j]) p.fasesOk[j]=hojeISO(); VF[id]=3;
   histLojas(p,f.length?'Implantação concluída com ressalvas: '+f.join('; ')+'.':'Implantação concluída e validada pela avaliação pós-implantação.'); salvar(); toast(f.length?'Concluída com ressalvas':'Implantação concluída e validada!'); }
 function reabrir(id){ var p=impl(id); p.concluida=false; p.ressalvas=[]; p.conclusao=''; p.fase='Validação'; histLojas(p,'Implantação reaberta.'); salvar(); }
 // registra o evento em cada loja da implantação (ou sem loja, se não houver)
@@ -1178,7 +1176,7 @@ function formImpl(id,tplId){
     '<div class="f2">'+campo('Tipo',sel('f-tipo',opts(TIPOS_IMPL,p.tipo)))+campo('Sistema / tecnologia',inp('f-sis',p.sistema,'text','list="dl-sis"')+dl('dl-sis',S.impl.map(function(x){return x.sistema;})))+'</div>'+
     campo('Objetivo (o que queremos melhorar)',ta('f-obj',p.objetivo))+
     '<div class="f3">'+campo('Responsável',inp('f-resp',p.resp,'text','list="dl-pes"')+pessoasDl())+campo('Início',inp('f-ini',p.inicio,'date'))+campo('Prazo',inp('f-prz',p.prazo,'date'))+'</div>'+(id&&p.prazo?campoMotivo():'')+
-    (id?'':campo('Fase inicial do ciclo',sel('f-fase',opts(FASES.slice(0,6),'Diagnóstico')))+
+    (id?'':campo('Etapa inicial',sel('f-fase',opts(FASES.slice(0,3),'Planejamento')))+
       campo('Lojas envolvidas','<div>'+(S.lojas.map(function(l){return '<label class="chk" style="border:none;padding:3px 0"><input type="checkbox" class="f-lj" value="'+l.id+'"><span class="t">'+esc(l.nome)+'</span></label>';}).join('')||'<span class="meta">Cadastre lojas na aba Lojas.</span>')+'</div>')+
       '<label class="chk" id="f-pl-l" style="display:none"><input type="checkbox" id="f-pl"><span class="t">Repetir as missões do modelo para cada loja marcada</span></label>'+
       campo('Primeira missão (opcional)',inp('f-mis','','text','placeholder="Ex.: Implantar na loja X até dd/mm"')))+
@@ -1736,38 +1734,38 @@ var TPL_BASE=[
  {id:'base-mestre',base:1,nome:'Modelo Mestre — Implantação de uma filial',tipo:'Sistema',sistema:'Portal Logístico',porLoja:1,
   desc:'Método ORST de implantação e treinamento em uma filial: diagnóstico, configuração, treinamentos por módulo, validação com decisão de entrada em operação, acompanhamento e encerramento.',
   objetivo:'Colocar a filial operando no novo sistema, com a equipe apta, o gerente acompanhando e sem pendências críticas.',
-  txt:'# Diagnóstico | Diagnóstico | 7\n> Rotina atual entendida, funções e responsáveis definidos.\n- Observei a rotina atual da operação.\n- Identifiquei quem executa cada função.\n- Identifiquei dificuldades e problemas recorrentes.\n- Defini os responsáveis pelos processos.\n- Expliquei ao gerente o objetivo da implantação.\n'+
-   '# Configuração | Configuração e testes | 14\n> Sistema preparado e testado com os dados da filial.\n- Conferi as configurações específicas (rotas, escaninhos, cadastros).\n- Validei os dados específicos da filial.\n- Confirmei acessos e permissões.\n- Testei as configurações com a equipe.\n- Registrei as divergências que precisam de correção.\n'+
-   '# Treinamentos por módulo | Treinamento | 21\n> Cada função treinada no módulo que usa.\n- Faturamento futuro.\n- Expedição e distribuição de notas.\n- Planejamento e organização das rotas.\n- Montagem de carga.\n- Motoristas e painel de acompanhamento.\n'+
+  txt:'# Diagnóstico | Planejamento | 7\n> Rotina atual entendida, funções e responsáveis definidos.\n- Observei a rotina atual da operação.\n- Identifiquei quem executa cada função.\n- Identifiquei dificuldades e problemas recorrentes.\n- Defini os responsáveis pelos processos.\n- Expliquei ao gerente o objetivo da implantação.\n'+
+   '# Configuração | Testes e treinamento | 14\n> Sistema preparado e testado com os dados da filial.\n- Conferi as configurações específicas (rotas, escaninhos, cadastros).\n- Validei os dados específicos da filial.\n- Confirmei acessos e permissões.\n- Testei as configurações com a equipe.\n- Registrei as divergências que precisam de correção.\n'+
+   '# Treinamentos por módulo | Testes e treinamento | 21\n> Cada função treinada no módulo que usa.\n- Faturamento futuro.\n- Expedição e distribuição de notas.\n- Planejamento e organização das rotas.\n- Montagem de carga.\n- Motoristas e painel de acompanhamento.\n'+
    '# Validação e entrada em operação | Validação | 28\n> Decisão registrada: liberada, liberada com pendências controladas ou não liberada.\n- Os processos principais foram testados na prática.\n- Os resultados dos testes foram registrados.\n- O gerente avaliou e aceitou a operação.\n- As pendências críticas foram resolvidas.\n- As pendências restantes têm responsável e prazo.\n- A decisão de entrada em operação foi registrada.\n'+
-   '# Acompanhamento e entrega | Operação assistida | 42\n> Operação real acompanhada e continuidade garantida.\n- Acompanhei as primeiras operações reais.\n- Verifiquei se os processos estão sendo seguidos.\n- Apresentei os indicadores ao gerente.\n- Defini quem acompanhará os resultados após minha saída.\n- Confirmei o responsável local pelo suporte básico.\n- Entreguei as orientações e os canais de suporte.\n- Agendei a revisão pós-implantação.\n'+
+   '# Acompanhamento e entrega | Testes e treinamento | 42\n> Operação real acompanhada e continuidade garantida.\n- Acompanhei as primeiras operações reais.\n- Verifiquei se os processos estão sendo seguidos.\n- Apresentei os indicadores ao gerente.\n- Defini quem acompanhará os resultados após minha saída.\n- Confirmei o responsável local pelo suporte básico.\n- Entreguei as orientações e os canais de suporte.\n- Agendei a revisão pós-implantação.\n'+
    '# Encerramento | Melhoria contínua | 60\n> Passagem para a rotina normal realizada.\n- A equipe está apta a executar os processos principais.\n- O gerente sabe acompanhar a operação.\n- As responsabilidades foram transferidas.\n- Não há pendências críticas sem tratamento.\n- A passagem para a rotina normal foi realizada.\n',
   ind:'Pedidos processados pelo sistema (%) | maior | 95\nPendências críticas em aberto | menor | 0\nTempo médio de expedição (min) | menor | ',
   ado:'% das operações feitas no sistema | maior | 90 | %\nUsuários usando todo dia | maior | |\nErros / retrabalho na semana | menor | 0 |'},
  {id:'base-sistema',base:1,nome:'Sistema novo (genérico)',tipo:'Sistema',porLoja:0,desc:'Para qualquer sistema novo: do levantamento até a adoção.',objetivo:'',
-  txt:'# Levantamento | Diagnóstico | 7\n> Processo atual e necessidades por função mapeados.\n- Mapear o processo atual e quem executa cada parte.\n- Levantar requisitos por função (vendedor, gerente, CD…).\n- Definir o que está dentro e fora do escopo.\n- Definir critérios de aceite.\n'+
+  txt:'# Levantamento | Planejamento | 7\n> Processo atual e necessidades por função mapeados.\n- Mapear o processo atual e quem executa cada parte.\n- Levantar requisitos por função (vendedor, gerente, CD…).\n- Definir o que está dentro e fora do escopo.\n- Definir critérios de aceite.\n'+
    '# Plano | Planejamento | 10\n> Cronograma, responsáveis e lojas piloto definidos.\n- Definir patrocinador, responsável do TI e multiplicadores.\n- Escolher a loja piloto.\n- Montar o cronograma por loja.\n- Combinar o plano de comunicação.\n'+
-   '# Preparação e testes | Configuração e testes | 20\n> Sistema configurado e testado com casos reais.\n- Criar usuários e acessos.\n- Conferir cadastros e dados.\n- Testar os processos principais com casos reais.\n- Registrar as demandas para o TI.\n'+
-   '# Treinamento | Treinamento | 25\n> Cada função treinada e com material de apoio.\n- Preparar o passo a passo por função.\n- Treinar os multiplicadores.\n- Treinar as equipes das lojas.\n- Registrar presença e dúvidas.\n'+
-   '# Virada e operação assistida | Operação assistida | 30\n> Sistema em uso real, com acompanhamento de perto.\n- Conferir a lista de prontidão da loja.\n- Acompanhar o primeiro dia de uso.\n- Tratar as pendências do início.\n'+
+   '# Preparação e testes | Testes e treinamento | 20\n> Sistema configurado e testado com casos reais.\n- Criar usuários e acessos.\n- Conferir cadastros e dados.\n- Testar os processos principais com casos reais.\n- Registrar as demandas para o TI.\n'+
+   '# Treinamento | Testes e treinamento | 25\n> Cada função treinada e com material de apoio.\n- Preparar o passo a passo por função.\n- Treinar os multiplicadores.\n- Treinar as equipes das lojas.\n- Registrar presença e dúvidas.\n'+
+   '# Virada e operação assistida | Testes e treinamento | 30\n> Sistema em uso real, com acompanhamento de perto.\n- Conferir a lista de prontidão da loja.\n- Acompanhar o primeiro dia de uso.\n- Tratar as pendências do início.\n'+
    '# Validação | Validação | 40\n> Critérios de aceite cumpridos e aceite do gerente.\n- Conferir os indicadores antes × depois.\n- Registrar o aceite do gerente.\n'+
    '# Adoção e melhorias | Melhoria contínua | 60\n> Uso acompanhado e melhorias encaminhadas.\n- Acompanhar as métricas de adoção.\n- Registrar as lições aprendidas.\n',
   ind:'Uso do sistema (% das operações) | maior | 95\nChamados por semana | menor | '},
  {id:'base-processo',base:1,nome:'Troca de processo',tipo:'Processo',porLoja:0,desc:'Mudar a forma de trabalhar (com ou sem sistema novo).',objetivo:'',
-  txt:'# Entender o processo atual | Diagnóstico | 5\n- Acompanhar o processo atual na prática.\n- Medir o resultado de hoje (tempo, erros, retrabalho).\n- Ouvir quem executa.\n'+
+  txt:'# Entender o processo atual | Planejamento | 5\n- Acompanhar o processo atual na prática.\n- Medir o resultado de hoje (tempo, erros, retrabalho).\n- Ouvir quem executa.\n'+
    '# Desenhar o novo processo | Planejamento | 10\n- Desenhar o novo passo a passo.\n- Validar com gerentes.\n- Definir a meta.\n'+
-   '# Ensinar e acompanhar | Treinamento | 20\n- Treinar as equipes.\n- Acompanhar as primeiras semanas.\n'+
+   '# Ensinar e acompanhar | Testes e treinamento | 20\n- Treinar as equipes.\n- Acompanhar as primeiras semanas.\n'+
    '# Comprovar o resultado | Validação | 35\n- Medir de novo e comparar.\n- Ajustar o que não funcionou.\n',
   ind:'Tempo do processo (min) | menor | \nErros / retrabalho por semana | menor | '},
  {id:'base-modulo',base:1,nome:'Funcionalidade nova em sistema que já existe',tipo:'Melhoria',porLoja:0,desc:'Quando o TI entrega uma novidade num sistema já em uso.',objetivo:'',
-  txt:'# Validar a entrega | Configuração e testes | 3\n- Testar a funcionalidade com casos reais.\n- Registrar os ajustes para o TI.\n'+
-   '# Comunicar e treinar | Treinamento | 7\n- Mandar as novidades para os usuários.\n- Mostrar na prática para quem usa.\n'+
-   '# Acompanhar o uso | Operação assistida | 14\n- Conferir se estão usando.\n- Responder as dúvidas.\n',ind:''}];
+  txt:'# Validar a entrega | Testes e treinamento | 3\n- Testar a funcionalidade com casos reais.\n- Registrar os ajustes para o TI.\n'+
+   '# Comunicar e treinar | Testes e treinamento | 7\n- Mandar as novidades para os usuários.\n- Mostrar na prática para quem usa.\n'+
+   '# Acompanhar o uso | Testes e treinamento | 14\n- Conferir se estão usando.\n- Responder as dúvidas.\n',ind:''}];
 function tpls(){ return TPL_BASE.filter(function(t){return (S.tplOcultos||[]).indexOf(t.id)<0;}).concat(S.tpls||[]); }
 function tplAcha(id){ return TPL_BASE.concat(S.tpls||[]).find(function(t){return t.id===id;}); }
 function parseTpl(txt){ var ms=[], m=null;
   String(txt||'').split('\n').forEach(function(l){ l=l.trim(); if(!l) return;
-    if(l.charAt(0)==='#'){ var c=l.replace(/^#+\s*/,'').split('|').map(function(x){return x.trim();}); var fa=FASES.find(function(f){return f.toLowerCase()===(c[1]||'').toLowerCase();});
+    if(l.charAt(0)==='#'){ var c=l.replace(/^#+\s*/,'').split('|').map(function(x){return x.trim();}); var fa=faseNova(Object.keys(FASE_ANT).concat(FASES).find(function(f){return f.toLowerCase()===(c[1]||'').toLowerCase();})||'');
       m={titulo:c[0],fase:fa||'',dias:c[2]!==undefined&&c[2]!==''&&!isNaN(+c[2])?+c[2]:null,resultado:'',etapas:[]}; ms.push(m); return; }
     if(!m){ m={titulo:'Missão',fase:'',dias:null,resultado:'',etapas:[]}; ms.push(m); }
     if(l.charAt(0)==='>'){ m.resultado=l.replace(/^>\s*/,''); return; }
@@ -2624,39 +2622,28 @@ async function rmPart(id,aid){ var p=impl(id), n=S.pend.filter(function(x){retur
 function verFase(id,k){ VF[id]=k; renderImpl(); var g=$('guia-fase'); if(g&&k!==-1) g.scrollIntoView({behavior:'smooth',block:'start'}); else window.scrollTo({top:0,behavior:'smooth'}); }
 function passosFase(p,k){ var id=p.id, s=stats(p), q="'"+id+"'", P=[];
   var add=function(t,ok,btn,acao,opc){ P.push({t:t,ok:!!ok,btn:btn,acao:acao,opc:!!opc}); };
-  var temTrein=function(l){ return treinadas(id,l.lojaId)>0; };
   if(k===0){ add('Cadastrar o objetivo (o que queremos melhorar)',p.objetivo,'Editar','formImpl('+q+')');
-    add('Anotar os problemas que motivaram',p.problemas,'Editar','formImpl('+q+')',true);
+    add('Escolher as lojas e setores',p.lojas.length,'+ Loja / setor','formLojaImpl('+q+')');
+    add('Cadastrar as pessoas que vão testar e treinar',(p.part||[]).length,'+ Pessoas','formPart('+q+')');
+    add('Definir os prazos',p.prazo||p.missoes.some(function(m){return m.prazo;}),'Editar','formImpl('+q+')');
     add('Registrar como está hoje (indicador “antes”)',p.indicadores.some(function(i){return i.antes;}),'+ Indicador','formIndicador('+q+')',true);
-    add('Pensar no que pode atrapalhar (riscos)',(p.riscos||[]).length,'+ Risco','formRisco('+q+')',true); }
-  if(k===1){ add('Escolher as lojas e setores',p.lojas.length,'+ Loja / setor','formLojaImpl('+q+')');
-    add('Cadastrar as pessoas que vão testar ou treinar',(p.part||[]).length,'+ Pessoas','formPart('+q+')');
-    add('Informar quantas pessoas treinar em cada loja',p.lojas.length&&p.lojas.every(function(l){return +l.previstos>0;}),'Ver lojas','verFase('+q+',3)',true);
-    if(p.lojas.length>=4||(p.ondas||[]).length) add('Dividir a expansão em grupos de lojas (ondas)',(p.ondas||[]).length,'Organizar','formOndas('+q+')',true);
-    add('Criar as missões com prazo',p.missoes.length&&p.missoes.every(function(m){return m.prazo;}),'+ Missão','formMissao('+q+')');
-    add('Definir o prazo da implantação',p.prazo,'Editar','formImpl('+q+')'); }
-  if(k===2){ var T=p.testes||[];
+    if(p.lojas.length>=4||(p.ondas||[]).length) add('Dividir a expansão em grupos de lojas (ondas)',(p.ondas||[]).length,'Organizar','formOndas('+q+')',true); }
+  if(k===1){ var T=p.testes||[], im=(p.riscos||[]).filter(function(r){return r.tp==='Impedimento'&&r.st==='Aberto';}).length;
     add('Listar o que precisa ser testado',T.length,'+ Teste','formTeste('+q+')');
     add('Todos os testes aprovados',T.length&&T.every(function(t){return t.st==='Aprovado';}),'+ Teste','formTeste('+q+')');
+    add('Registrar os treinamentos'+(s.prev?' ('+s.trein+' de '+s.prev+' pessoas)':''),s.prev?s.taxa>=100:S.trein.some(function(t){return t.implId===id;}),'+ Treinamento','formTrein(null,'+q+')');
+    if(im) add('Resolver '+im+' impedimento(s)',false,'Ver','verFase('+q+',1)');
     add('Registrar sugestões e problemas das pessoas',S.pend.some(function(x){return x.implId===id;}),'+ Pendência','formPend(null,'+q+')',true);
-    add('Nenhum impedimento em aberto',!(p.riscos||[]).some(function(r){return r.tp==='Impedimento'&&r.st==='Aberto';}),'⛔ Impedimento','formRisco('+q+',null,\'Impedimento\')',true); }
-  if(k===3){ add('Registrar os treinamentos',S.trein.some(function(t){return t.implId===id;}),'+ Treinamento','formTrein(null,'+q+')');
-    add('Todas as lojas com treinamento',p.lojas.length&&p.lojas.every(temTrein),'+ Treinamento','formTrein(null,'+q+')');
-    if(s.prev) add('Pessoas previstas treinadas ('+s.trein+' de '+s.prev+')',s.taxa>=100,'+ Treinamento','formTrein(null,'+q+')'); }
-  if(k===4){ add('Lojas em operação assistida (usando com acompanhamento)',p.lojas.length&&p.lojas.every(function(l){return ST_LOJA.indexOf(l.status)>=3;}),'Ver lojas','verFase('+q+',4)');
-    add('Sem pendência crítica em aberto',!s.critAb,'Ver pendências','verFase('+q+',4)');
-    add('Medir o uso (adoção)',((p.adocao||{}).regs||[]).length,'Registrar','formRegAdo('+q+')',true); }
-  if(k===5){ add('Responder a avaliação pós-implantação',AVAL.every(function(a){return p.avaliacao[a[0]].r;}),'Responder','document.querySelector(\'.pq\')&&document.querySelector(\'.pq\').scrollIntoView({behavior:\'smooth\'})');
-    add('Atualizar os resultados (antes × depois)',!p.indicadores.length||p.indicadores.every(function(i){return i.atual;}),'+ Indicador','formIndicador('+q+')',!p.indicadores.length);
-    add('Todas as lojas validadas',p.lojas.length&&p.lojas.every(function(l){return l.status==='Validada';}),'Ver lojas','verFase('+q+',4)');
-    add('Encerramento e aceite',p.aceite&&p.aceite.d,'✍ Aceite','formAceite('+q+')',true);
+    add('Medir o uso nas lojas',((p.adocao||{}).regs||[]).length,'Registrar','formRegAdo('+q+')',true); }
+  if(k===2){ add('Responder a avaliação pós-implantação',AVAL.every(function(a){return p.avaliacao[a[0]].r;}),'Responder','document.querySelector(\'.pq\')&&document.querySelector(\'.pq\').scrollIntoView({behavior:\'smooth\'})');
+    add('Atualizar os resultados (antes × depois)',p.indicadores.length&&p.indicadores.every(function(i){return i.atual;}),'+ Indicador','formIndicador('+q+')',true);
     add('Concluir a implantação',p.concluida,'Concluir','concluir('+q+')'); }
-  if(k===6){ add('Acompanhar o uso de tempos em tempos',((p.adocao||{}).regs||[]).length,'Registrar','formRegAdo('+q+')',true);
-    var sa=S.pend.filter(function(x){return x.implId===id&&x.status!=='Resolvida';}).length;
+  if(k===3){ var sa=S.pend.filter(function(x){return x.implId===id&&x.status!=='Resolvida';}).length;
     add(sa?sa+' sugestão(ões)/pendência(s) em aberto':'Nenhuma sugestão em aberto',!sa,'+ Pendência','formPend(null,'+q+')',true);
+    add('Acompanhar o uso de tempos em tempos',((p.adocao||{}).regs||[]).length,'Registrar','formRegAdo('+q+')',true);
     add('Registrar as lições aprendidas',p.licoes,'✍ Lições','formAceite('+q+')',true); }
   return P; }
-function cicloGuia(p,vf){ var id=p.id, fi=p.concluida?6:FASES.indexOf(p.fase), q="'"+id+"'";
+function cicloGuia(p,vf){ var id=p.id, fi=p.concluida?3:Math.max(0,FASES.indexOf(p.fase)), q="'"+id+"'";
   var h='<div class="card" id="guia-fase"><div class="sec">Ciclo de implantação<span class="sp"></span><span class="meta" style="font-weight:400">toque numa fase para ver o que fazer</span></div><div class="ciclo">'+
     CICLO.map(function(c,k){ var fp=passosFase(p,k), ok=fp.filter(function(x){return x.ok;}).length, fd=(p.fasesOk||{})[k];
       return '<button class="fase'+(k<fi?' feita':k===fi?' atual':'')+(k===vf?' vendo':'')+'" title="'+att(c[1])+'" onclick="verFase('+q+','+k+')">'+(k===fi?'<span class="pin">📍</span>':'')+'<b>'+(k+1)+'</b>'+esc(c[0])+
@@ -2669,15 +2656,15 @@ function cicloGuia(p,vf){ var id=p.id, fi=p.concluida?6:FASES.indexOf(p.fase), q
       (x.ok?'':'<button class="btn sm" onclick="'+x.acao+'">'+esc(x.btn)+'</button>')+'</div>'; }).join('');
   var ok=(p.fasesOk||{})[vf];
   h+='<div class="row" style="margin-top:12px;gap:6px">';
-  if(vf===6){ if(!p.concluida) h+='<span class="meta">A melhoria contínua começa quando a implantação é concluída (etapa 6).</span>'; }
+  if(vf===3){ if(!p.concluida) h+='<span class="meta">A melhoria contínua começa quando a implantação é concluída (etapa 3).</span>'; }
   else if(p.concluida) h+='<span class="meta">✓ Etapa concluída'+(ok?' em '+fmt(ok):'')+'.</span><button class="btn sm" onclick="voltarEtapa('+q+','+vf+')">↩ Reabrir e voltar para esta etapa</button>';
-  else { if(vf===5) h+='<button class="btn g" onclick="concluir('+q+')">✓ Concluir a implantação</button>';
+  else { if(vf===2) h+='<button class="btn g" onclick="concluir('+q+')">✓ Concluir a implantação</button>';
     else h+='<button class="btn g" onclick="concluirEtapa('+q+','+vf+')">✓ Concluir etapa e seguir →</button>';
     if(vf<fi) h+='<button class="btn sm" onclick="voltarEtapa('+q+','+vf+')">↩ Voltar para esta etapa</button>';
     if(pend&&vf>=fi) h+='<span class="meta">'+pend+' item(ns) sem marcar. Pode seguir mesmo assim.</span>'; }
   h+='</div><div class="row" style="margin-top:6px;gap:6px">';
   if(vf>0) h+='<button class="btn sm" onclick="verFase('+q+','+(vf-1)+')">← '+esc(FASES[vf-1])+'</button>';
-  if(vf<6) h+='<button class="btn sm" onclick="verFase('+q+','+(vf+1)+')">'+esc(FASES[vf+1])+' →</button>';
+  if(vf<3) h+='<button class="btn sm" onclick="verFase('+q+','+(vf+1)+')">'+esc(FASES[vf+1])+' →</button>';
   h+='<span class="sp"></span><button class="btn sm" onclick="verFase('+q+',-1)">Ver tudo</button></div>';
   return h+'</div><div class="meta" style="margin-top:10px;border-top:1px solid var(--border);padding-top:8px">Abaixo: só o que você usa nesta fase.</div></div>'; }
 function concluirEtapa(id,k){ var p=impl(id); p.fasesOk=p.fasesOk||{}; p.fasesOk[k]=hojeISO();
@@ -2685,7 +2672,7 @@ function concluirEtapa(id,k){ var p=impl(id); p.fasesOk=p.fasesOk||{}; p.fasesOk
   histLojas(p,'Etapa concluída: '+FASES[k]+' → seguindo para '+FASES[k+1]); p.fase=FASES[k+1]; VF[id]=k+1; salvar(); toast('Etapa concluída: '+FASES[k]);
   setTimeout(function(){ var g=$('guia-fase'); if(g) g.scrollIntoView({behavior:'smooth',block:'start'}); },80); }
 function voltarEtapa(id,k){ var p=impl(id); if(p.concluida){ p.concluida=false; p.conclusao=''; p.ressalvas=[]; }
-  p.fasesOk=p.fasesOk||{}; for(var j=k;j<7;j++) delete p.fasesOk[j];
+  p.fasesOk=p.fasesOk||{}; for(var j=k;j<4;j++) delete p.fasesOk[j];
   histLojas(p,'Voltou para a etapa: '+FASES[k]); p.fase=FASES[k]; VF[id]=k; salvar(); }
 </script>
 </body>
