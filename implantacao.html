@@ -2525,7 +2525,7 @@ function aplicarAcao(a){ var hj=hojeISO();
   if(a.tipo==='pendencia'){ var ip=implNome(a.implantacao), pq=ip&&acharPart(ip.id,a.quem); S.pend.push({id:uid(),data:hj,implId:ip?ip.id:'',lojaId:lojaSig(a.loja)||(pq?pq.lojaId:''),tipo:a.tipoPend||'Erro',prioridade:a.prioridade||'Média',tela:a.tela||'',quem:a.quem||'',partId:pq?pq.id:'',desc:a.desc,status:'Aberta',chamadoId:'',resolvidaEm:''}); return; }
   if(a.tipo==='participantes'){ var ia=implNome(a.implantacao); ia.part=ia.part||[]; var n=[];
     var lj=lojaSig(a.loja); if(a.loja&&!lj){ var nl={id:uid(),nome:a.loja,tipo:'Loja',cidade:'',contato:'',func:''}; S.lojas.push(nl); lj=nl.id; } if(lj) vincularLoja(ia,lj);
-    (a.nomes||[]).forEach(function(nm){ nm=String(nm).trim(); if(!nm||ia.part.some(function(x){return nrm(x.nome)===nrm(nm);})) return; var pa={id:uid(),nome:nm,lojaId:lj,setor:a.setor||'',funcao:a.funcao||'',desde:hj,trein:''}; ia.part.push(pa); if(a.treinado) marcaTrein(ia,pa,true,a.data); n.push(nm); });
+    (a.nomes||[]).forEach(function(nm){ nm=String(nm).trim(); if(!nm) return; var ex=ia.part.find(function(x){return mesmoNome(x.nome,nm)&&(!x.lojaId||!lj||x.lojaId===lj);}); if(ex){ if(!ex.lojaId&&lj) ex.lojaId=lj; if(!ex.setor) ex.setor=a.setor||a.funcao||''; return; } var pa={id:uid(),nome:nm,lojaId:lj,setor:a.setor||a.funcao||'',funcao:'',desde:hj,trein:''}; ia.part.push(pa); if(a.treinado) marcaTrein(ia,pa,true,a.data); n.push(nm); });
     if(n.length) hist(ia,n.length+' pessoa(s) participando'+(a.loja?' em '+a.loja:'')+': '+n.join(', '),{tipo:'Observação',lojaId:lojaSig(a.loja)}); return; }
   if(a.tipo==='sugestao'){ var is=implNome(a.implantacao); is.part=is.part||[]; var ps=acharPart(is.id,a.pessoa);
     if(!ps&&a.pessoa){ ps={id:uid(),nome:String(a.pessoa).trim(),lojaId:lojaSig(a.loja),funcao:a.funcao||'',desde:hj}; is.part.push(ps); }
@@ -2684,9 +2684,24 @@ function lerLinhaPart(l){ l=String(l).replace(/^[\s\-•*\d.)]+/,'').trim(); if(
 function prevPart(){ var el=$('f-pprev'); if(!el) return; var L=v('f-pn').split('\n').map(lerLinhaPart).filter(Boolean), d=$('f-pl')?$('f-pl').value:'';
   el.innerHTML=L.length?'<div class="meta" style="margin:-2px 0 8px">'+L.slice(0,40).map(function(x){ return '• <b>'+esc(x.nome)+'</b> → '+(x.loja?(x.lj?esc(x.lj.nome):esc(x.loja)+' <span class="nok">(loja nova, será cadastrada)</span>'):(d?esc(nomeLoja(d)):'<span class="nok">sem loja</span>')); }).join('<br>')+'</div>':''; }
 function vincularLoja(p,lojaId){ if(!lojaId||p.lojas.some(function(l){return l.lojaId===lojaId;})) return; p.lojas.push({lojaId:lojaId,status:'Em implantação',previstos:''}); hist(p,'Loja incluída na implantação (Em implantação)',{tipo:'Status',lojaId:lojaId}); }
+function lev1(a,b){ if(Math.abs(a.length-b.length)>1) return false; var i=0,j=0,d=0; while(i<a.length&&j<b.length){ if(a[i]===b[j]){i++;j++;continue;} if(++d>1) return false; if(a.length>b.length) i++; else if(b.length>a.length) j++; else {i++;j++;} } return d+(a.length-i)+(b.length-j)<=1; }
+function mesmoNome(x,y){ var a=nrm(x).split(' ').filter(function(w){return w.length>=3;}), b=nrm(y).split(' ').filter(function(w){return w.length>=3;}); if(!a.length||!b.length) return nrm(x)===nrm(y);
+  var eq=function(u,v){ return u===v||(u.length>=5&&v.length>=5&&lev1(u,v)); }, cur=a.length<=b.length?a:b, lon=a.length<=b.length?b:a;
+  return cur.every(function(w){ return lon.some(function(z){return eq(w,z);}); }); }
+function setorDe(a){ return a.setor||a.funcao||''; }
+function normPart(p){ var P=p.part||[], mud=0;
+  P.forEach(function(a){ if(a.funcao){ if(!a.setor) a.setor=a.funcao; else if(!parecido(a.setor,a.funcao)&&nrm(a.setor)!==nrm(a.funcao)&&nrm(a.setor).indexOf(nrm(a.funcao))<0) a.setor=a.setor+' · '+a.funcao; else if(a.funcao.length>a.setor.length) a.setor=a.funcao; a.funcao=''; } });
+  P.filter(function(a){return !a.lojaId;}).forEach(function(n){ var C=P.filter(function(c){return c.lojaId&&c!==n&&mesmoNome(c.nome,n.nome);}); if(C.length!==1) return; var c=C[0];
+    if(n.nome.length>c.nome.length) c.nome=n.nome; if(!c.setor) c.setor=n.setor||'';
+    if(n.trein&&(!c.trein||n.trein<c.trein)){ c.trein=n.trein; }
+    S.pend.forEach(function(x){ if(x.partId===n.id){ x.partId=c.id; x.quem=c.nome; if(!x.lojaId) x.lojaId=c.lojaId; } });
+    var tc=S.trein.some(function(t){return t.partId===c.id;}); S.trein=S.trein.filter(function(t){ if(t.partId!==n.id) return true; if(tc) return false; t.partId=c.id; t.lojaId=c.lojaId; t.pessoas=c.nome; return true; });
+    if(c.trein&&!S.trein.some(function(t){return t.partId===c.id;})) S.trein.push({id:uid(),data:c.trein,implId:p.id,lojaId:c.lojaId,publico:'Funcionários',funcao:c.setor||'',procIds:[],pessoas:c.nome,qtd:1,obs:'',partId:c.id});
+    P.splice(P.indexOf(n),1); mud++; });
+  if(mud) hist(p,mud+' pessoa(s) repetida(s) sem loja juntada(s) com a mesma pessoa na loja',{tipo:'Observação'}); }
 function pctLojaImpl(p,lj){ var G=(p.part||[]).filter(function(a){return (a.lojaId||'')===lj;}); if(!G.length){ var l=p.lojas.find(function(x){return x.lojaId===lj;}); return {n:0,t:0,pct:l&&l.trein?100:0}; }
   var t=G.filter(function(a){return a.trein;}).length; return {n:G.length,t:t,pct:Math.round(t*100/G.length)}; }
-function syncLojaSt(p){ (p.lojas||[]).forEach(function(l){ var r=pctLojaImpl(p,l.lojaId); if(!r.n&&!l.trein) return; var st=r.pct>=100?'Validada':r.pct>0?'Treinamento':'Não iniciada'; if(l.status!==st) l.status=st; }); }
+function syncLojaSt(p){ normPart(p); (p.lojas||[]).forEach(function(l){ var r=pctLojaImpl(p,l.lojaId); if(!r.n&&!l.trein) return; var st=r.pct>=100?'Validada':r.pct>0?'Treinamento':'Não iniciada'; if(l.status!==st) l.status=st; }); }
 function cardPart(p){ var P=p.part||[], id=p.id, fl=FPT[id]||''; syncLojaSt(p);
   var h='<div class="card"><div class="sec">Lojas, setores, pessoas e treinamento<span class="sp"></span><button class="btn sm" onclick="formLojaImpl(\''+id+'\')">+ Lojas / setores</button><button class="btn sm p" onclick="formPart(\''+id+'\')">+ Pessoas</button></div>';
   var ordem=p.lojas.map(function(l){return l.lojaId;}); P.forEach(function(a){ var k=a.lojaId||''; if(ordem.indexOf(k)<0) ordem.push(k); });
@@ -2706,14 +2721,14 @@ function cardPart(p){ var P=p.part||[], id=p.id, fl=FPT[id]||''; syncLojaSt(p);
       '<button class="btn sm" onclick="formPart(\''+id+'\',null,\''+k+'\')">+ Pessoa</button>'+(k?'<button class="btn sm" title="Visão do gerente" onclick="visaoGerente(\''+id+'\',\''+k+'\')">📄</button>':'')+
       (l?'<button class="x" title="Tirar da implantação" onclick="rmLojaImpl(\''+id+'\','+li+')">×</button>':'')+'</div></div>';
     if(!G.length) return cab+(l?'<label class="chk" style="border:none;padding:4px 0"><input type="checkbox" '+(l.trein?'checked':'')+' onchange="setTreinLoja(\''+id+'\','+li+',this.checked)"><span class="t">Treinamento passado'+(l.trein?' em '+fmt(l.trein):'')+' <span class="meta">(sem pessoas cadastradas)</span></span></label>':'')+'</div>';
-    var setAnt=null, temSet=G.some(function(a){return a.setor;});
-    V.sort(function(a,b){ return (a.setor||'').localeCompare(b.setor||'')||a.nome.localeCompare(b.nome); });
+    var setAnt=null, temSet=G.some(function(a){return setorDe(a);});
+    V.sort(function(a,b){ return setorDe(a).localeCompare(setorDe(b))||a.nome.localeCompare(b.nome); });
     return cab+V.map(function(a){
       var L=pendDaPessoa(p,a), na=L.filter(function(x){return x.status!=='Resolvida';}).length, st='';
-      if(temSet&&(a.setor||'')!==setAnt){ setAnt=a.setor||''; st='<div class="lj-set">'+esc(setAnt||'Sem setor')+'</div>'; }
+      if(temSet&&setorDe(a)!==setAnt){ setAnt=setorDe(a); st='<div class="lj-set">'+esc(setAnt||'Sem setor')+'</div>'; }
       return st+'<details class="pt"><summary class="li" style="cursor:pointer;list-style:none">'+
         '<input type="checkbox" title="Treinamento passado" '+(a.trein?'checked':'')+' onclick="event.stopPropagation()" onchange="togTreinPart(\''+id+'\',\''+a.id+'\')">'+
-        '<div class="sp" style="min-width:0"><b>'+esc(a.nome)+'</b>'+(a.funcao?' <span class="meta">· '+esc(a.funcao)+'</span>':'')+
+        '<div class="sp" style="min-width:0"><b>'+esc(a.nome)+'</b>'+(!temSet&&setorDe(a)?' <span class="meta">· '+esc(setorDe(a))+'</span>':'')+
         '<div class="meta">'+(a.trein?'<span style="color:var(--st-good)">✓ treinada em '+fmt(a.trein)+'</span>':'falta treinar')+(L.length?' · '+L.length+' sugestão(ões)'+(na?', '+na+' em aberto':''):'')+'</div></div>'+
         '<button class="btn sm" onclick="event.preventDefault();formPend(null,\''+id+'\',{tipo:\'Sugestão\',quem:'+att(JSON.stringify(a.nome))+',lojaId:\''+(a.lojaId||'')+'\',partId:\''+a.id+'\',prioridade:\'Média\'})">+ Sugestão</button>'+
         '<button class="x" title="Editar" onclick="event.preventDefault();formPart(\''+id+'\',\''+a.id+'\')">✎</button></summary>'+
@@ -2731,7 +2746,7 @@ function formPart(id,aid,preLj){ var p=impl(id); p.part=p.part||[]; var a=aid?p.
   var vin=p.lojas.map(function(l){return l.lojaId;}), out=S.lojas.filter(function(l){return vin.indexOf(l.id)<0;});
   var un='<option value="">—</option>'+(vin.length?'<optgroup label="Nesta implantação">'+opts(vin.map(function(x){return [x,nomeLoja(x)];}),a?a.lojaId:(preLj!=null?preLj:(vin[0]||'')))+'</optgroup>':'')+
     (out.length?'<optgroup label="Outras (vincula automaticamente)">'+opts(out.map(function(l){return [l.id,l.nome+(ehSetor(l)?' (setor)':'')];}),a?a.lojaId:'')+'</optgroup>':'');
-  var setores=S.lojas.filter(ehSetor).map(function(l){return l.nome;}).concat(['Vendas','Logística','CD','Financeiro','Administrativo','TI'],todosPart().map(function(x){return x.setor;}));
+  var setores=S.lojas.filter(ehSetor).map(function(l){return l.nome;}).concat(['Vendas','Logística','CD','Financeiro','Administrativo','TI'],todosPart().map(setorDe));
   var cad=a?[]:pessoasCad(p), gr={}; cad.forEach(function(x){ var k=x.lojaId||''; (gr[k]=gr[k]||[]).push(x); });
   var htmlCad=cad.length?'<div class="sec" style="margin:0 0 4px">Já cadastradas em outras implantações ('+cad.length+')</div>'+
     campo('Buscar',inp('f-pcb','','text','placeholder="Nome, loja ou função…" oninput="pcBusca(this.value)"'))+
@@ -2743,10 +2758,9 @@ function formPart(id,aid,preLj){ var p=impl(id); p.part=p.part||[]; var a=aid?p.
   abre(a?'Editar pessoa':'Pessoas desta implantação',
     (a?campo('Nome',inp('f-pn',a.nome)):htmlCad+campo(cad.length?'Pessoas novas (um nome por linha)':'Nomes (um por linha)',ta('f-pn',''))+
       '<p class="meta" style="margin:-4px 0 6px">Pode colar a lista inteira. Para ligar cada pessoa a uma loja diferente, escreva assim: <b>Pedro - Caparaó</b> · <b>João de Alto Caparaó</b> · <b>Ana (Espera Feliz)</b>. Quem vier sem loja fica na loja escolhida abaixo.</p><div id="f-pprev"></div>')+
-    '<div class="f3">'+campo(a?'Loja':'Loja (para quem vier sem loja)',sel('f-pl',un))+campo('Setor',inp('f-ps',a?a.setor||'':'','text','list="dl-pset" placeholder="Ex.: Vendas"')+dl('dl-pset',setores))+
-    campo('Função',inp('f-pf',a?a.funcao:'','text','list="dl-fpart" placeholder="Ex.: Gerente de vendas"')+dl('dl-fpart',['Gerente de vendas','Gerente','Vendedor'].concat(FUNCOES_PART,todosPart().map(function(x){return x.funcao;}))))+'</div>'+
+    '<div class="f2">'+campo(a?'Loja':'Loja (para quem vier sem loja)',sel('f-pl',un))+campo('Setor ou função',inp('f-ps',a?setorDe(a):'','text','list="dl-pset" placeholder="Ex.: Gerente de vendas, TI, Caixa"')+dl('dl-pset',setores.concat(['Gerente de vendas','Gerente','Vendedor'],FUNCOES_PART)))+'</div>'+
     (a?'<label class="chk" style="border:none"><input type="checkbox" id="f-ptr" '+(a.trein?'checked':'')+'><span class="t">Já recebeu o treinamento'+(a.trein?' ('+fmt(a.trein)+')':'')+'</span></label><p style="margin-top:6px"><a href="#" class="nok" onclick="rmPart(\''+id+'\',\''+aid+'\');return false">Tirar esta pessoa da implantação</a></p>':'<label class="chk" style="border:none"><input type="checkbox" id="f-ptr"><span class="t">Já receberam o treinamento hoje</span></label>'),
-    function(){ var d=v('f-pl'), st=v('f-ps'), fn=v('f-pf'), tr=$('f-ptr').checked;
+    function(){ var d=v('f-pl'), st=v('f-ps'), fn='', tr=$('f-ptr').checked;
       if(a){ var nm=v('f-pn'); if(!nm){ aviso('Escreva o nome.'); return false; } var velho=a.nome; Object.assign(a,{nome:nm,lojaId:d,setor:st,funcao:fn}); vincularLoja(p,d); marcaTrein(p,a,tr,a.trein);
         S.trein.forEach(function(t){ if(t.partId===a.id){ t.lojaId=a.lojaId; t.pessoas=a.nome; t.funcao=a.funcao; } });
         if(velho!==a.nome) S.pend.forEach(function(x){ if(x.partId===a.id) x.quem=a.nome; }); return; }
