@@ -466,7 +466,7 @@ function qtdPessoas(t){ if(+t.qtd>0) return +t.qtd; return (t.pessoas||'').split
 // Histórico único: cada registro guarda data, implantação, loja, quem realizou e tipo
 function hist(p,txt,o){ o=o||{}; S.hist.push({id:uid(),d:o.d||hojeISO(),implId:p?p.id:(o.implId||''),lojaId:o.lojaId||'',autor:o.autor||S.eu||'',tipo:o.tipo||'Observação',txt:txt}); }
 function histDe(f){ var ix=new Map(S.hist.map(function(h,i){return [h,i];})); return S.hist.filter(f).sort(function(a,b){return a.d<b.d?1:a.d>b.d?-1:ix.get(b)-ix.get(a);}); }
-function situacao(p){ return p.pausada?'Pausada':p.fase; }
+function situacao(p){ return p.pausada?'Pausada':(p.modo==='simples'&&!p.concluida?'⚡ Repasse':p.fase); }
 function media(a){ return a.length? Math.round(a.reduce(function(x,y){return x+y;},0)/a.length*10)/10 : null; }
 
 // ================= MODELO =================
@@ -814,6 +814,7 @@ function renderImpl0(){
     (p.concluida?'':'<button class="btn sm" onclick="pausar(\''+id+'\')">'+(p.pausada?'Retomar':'Pausar')+'</button>')+
     '<button class="btn sm" onclick="relatorioFinal(\''+id+'\')">📄 Relatório final</button><button class="btn sm" onclick="formAceite(\''+id+'\')">✍ Encerramento e aceite</button><button class="btn sm" onclick="salvarComoModelo(\''+id+'\')">📐 Salvar como modelo</button><button class="btn sm dg" onclick="apagarImpl(\''+id+'\')">Excluir</button></div></div>';
   // Ciclo
+  if(p.modo==='simples'&&vf!==-1){ el.innerHTML=h+safe('Rápida',function(){return cardRapida(p);}); return; }
   h+=safe('Ciclo',function(){return cicloGuia(p,vf);});
   // Ficha + indicadores
   if(V('ficha')) h+='<div class="grid2"><div class="card"><div class="sec">Ficha da implantação<span class="sp"></span><button class="btn sm" onclick="formImpl(\''+id+'\')">Editar</button></div><dl class="ficha">'+
@@ -1176,6 +1177,7 @@ function formImpl(id,tplId){
     campo('Implantação',inp('f-nome',p.nome,'text','placeholder="Ex.: Implantação da Logística"'))+
     '<div class="f2">'+campo('Tipo',sel('f-tipo',opts(TIPOS_IMPL,p.tipo)))+campo('Sistema / tecnologia',inp('f-sis',p.sistema,'text','list="dl-sis"')+dl('dl-sis',S.impl.map(function(x){return x.sistema;})))+'</div>'+
     campo('Objetivo (o que queremos melhorar)',ta('f-obj',p.objetivo))+
+    campo('Formato',sel('f-modo',opts([['','Completa: planejamento, testes e treinamento, validação'],['simples','⚡ Rápida: só repasse (o que falta + pessoas)']],p.modo||'')))+
     '<div class="f3">'+campo('Responsável',inp('f-resp',p.resp,'text','list="dl-pes"')+pessoasDl())+campo('Início',inp('f-ini',p.inicio,'date'))+campo('Prazo',inp('f-prz',p.prazo,'date'))+'</div>'+(id&&p.prazo?campoMotivo():'')+
     (id?'':campo('Etapa inicial',sel('f-fase',opts(FASES.slice(0,3),'Planejamento')))+
       campo('Lojas envolvidas','<div>'+(S.lojas.map(function(l){return '<label class="chk" style="border:none;padding:3px 0"><input type="checkbox" class="f-lj" value="'+l.id+'"><span class="t">'+esc(l.nome)+'</span></label>';}).join('')||'<span class="meta">Cadastre lojas na aba Lojas.</span>')+'</div>')+
@@ -1189,7 +1191,7 @@ function formImpl(id,tplId){
       if(!v('f-nome')){ aviso('Informe o nome da implantação.'); return false; }
       if(id) mudouPrazo(p,p,'Implantação',p.prazo,v('f-prz'),$('f-pzm')?v('f-pzm'):'');
       var d={nome:v('f-nome'),tipo:v('f-tipo'),sistema:v('f-sis'),objetivo:v('f-obj'),resp:v('f-resp'),inicio:v('f-ini'),prazo:v('f-prz'),
-        problemas:v('f-prob'),esperado:v('f-esp'),patrocinador:v('f-pat'),tiResp:v('f-tir'),opPrev:v('f-opp'),opReal:v('f-opr'),revisao:v('f-rev')};
+        modo:v('f-modo'),problemas:v('f-prob'),esperado:v('f-esp'),patrocinador:v('f-pat'),tiResp:v('f-tir'),opPrev:v('f-opp'),opReal:v('f-opr'),revisao:v('f-rev')};
       Object.assign(p,d);
       if(!id){ p.fase=v('f-fase');
         p.lojas=[].slice.call(document.querySelectorAll('.f-lj:checked')).map(function(c){return {lojaId:c.value,status:'Não iniciada',previstos:''};});
@@ -2691,7 +2693,7 @@ function passosFase(p,k){ var id=p.id, s=stats(p), q="'"+id+"'", P=[];
     add('Registrar as lições aprendidas',p.licoes,'✍ Lições','formAceite('+q+')',true); }
   return P; }
 function cicloGuia(p,vf){ var id=p.id, fi=p.concluida?3:Math.max(0,FASES.indexOf(p.fase)), q="'"+id+"'";
-  var h='<div class="card" id="guia-fase"><div class="sec">Ciclo de implantação<span class="sp"></span><span class="meta" style="font-weight:400">toque numa fase para ver o que fazer</span></div><div class="ciclo">'+
+  var h='<div class="card" id="guia-fase"><div class="sec">Ciclo de implantação<span class="sp"></span><button class="btn sm" title="Para implantações que são só um repasse" onclick="setModo('+q+',\'simples\')">⚡ Modo rápido</button></div><div class="ciclo">'+
     CICLO.map(function(c,k){ var fp=passosFase(p,k), ok=fp.filter(function(x){return x.ok;}).length, fd=(p.fasesOk||{})[k];
       return '<button class="fase'+(k<fi?' feita':k===fi?' atual':'')+(k===vf?' vendo':'')+'" title="'+att(c[1])+'" onclick="verFase('+q+','+k+')">'+(k===fi?'<span class="pin">📍</span>':'')+'<b>'+(k+1)+'</b>'+esc(c[0])+
         (k<fi&&fd?'<div style="font-size:10px;opacity:.8;margin-top:2px">✓ '+fmt(fd).slice(0,5)+'</div>':fp.length?'<div style="font-size:10px;opacity:.8;margin-top:2px">'+ok+'/'+fp.length+'</div>':'')+'</button>'; }).join('')+'</div>';
@@ -2750,6 +2752,40 @@ function htmlArquivo(){ var A=arquivadas(), g={}, ord=[]; A.forEach(function(x){
     ord.map(function(k){ return '<div class="meta" style="font-weight:600;margin:12px 0 2px">'+(k?esc(nomeImpl(k)):'Sem implantação')+' · '+g[k].length+'</div>'+g[k].map(linhaArq).join(''); }).join('')+'</div>'; }
 function cardAntigos(p){ var A=arquivadas().filter(function(x){return x.arqImpl===p.id;}); if(!A.length) return '';
   return '<details class="card"><summary class="sec" style="cursor:pointer;list-style:none">📦 Registros antigos trazidos ('+A.length+')<span class="sp"></span><span class="meta" style="font-weight:400">toque para ver</span></summary>'+A.map(linhaArq).join('')+'</details>'; }
+
+// ================= MODO RÁPIDO (só repasse) =================
+function setModo(id,m){ var p=impl(id); p.modo=m; VF[id]=null; hist(p,m==='simples'?'Passou para o modo rápido (só repasse).':'Passou para o modo completo.',{tipo:'Observação'}); salvar(); }
+function tarefas(p){ var L=[]; p.missoes.forEach(function(m){ m.etapas.forEach(function(e,k){ L.push({m:m,e:e,k:k}); }); }); return L; }
+function addTarefa(id){ var p=impl(id), t=v('nt-'+id); if(!t) return; var m=p.missoes.find(function(x){return !x.feita;})||p.missoes[0];
+  if(!m){ m=novaMissao({titulo:'O que falta',resp:p.resp}); p.missoes.push(m); }
+  t.split('\n').map(function(x){return x.replace(/^[\s\-•*\d.)\[\]]+/,'').trim();}).filter(Boolean).forEach(function(x){ m.etapas.push({id:uid(),t:x,ok:false,data:v('ntd-'+id)}); });
+  m.feita=false; salvar(); setTimeout(function(){ var e=$('nt-'+id); if(e) e.focus(); },0); }
+function cardRapida(p){ var id=p.id, q="'"+id+"'", T=tarefas(p), ok=T.filter(function(x){return x.e.ok;}).length, P=p.part||[], pt=P.filter(function(a){return a.trein;}).length;
+  var pd=S.pend.filter(function(x){return x.implId===id&&x.status!=='Resolvida';});
+  var h='<div class="card" style="border-left:3px solid var(--st-warn)"><div class="sec">⚡ Implantação rápida: só repasse<span class="sp"></span><span class="meta" style="font-weight:400">'+ok+' de '+T.length+' feitas</span></div>'+
+    (p.objetivo?'<p class="meta" style="margin-bottom:8px">'+esc(p.objetivo)+'</p>':'')+
+    (T.length?'<div class="bar"><i style="width:'+Math.round(ok*100/T.length)+'%"></i></div>':'')+
+    '<div class="sec" style="margin-top:10px">O que falta fazer</div>'+
+    (T.length?T.map(function(x){ var n=x.e.data?dias(x.e.data):null;
+      return '<div class="chk'+(x.e.ok?' done':'')+'"><input type="checkbox" '+(x.e.ok?'checked':'')+' onchange="togEtapa('+q+',\''+x.m.id+'\','+x.k+')"><span class="t">'+esc(x.e.t)+'</span>'+
+        (x.e.ok&&x.e.feitoEm?'<span class="meta">✓ '+fmt(x.e.feitoEm).slice(0,5)+'</span>':x.e.data?'<span class="meta" style="'+(n<0?'color:var(--red)':'')+'">'+fmt(x.e.data).slice(0,5)+'</span>':'')+
+        '<button class="x" title="Remover" onclick="rmEtapa('+q+',\''+x.m.id+'\','+x.k+')">×</button></div>'; }).join(''):'<div class="meta">Escreva abaixo o que falta. Ex.: “Gravar o vídeo”, “Enviar o vídeo para os gerentes”.</div>')+
+    '<div class="row" style="margin-top:8px"><textarea id="nt-'+id+'" rows="1" placeholder="Nova tarefa (pode colar várias, uma por linha)" style="flex:1;min-width:160px;min-height:34px;border:1px solid var(--border2);border-radius:8px;padding:6px 9px;resize:vertical" onkeydown="if(event.key===\'Enter\'&&!event.shiftKey){event.preventDefault();addTarefa('+q+');}"></textarea>'+
+    '<input id="ntd-'+id+'" type="date" class="mini-s" title="Prazo (opcional)"><button class="btn sm p" onclick="addTarefa('+q+')">+ Tarefa</button></div></div>';
+  h+=cardPart(p);
+  if(pd.length) h+='<div class="card"><div class="sec">Sugestões e problemas em aberto ('+pd.length+')<span class="sp"></span><button class="btn sm" onclick="formPend(null,'+q+')">+ Pendência</button></div>'+pd.sort(ordPend).map(pendLinha).join('')+'</div>';
+  var falta=(T.length-ok)+(P.length-pt);
+  h+='<div class="card"><div class="row" style="gap:6px">'+(p.concluida
+      ?'<span class="ok" style="font-size:13px">✓ Concluída em '+fmt(p.conclusao)+'</span><span class="sp"></span><button class="btn sm" onclick="reabrir('+q+')">Reabrir</button>'
+      :'<button class="btn g" onclick="concluirRapida('+q+')">✓ Concluir repasse</button>'+(falta?'<span class="meta">'+(T.length-ok?(T.length-ok)+' tarefa(s)':'')+(T.length-ok&&P.length-pt?' e ':'')+(P.length-pt?(P.length-pt)+' pessoa(s) sem treinamento':'')+' ainda. Pode concluir mesmo assim.</span>':''))+
+    '<span class="sp"></span><button class="btn sm" onclick="verFase('+q+',-1)">Ver tudo</button><button class="btn sm" onclick="setModo('+q+',\'\')">Mudar para completa</button></div></div>';
+  return h; }
+async function concluirRapida(id){ var p=impl(id), T=tarefas(p).filter(function(x){return !x.e.ok;}), P=(p.part||[]).filter(function(a){return !a.trein;}), f=[];
+  if(T.length) f.push(T.length+' tarefa(s) não marcada(s): '+T.map(function(x){return x.e.t;}).join(', '));
+  if(P.length) f.push(P.length+' pessoa(s) sem treinamento: '+P.map(function(a){return a.nome;}).join(', '));
+  if(!await confirmar(f.length?'Ainda falta: '+f.join('; ')+'. Concluir mesmo assim? Fica registrado.':'Concluir o repasse de “'+p.nome+'”?')) return;
+  p.concluida=true; p.pausada=false; p.conclusao=hojeISO(); p.fase='Melhoria contínua'; p.ressalvas=f;
+  histLojas(p,f.length?'Repasse concluído com ressalvas: '+f.join('; ')+'.':'Repasse concluído.'); salvar(); toast('Repasse concluído!'); }
 </script>
 </body>
 </html>
