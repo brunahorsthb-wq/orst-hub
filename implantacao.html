@@ -1113,7 +1113,7 @@ function setAvalObs(id,k,v){ impl(id).avaliacao[k].obs=v; salvar(); }
 async function concluir(id){ var p=impl(id), f=faltaConcluir(p);
   if(f.length){ if(!await confirmar('Ainda falta: '+f.join('; ')+'. Concluir mesmo assim, com ressalvas? Esses pontos ficam registrados na implantação e no relatório.')) return; }
   else if(!await confirmar('Concluir e validar “'+p.nome+'”? Ela passa para Melhoria contínua.')) return;
-  p.concluida=true; p.pausada=false; p.conclusao=hojeISO(); p.fase='Melhoria contínua'; p.ressalvas=f;
+  p.concluida=true; p.pausada=false; p.conclusao=hojeISO(); p.fase='Melhoria contínua'; p.ressalvas=f; p.fasesOk=p.fasesOk||{}; for(var j=0;j<6;j++) if(!p.fasesOk[j]) p.fasesOk[j]=hojeISO(); VF[id]=6;
   histLojas(p,f.length?'Implantação concluída com ressalvas: '+f.join('; ')+'.':'Implantação concluída e validada pela avaliação pós-implantação.'); salvar(); toast(f.length?'Concluída com ressalvas':'Implantação concluída e validada!'); }
 function reabrir(id){ var p=impl(id); p.concluida=false; p.ressalvas=[]; p.conclusao=''; p.fase='Validação'; histLojas(p,'Implantação reaberta.'); salvar(); }
 // registra o evento em cada loja da implantação (ou sem loja, se não houver)
@@ -1960,7 +1960,7 @@ function alertaOnda(p,o){ if(o.n===1) return ''; var ant=ondasDe(p).filter(funct
   return '⚠ '+esc(ant.nome)+' ainda não foi liberada. Leve as lições antes de expandir.'; }
 function cardOndas(p){ if(!p.lojas.length) return ''; var O=ondasDe(p), sem=p.lojas.filter(function(l){return !l.onda;});
   var h='<div class="card"><div class="sec">Ondas de expansão<span class="sp"></span><button class="btn sm'+(O.length?'':' p')+'" onclick="formOndas(\''+p.id+'\')">'+(O.length?'Organizar ondas':'Organizar em ondas')+'</button></div>';
-  if(!O.length) return h+'<div class="empty">Comece por uma loja piloto, aprenda com ela e depois leve para as outras em grupos (ondas), com datas. Assim os problemas aparecem numa loja só.</div></div>';
+  if(!O.length) return '';
   h+=O.map(function(o){ var L=lojasDaOnda(p,o.n), st=situOnda(p,o), al=alertaOnda(p,o);
     return '<div class="li" style="align-items:flex-start"><span class="bd b-gray" style="min-width:54px;text-align:center">'+esc(o.nome)+'</span><div class="sp">'+
       (L.length?L.map(function(l){ return '<span class="bd '+(lojaPronta(p,l)?'b-green':(l.status==='Não iniciada'?'b-gray':'b-blue'))+'" style="margin:0 4px 4px 0" title="'+att(l.status)+'">'+esc(siglaLoja(acha('lojas',l.lojaId)||{nome:''}))+'</span>'; }).join(''):'<span class="meta">sem lojas</span>')+
@@ -2632,6 +2632,7 @@ function passosFase(p,k){ var id=p.id, s=stats(p), q="'"+id+"'", P=[];
   if(k===1){ add('Escolher as lojas e setores',p.lojas.length,'+ Loja / setor','formLojaImpl('+q+')');
     add('Cadastrar as pessoas que vão testar ou treinar',(p.part||[]).length,'+ Pessoas','formPart('+q+')');
     add('Informar quantas pessoas treinar em cada loja',p.lojas.length&&p.lojas.every(function(l){return +l.previstos>0;}),'Ver lojas','verFase('+q+',3)',true);
+    if(p.lojas.length>=4||(p.ondas||[]).length) add('Dividir a expansão em grupos de lojas (ondas)',(p.ondas||[]).length,'Organizar','formOndas('+q+')',true);
     add('Criar as missões com prazo',p.missoes.length&&p.missoes.every(function(m){return m.prazo;}),'+ Missão','formMissao('+q+')');
     add('Definir o prazo da implantação',p.prazo,'Editar','formImpl('+q+')'); }
   if(k===2){ var T=p.testes||[];
@@ -2657,25 +2658,35 @@ function passosFase(p,k){ var id=p.id, s=stats(p), q="'"+id+"'", P=[];
   return P; }
 function cicloGuia(p,vf){ var id=p.id, fi=p.concluida?6:FASES.indexOf(p.fase), q="'"+id+"'";
   var h='<div class="card" id="guia-fase"><div class="sec">Ciclo de implantação<span class="sp"></span><span class="meta" style="font-weight:400">toque numa fase para ver o que fazer</span></div><div class="ciclo">'+
-    CICLO.map(function(c,k){ var fp=passosFase(p,k), ok=fp.filter(function(x){return x.ok;}).length;
+    CICLO.map(function(c,k){ var fp=passosFase(p,k), ok=fp.filter(function(x){return x.ok;}).length, fd=(p.fasesOk||{})[k];
       return '<button class="fase'+(k<fi?' feita':k===fi?' atual':'')+(k===vf?' vendo':'')+'" title="'+att(c[1])+'" onclick="verFase('+q+','+k+')">'+(k===fi?'<span class="pin">📍</span>':'')+'<b>'+(k+1)+'</b>'+esc(c[0])+
-        (fp.length?'<div style="font-size:10px;opacity:.8;margin-top:2px">'+ok+'/'+fp.length+'</div>':'')+'</button>'; }).join('')+'</div>';
+        (k<fi&&fd?'<div style="font-size:10px;opacity:.8;margin-top:2px">✓ '+fmt(fd).slice(0,5)+'</div>':fp.length?'<div style="font-size:10px;opacity:.8;margin-top:2px">'+ok+'/'+fp.length+'</div>':'')+'</button>'; }).join('')+'</div>';
   if(vf===-1) return h+'<div class="meta">Mostrando a implantação inteira. Fase atual: <b>'+esc(FASES[fi])+'</b>. <a href="#" onclick="verFase('+q+','+fi+');return false">Voltar para o passo a passo</a></div></div>';
   var P=passosFase(p,vf), pend=P.filter(function(x){return !x.ok&&!x.opc;}).length;
   h+='<div style="margin-top:6px"><div class="row"><h3 class="sp" style="font-size:16px">'+(vf+1)+'. '+esc(CICLO[vf][0])+(vf===fi?' <span class="bd b-blue">fase atual</span>':'')+'</h3></div>'+
     '<p class="meta" style="margin:2px 0 6px">'+esc(CICLO[vf][1])+'</p>'+
     P.map(function(x){ return '<div class="passo'+(x.ok?' ok':'')+'"><span class="ic">'+(x.ok?'✅':x.opc?'◻️':'⬜')+'</span><span class="t">'+esc(x.t)+(x.opc&&!x.ok?' <span class="meta">(opcional)</span>':'')+'</span>'+
       (x.ok?'':'<button class="btn sm" onclick="'+x.acao+'">'+esc(x.btn)+'</button>')+'</div>'; }).join('');
-  h+='<div class="row" style="margin-top:10px;gap:6px">';
-  if(!p.concluida){
-    if(vf!==fi&&vf<6) h+='<button class="btn sm" onclick="setFase('+q+','+vf+');VF['+q+']='+vf+'">📍 Marcar como fase atual</button>';
-    if(vf===fi&&fi<5) h+='<button class="btn sm '+(pend?'':'g')+'" onclick="setFase('+q+','+(fi+1)+');verFase('+q+','+(fi+1)+')">Fase concluída: ir para '+esc(FASES[fi+1])+' →</button>';
-    if(vf===fi&&fi===5) h+='<span class="meta">Para ir para Melhoria contínua, conclua a implantação (último passo acima).</span>';
-  }
+  var ok=(p.fasesOk||{})[vf];
+  h+='<div class="row" style="margin-top:12px;gap:6px">';
+  if(vf===6){ if(!p.concluida) h+='<span class="meta">A melhoria contínua começa quando a implantação é concluída (etapa 6).</span>'; }
+  else if(p.concluida) h+='<span class="meta">✓ Etapa concluída'+(ok?' em '+fmt(ok):'')+'.</span><button class="btn sm" onclick="voltarEtapa('+q+','+vf+')">↩ Reabrir e voltar para esta etapa</button>';
+  else { if(vf===5) h+='<button class="btn g" onclick="concluir('+q+')">✓ Concluir a implantação</button>';
+    else h+='<button class="btn g" onclick="concluirEtapa('+q+','+vf+')">✓ Concluir etapa e seguir →</button>';
+    if(vf<fi) h+='<button class="btn sm" onclick="voltarEtapa('+q+','+vf+')">↩ Voltar para esta etapa</button>';
+    if(pend&&vf>=fi) h+='<span class="meta">'+pend+' item(ns) sem marcar. Pode seguir mesmo assim.</span>'; }
+  h+='</div><div class="row" style="margin-top:6px;gap:6px">';
   if(vf>0) h+='<button class="btn sm" onclick="verFase('+q+','+(vf-1)+')">← '+esc(FASES[vf-1])+'</button>';
   if(vf<6) h+='<button class="btn sm" onclick="verFase('+q+','+(vf+1)+')">'+esc(FASES[vf+1])+' →</button>';
   h+='<span class="sp"></span><button class="btn sm" onclick="verFase('+q+',-1)">Ver tudo</button></div>';
   return h+'</div><div class="meta" style="margin-top:10px;border-top:1px solid var(--border);padding-top:8px">Abaixo: só o que você usa nesta fase.</div></div>'; }
+function concluirEtapa(id,k){ var p=impl(id); p.fasesOk=p.fasesOk||{}; p.fasesOk[k]=hojeISO();
+  for(var j=0;j<k;j++) if(!p.fasesOk[j]) p.fasesOk[j]=hojeISO();
+  histLojas(p,'Etapa concluída: '+FASES[k]+' → seguindo para '+FASES[k+1]); p.fase=FASES[k+1]; VF[id]=k+1; salvar(); toast('Etapa concluída: '+FASES[k]);
+  setTimeout(function(){ var g=$('guia-fase'); if(g) g.scrollIntoView({behavior:'smooth',block:'start'}); },80); }
+function voltarEtapa(id,k){ var p=impl(id); if(p.concluida){ p.concluida=false; p.conclusao=''; p.ressalvas=[]; }
+  p.fasesOk=p.fasesOk||{}; for(var j=k;j<7;j++) delete p.fasesOk[j];
+  histLojas(p,'Voltou para a etapa: '+FASES[k]); p.fase=FASES[k]; VF[id]=k; salvar(); }
 </script>
 </body>
 </html>
