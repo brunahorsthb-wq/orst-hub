@@ -336,7 +336,7 @@ details.tb table{margin-top:6px}
     <div id="lj-det"></div>
     <div id="lj-geral">
     <div class="ph"><div><h2>Lojas e setores</h2><p>Em que ponto cada filial e cada setor (TI, CD, Logística, Expedição…) está em cada implantação.</p></div>
-      <div class="row"><button class="btn" onclick="formVariasLojas()">Cadastrar várias unidades</button><button class="btn p" onclick="formLoja()">+ Unidade</button></div></div>
+      <div class="row"><button class="btn" onclick="formLojasEmImpl()">☑ Colocar várias numa implantação</button><button class="btn" onclick="formVariasLojas()">Cadastrar várias unidades</button><button class="btn p" onclick="formLoja()">+ Unidade</button></div></div>
     <div id="lj-fil"></div>
     <div class="boxes" id="lj-boxes"></div>
     <div class="card tw" id="lj-matriz"></div>
@@ -889,7 +889,7 @@ function renderImpl0(){
   // Lojas + pendências
   if(V('part')) h+=safe('Participantes',function(){return cardPart(p);});
   var pd=S.pend.filter(function(x){return x.implId===id;}).sort(ordPend);
-  if(V('lojas')) h+='<div class="grid2"><div class="card"><div class="sec">Lojas e setores<span class="sp"></span><button class="btn sm" onclick="formLojaImpl(\''+id+'\')">+ Loja / setor</button></div>'+
+  if(V('lojas')) h+='<div class="grid2"><div class="card"><div class="sec">Lojas e setores<span class="sp"></span><button class="btn sm" onclick="formStVarias(\''+id+'\')">Mudar várias</button><button class="btn sm" onclick="formLojaImpl(\''+id+'\')">+ Lojas / setores</button></div>'+
     (p.lojas.length? '<div class="tw"><table><thead><tr><th>Loja / setor</th><th>Situação</th><th>Aguardando</th><th class="n">Treinadas</th><th class="n">Previstas</th><th class="n">Pend.</th><th></th></tr></thead><tbody>'+
       p.lojas.map(function(l,k){ return '<tr><td>'+esc(nomeLoja(l.lojaId))+(l.gerente||l.multiplicador?'<div class="meta">'+esc([l.gerente&&'Ger.: '+l.gerente,l.multiplicador&&'Mult.: '+l.multiplicador].filter(Boolean).join(' · '))+'</div>':'')+'</td><td><select class="mini-s" '+(p.concluida?'disabled':'')+' onchange="setLojaSt(\''+id+'\','+k+',this.value)">'+opts(ST_LOJA,l.status)+'</select></td><td><select class="mini-s" '+(p.concluida?'disabled':'')+' onchange="setLojaAg(\''+id+'\','+k+',this.value)">'+opts(AG_UN.map(function(a){return [a,a||'—'];}),l.ag||'')+'</select></td>'+
           '<td class="n">'+treinadas(id,l.lojaId)+'</td><td class="n"><input class="mini" type="number" min="0" value="'+esc(l.previstos)+'" onchange="setPrev(\''+id+'\','+k+',this.value)"></td>'+
@@ -1252,21 +1252,35 @@ function formMissao(id,mid){
 function formLojaImpl(id){
   var p=impl(id), livres=S.lojas.filter(function(l){return !p.lojas.some(function(x){return x.lojaId===l.id;});});
   if(!livres.length){ aviso('Todas as lojas e setores já estão nesta implantação. Cadastre novos na aba Lojas.'); return; }
-  var grupo=function(tit,L,k){ if(!L.length) return ''; return '<div class="ml-g"><div class="ml-h"><b>'+tit+' ('+L.length+')</b><span class="sp"></span><button type="button" class="btn sm" onclick="mlTodas(\''+k+'\',true)">Todas</button><button type="button" class="btn sm" onclick="mlTodas(\''+k+'\',false)">Nenhuma</button></div>'+
-    L.map(function(l){return '<label class="chk ml-i" data-g="'+k+'" data-n="'+att(nrm(l.nome))+'"><input type="checkbox" value="'+att(l.id)+'" onchange="mlConta()"> '+esc(l.nome)+'</label>';}).join('')+'</div>'; };
   abre('Vincular lojas ou setores',
-    '<div class="mut" style="font-size:12px;margin-bottom:6px">Marque quantas quiser e salve uma vez só.</div>'+
-    campo('Buscar',inp('f-mlb','','text','placeholder="Digite parte do nome…" oninput="mlBusca(this.value)"'))+
-    '<div id="ml-lista" class="ml-lista">'+grupo('Lojas',livres.filter(function(l){return !ehSetor(l);}),'l')+grupo('Setores',livres.filter(ehSetor),'s')+'</div>'+
-    '<div id="ml-n" class="mut" style="font-size:12px;margin:6px 0">Nenhuma marcada</div>'+
+    '<div class="mut" style="font-size:12px;margin-bottom:6px">Marque quantas quiser e salve uma vez só.</div>'+mlHtml(livres)+
     '<div class="f2">'+campo('Situação (para todas)',sel('f-st',opts(ST_LOJA,'Não iniciada')))+campo('Pessoas a treinar (por loja)',inp('f-pv','','number','min="0"'))+'</div>',
-    function(){ var ids=[].slice.call(document.querySelectorAll('#ml-lista input:checked')).map(function(x){return x.value;});
+    function(){ var ids=mlMarcadas();
       if(!ids.length){ toast('Marque pelo menos uma loja ou setor'); return false; }
       ids.forEach(function(lid){ if(p.lojas.some(function(x){return x.lojaId===lid;})) return; p.lojas.push({lojaId:lid,status:v('f-st'),previstos:v('f-pv')}); hist(p,'Loja incluída na implantação ('+v('f-st')+')',{tipo:'Status',lojaId:lid}); });
       toast(ids.length+' incluída(s)'); });
 }
+function mlHtml(L,fixos){ fixos=fixos||[]; var grupo=function(tit,G,k){ if(!G.length) return ''; return '<div class="ml-g"><div class="ml-h"><b>'+tit+' ('+G.length+')</b><button type="button" class="btn sm" onclick="mlTodas(\''+k+'\',true)">Todas</button><button type="button" class="btn sm" onclick="mlTodas(\''+k+'\',false)">Nenhuma</button></div>'+
+    G.map(function(l){ var fx=fixos.indexOf(l.id)>=0; return '<label class="chk ml-i" data-g="'+k+'" data-n="'+att(nrm(l.nome))+'"><input type="checkbox" value="'+att(l.id)+'" '+(fx?'checked disabled data-fixo="1"':'')+' onchange="mlConta()"> '+esc(l.nome)+(fx?' <span class="mut" style="font-size:11px">· já está</span>':'')+'</label>'; }).join('')+'</div>'; };
+  return campo('Buscar',inp('f-mlb','','text','placeholder="Digite parte do nome…" oninput="mlBusca(this.value)"'))+'<div id="ml-lista" class="ml-lista">'+grupo('Lojas',L.filter(function(l){return !ehSetor(l);}),'l')+grupo('Setores',L.filter(ehSetor),'s')+'</div><div id="ml-n" class="mut" style="font-size:12px;margin:6px 0">Nenhuma marcada</div>'; }
+function mlMarcadas(){ return [].slice.call(document.querySelectorAll('#ml-lista input:checked:not([data-fixo])')).map(function(x){return x.value;}); }
+function formLojasEmImpl(){ var A=S.impl.filter(function(p){return !p.concluida;}); if(!A.length){ aviso('Crie uma implantação primeiro.'); return; } if(!S.lojas.length){ aviso('Cadastre as lojas e setores primeiro.'); return; }
+  abre('Colocar lojas e setores numa implantação',campo('Implantação',sel('f-mli',opts(A.map(function(p){return [p.id,p.nome];}))))+
+    '<div class="mut" style="font-size:12px;margin-bottom:6px">Marque quantas quiser e salve uma vez só.</div><div id="ml-box"></div>'+
+    '<div class="f2">'+campo('Situação (para todas)',sel('f-st',opts(ST_LOJA,'Não iniciada')))+campo('Pessoas a treinar (por loja)',inp('f-pv','','number','min="0"'))+'</div>',
+    function(){ var p=impl(v('f-mli')), ids=mlMarcadas(); if(!ids.length){ toast('Marque pelo menos uma loja ou setor'); return false; }
+      ids.forEach(function(lid){ if(p.lojas.some(function(x){return x.lojaId===lid;})) return; p.lojas.push({lojaId:lid,status:v('f-st'),previstos:v('f-pv')}); hist(p,'Loja incluída na implantação ('+v('f-st')+')',{tipo:'Status',lojaId:lid}); });
+      toast(ids.length+' incluída(s) em '+p.nome); });
+  var ver=function(){ var p=impl(v('f-mli')); $('ml-box').innerHTML=mlHtml(S.lojas,p.lojas.map(function(l){return l.lojaId;})); };
+  $('f-mli').addEventListener('change',ver); ver(); }
+function formStVarias(id){ var p=impl(id); if(!p.lojas.length){ aviso('Nenhuma loja vinculada ainda.'); return; }
+  abre('Mudar a situação de várias',mlHtml(p.lojas.map(function(l){return acha('lojas',l.lojaId)||{id:l.lojaId,nome:nomeLoja(l.lojaId)};}))+
+    '<div class="f2">'+campo('Nova situação',sel('f-st',opts(ST_LOJA,'Em implantação')))+campo('Aguardando',sel('f-ag',opts(AG_UN.map(function(a){return [a,a||'— (não mexer)'];}),'')))+'</div>',
+    function(){ var ids=mlMarcadas(), st=v('f-st'), ag=v('f-ag'); if(!ids.length){ toast('Marque pelo menos uma'); return false; }
+      p.lojas.forEach(function(l){ if(ids.indexOf(l.lojaId)<0) return; if(l.status!==st){ l.status=st; hist(p,'Situação: '+st,{tipo:'Status',lojaId:l.lojaId}); } if(ag){ l.ag=ag; } });
+      toast(ids.length+' atualizada(s)'); }); }
 function mlTodas(k,on){ document.querySelectorAll('#ml-lista .ml-i[data-g="'+k+'"]').forEach(function(l){ if(l.style.display!=='none') l.querySelector('input').checked=on; }); mlConta(); }
-function mlConta(){ var n=document.querySelectorAll('#ml-lista input:checked').length, e=$('ml-n'); if(e) e.textContent=n?n+' marcada(s)':'Nenhuma marcada'; }
+function mlConta(){ var n=document.querySelectorAll('#ml-lista input:checked:not([data-fixo])').length, e=$('ml-n'); if(e) e.textContent=n?n+' marcada(s)':'Nenhuma marcada'; }
 function mlBusca(q){ q=nrm(q||''); document.querySelectorAll('#ml-lista .ml-i').forEach(function(l){ l.style.display=!q||l.getAttribute('data-n').indexOf(q)>=0?'':'none'; }); }
 function formIndicador(id,iid){
   var p=impl(id), i=iid?p.indicadores.find(function(x){return x.id===iid;}):{nome:'',antes:'',atual:'',meta:'',melhor:'menor'};
@@ -2666,7 +2680,7 @@ function prevPart(){ var el=$('f-pprev'); if(!el) return; var L=v('f-pn').split(
   el.innerHTML=L.length?'<div class="meta" style="margin:-2px 0 8px">'+L.slice(0,40).map(function(x){ return '• <b>'+esc(x.nome)+'</b> → '+(x.loja?(x.lj?esc(x.lj.nome):esc(x.loja)+' <span class="nok">(loja nova, será cadastrada)</span>'):(d?esc(nomeLoja(d)):'<span class="nok">sem loja</span>')); }).join('<br>')+'</div>':''; }
 function vincularLoja(p,lojaId){ if(!lojaId||p.lojas.some(function(l){return l.lojaId===lojaId;})) return; p.lojas.push({lojaId:lojaId,status:'Em implantação',previstos:''}); hist(p,'Loja incluída na implantação (Em implantação)',{tipo:'Status',lojaId:lojaId}); }
 function cardPart(p){ var P=p.part||[], id=p.id, fl=FPT[id]||'';
-  var h='<div class="card"><div class="sec">Pessoas e treinamento<span class="sp"></span><button class="btn sm p" onclick="formPart(\''+id+'\')">+ Pessoas</button></div>';
+  var h='<div class="card"><div class="sec">Pessoas e treinamento<span class="sp"></span>'+(p.modo==='simples'?'<button class="btn sm" onclick="formLojaImpl(\''+id+'\')">+ Lojas</button>':'')+'<button class="btn sm p" onclick="formPart(\''+id+'\')">+ Pessoas</button></div>';
   if(!P.length) return h+'<div class="empty">Para quem você vai passar esta implantação? Cadastre as pessoas (ex.: gerentes de vendas de cada loja), cada uma ligada à sua loja e setor. Depois é só marcar quem já recebeu o treinamento e registrar as sugestões de cada um.</div></div>';
   var nt=P.filter(function(a){return a.trein;}).length;
   h+='<div class="row" style="margin-bottom:4px"><b>'+nt+' de '+P.length+' treinadas</b><span class="sp"></span><div class="seg" style="margin:0">'+[['','Todas'],['falta','Falta treinar ('+(P.length-nt)+')'],['ok','Treinadas']].map(function(o){return '<button class="'+(fl===o[0]?'s-ok':'')+'" onclick="FPT[\''+id+'\']=\''+o[0]+'\';renderImpl()">'+o[1]+'</button>';}).join('')+'</div></div>'+
@@ -2738,7 +2752,7 @@ function verFase(id,k){ VF[id]=k; renderImpl(); var g=$('guia-fase'); if(g&&k!==
 function passosFase(p,k){ var id=p.id, s=stats(p), q="'"+id+"'", P=[];
   var add=function(t,ok,btn,acao,opc){ P.push({t:t,ok:!!ok,btn:btn,acao:acao,opc:!!opc}); };
   if(k===0){ add('Cadastrar o objetivo (o que queremos melhorar)',p.objetivo,'Editar','formImpl('+q+')');
-    add('Escolher as lojas e setores',p.lojas.length,'+ Loja / setor','formLojaImpl('+q+')');
+    add('Escolher as lojas e setores',p.lojas.length,'+ Lojas / setores','formLojaImpl('+q+')');
     add('Cadastrar as pessoas que vão testar e treinar',(p.part||[]).length,'+ Pessoas','formPart('+q+')');
     add('Definir os prazos',p.prazo||p.missoes.some(function(m){return m.prazo;}),'Editar','formImpl('+q+')');
     add('Registrar como está hoje (indicador “antes”)',p.indicadores.some(function(i){return i.antes;}),'+ Indicador','formIndicador('+q+')',true);
