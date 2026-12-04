@@ -272,6 +272,7 @@ details.tb table{margin-top:6px}
 @media screen{.rel-doc td.mf{border-radius:0}}.rel-doc .mtz td,.rel-doc .mtz th{vertical-align:middle;border-radius:0}
 @media (max-width:600px){.rel-doc{padding:20px 16px}.rel-doc .ass{grid-template-columns:1fr;gap:36px}}
 @media print{body.rel-on>*:not(#rel){display:none!important}body.rel-on #rel{position:static;display:block!important;padding:0;background:#fff;overflow:visible}body.rel-on .rel-bar{display:none!important}body.rel-on .rel-doc{padding:0;max-width:none}.rel-doc tr{break-inside:avoid}}
+@media (max-width:700px){#dem-view .kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 .enc{border-left:3px solid var(--c1)}.enc-ok{border-left:3px solid var(--st-good)}.enc-cont{border-left:3px solid var(--c2)}
 .enc-g{display:grid;grid-template-columns:1fr 1fr;gap:16px}.enc-g ul{margin:2px 0 6px 18px;font-size:13px;line-height:1.6}.enc-g p{font-size:13px}
 @media (max-width:700px){.enc-g{grid-template-columns:1fr}}
@@ -1335,7 +1336,7 @@ function renderDem(){
   var h='<div class="row" style="margin-bottom:14px"><div class="seg" style="margin:0">'+
     '<button class="'+(FD.esp==='trabalho'?'s-ok':'')+'" onclick="setFD(\'esp\',\'trabalho\')">💼 Trabalho</button>'+
     '<button class="'+(FD.esp==='pessoal'?'s-ok':'')+'" onclick="setFD(\'esp\',\'pessoal\')">🏠 Projetos pessoais ORST</button></div><span class="sp"></span>'+
-    '<button class="btn" onclick="formColarLista()">📋 Colar lista</button><button class="btn" onclick="formColarTI()">💬 Colar resposta do TI</button>'+
+    '<button class="btn" onclick="formColarChk()">☑ Colar checklist</button><button class="btn" onclick="formColarLista()">📋 Colar lista</button><button class="btn" onclick="formColarTI()">💬 Colar resposta do TI</button>'+
     (FD.esp==='trabalho'?'<button class="btn" onclick="formColarLoja()">🏬 Colar retorno da loja</button>':'')+
     (FD.esp==='trabalho'?'<button class="btn" onclick="formTrello()">📥 Importar do Trello</button>':'')+'<button class="btn" onclick="formModelos()">📲 Modelos WhatsApp</button><button class="btn p" onclick="formDem()">+ Demanda</button></div>';
   var grupos=[['📝 Anotadas',function(x){return x.status==='Anotada';}],['📤 Com o TI',comTI],['❓ TI pediu informação',function(x){return x.status==='TI pediu informação';}],
@@ -1354,14 +1355,14 @@ function renderDem(){
     '<button class="btn sm" onclick="formSistemas()">Editar sistemas</button></div>';
   var q=FD.q.toLowerCase();
   var F=L.filter(function(x){ return (!FD.sis||x.sistema===FD.sis)&&(FD.st==='abertas'?demAberta(x):FD.st==='fechadas'?!demAberta(x):(!FD.st||x.status===FD.st))&&
-      (!q||[x.titulo,x.desc,x.tema,x.lojas,x.funcao,orcsTxt(x.orcs),chkTxt(x.check)].join(' ').toLowerCase().indexOf(q)>=0); })
+      (!q||[x.titulo,x.desc,x.tema,x.lojas,x.funcao,x.para,orcsTxt(x.orcs),chkTxt(x.check)].join(' ').toLowerCase().indexOf(q)>=0); })
     .sort(function(a,b){ var s=sistemas(FD.esp); return s.indexOf(a.sistema)-s.indexOf(b.sistema)||(a.tema||'').localeCompare(b.tema||'')||PRIOS.indexOf(a.prioridade)-PRIOS.indexOf(b.prioridade); });
   if(!F.length) h+='<div class="card empty">'+(L.length?'Nada com esse filtro.':'Nenhuma demanda ainda. Use “📋 Colar lista” para trazer uma lista do WhatsApp, ou “+ Demanda”.')+'</div>';
   var gr={}, ordem=[]; F.forEach(function(x){ if(!gr[x.sistema]){ gr[x.sistema]=[]; ordem.push(x.sistema); } gr[x.sistema].push(x); });
   ordem.forEach(function(sn){ var g=gr[sn], te=null;
     h+='<div class="card"><div class="sec">'+esc(sn)+'<span class="sp"></span><span class="meta" style="font-weight:400">'+g.length+' item(ns)</span></div>'+
       g.map(function(x){ var t=''; if((x.tema||'')!==te){ te=x.tema||''; t='<div class="tl-m">'+esc(te||'Geral')+'</div>'; }
-        var info=[x.funcao&&('👤 '+x.funcao),x.lojas&&('🏬 '+x.lojas),(x.orcs&&x.orcs.length)?('🧾 '+x.orcs.length+' orçamento(s)'):'',chkResumo(x),comTI(x)&&x.enviadaEm?('com o TI há '+(-dias(x.enviadaEm))+'d'):'',x.status==='TI pediu informação'&&x.pergunta?('❓ '+x.pergunta):''].filter(Boolean).join(' · ');
+        var info=[x.para&&('→ '+x.para),x.funcao&&('👤 '+x.funcao),x.lojas&&('🏬 '+x.lojas),(x.orcs&&x.orcs.length)?('🧾 '+x.orcs.length+' orçamento(s)'):'',chkResumo(x),comTI(x)&&x.enviadaEm?('com o TI há '+(-dias(x.enviadaEm))+'d'):'',x.status==='TI pediu informação'&&x.pergunta?('❓ '+x.pergunta):''].filter(Boolean).join(' · ');
         return t+'<div class="li"><span class="dot" title="Prioridade '+esc(x.prioridade)+'" style="background:'+COR_PRIO[x.prioridade]+'"></span>'+
           '<div class="sp click" onclick="verDem(\''+x.id+'\')"><div><b style="font-weight:600">'+esc(x.titulo)+'</b>'+(x.desc?'<span class="meta"> — '+esc(x.desc.length>140?x.desc.slice(0,140)+'…':x.desc)+'</span>':'')+'</div>'+(info?'<div class="meta">'+esc(info)+'</div>':'')+'</div>'+
           '<select class="mini-s" onchange="mudaStDem(\''+x.id+'\',this.value)">'+ST_DEM.map(function(s){return '<option value="'+esc(s)+'"'+(s===x.status?' selected':'')+'>'+ICO_DEM[s]+' '+esc(s)+'</option>';}).join('')+'</select>'+
@@ -1375,7 +1376,7 @@ function verDem(id){ var x=acha('demandas',id);
   var hs=(x.hist||[]).slice().reverse();
   abre(esc(x.titulo),'<div class="row" style="margin-bottom:10px">'+bdDem(x.status)+'<span class="meta">'+esc(x.sistema)+(x.tema?' · '+esc(x.tema):'')+' · prioridade '+esc(x.prioridade)+'</span></div>'+
     (x.desc?'<p style="white-space:pre-wrap;margin-bottom:10px">'+linkify(x.desc)+'</p>':'')+
-    '<div class="meta" style="margin-bottom:10px">'+esc([x.funcao&&'Quem usa: '+x.funcao,x.lojas&&'Lojas: '+x.lojas,x.criada&&'Anotada em '+fmt(x.criada),x.enviadaEm&&'enviada ao TI em '+fmt(x.enviadaEm),x.entregueEm&&'entregue em '+fmt(x.entregueEm),x.validadaEm&&'validada em '+fmt(x.validadaEm)].filter(Boolean).join(' · '))+'</div>'+
+    '<div class="meta" style="margin-bottom:10px">'+esc([x.para&&'Enviada para: '+x.para,x.funcao&&'Quem usa: '+x.funcao,x.lojas&&'Lojas: '+x.lojas,x.criada&&'Anotada em '+fmt(x.criada),x.enviadaEm&&'enviada ao TI em '+fmt(x.enviadaEm),x.entregueEm&&'entregue em '+fmt(x.entregueEm),x.validadaEm&&'validada em '+fmt(x.validadaEm)].filter(Boolean).join(' · '))+'</div>'+
     ((x.orcs&&x.orcs.length)?'<div class="sec">Orçamentos</div><div class="tw"><table><tbody>'+x.orcs.map(function(o){return '<tr><td>'+esc(o.n)+'</td><td>'+esc(o.loja||'')+'</td><td>'+(o.st?esc(o.st):'<span class="meta">sem retorno</span>')+'</td></tr>';}).join('')+'</tbody></table></div>':'')+
     chkHtml(x)+(x.trello?'<p class="meta" style="margin-top:8px"><a href="'+att(x.trello)+'" target="_blank" rel="noopener">Abrir o cartão no Trello ↗</a></p>':'')+
     '<div class="sec" style="margin-top:12px">Conversa e histórico</div>'+(hs.length?hs.map(function(e){return '<div class="log"><b>'+fmt(e.d)+' · '+esc(e.tipo)+'</b><span style="white-space:pre-wrap">'+esc(e.txt)+'</span></div>';}).join(''):'<div class="meta">Sem registros.</div>')+
@@ -1393,11 +1394,11 @@ function formDem(id,pre){
     '<div class="f2">'+campo('Sistema',sisSel('f-si',x.sistema))+campo('Tema',inp('f-te',x.tema,'text','list="dl-te" placeholder="Ex.: Endereço e entrega"')+dl('dl-te',temas))+'</div>'+
     campo('Título',inp('f-ti',x.titulo,'text','placeholder="Ex.: Alteração de endereço"'))+campo('Descrição (o problema, a regra, um exemplo)',ta('f-de',x.desc))+
     '<div class="f3">'+campo('Quem usa (função)',inp('f-fn',x.funcao,'text','list="dl-fn"')+dl('dl-fn',FUNCOES))+campo('Lojas',inp('f-lj',x.lojas,'text','list="dl-lj" placeholder="Ex.: MU, MH"')+dl('dl-lj',lojasSiglas()))+campo('Prioridade',sel('f-pr',opts(PRIOS,x.prioridade)))+'</div>'+
-    '<div class="f2">'+campo('Situação',sel('f-st',opts(ST_DEM,x.status)))+campo('Implantação (opcional)',sel('f-im',implSel(x.implId)))+'</div>'+
+    '<div class="f3">'+campo('Enviada para (quem do TI)',inp('f-pa',x.para||'','text','list="dl-para"')+dlPara())+campo('Situação',sel('f-st',opts(ST_DEM,x.status)))+campo('Implantação (opcional)',sel('f-im',implSel(x.implId)))+'</div>'+
     campo('Orçamentos (um por linha: número - situação | LOJA)',ta('f-or',orcsTxt(x.orcs)))+
     campo('Checklist (um item por linha · “[x]” no começo = feito · “# Nome” abre um grupo)',ta('f-ck',chkTxt(x.check))),
     function(){ if(!v('f-ti')){ aviso('Informe o título.'); return false; }
-      var d={sistema:v('f-si'),tema:v('f-te'),titulo:v('f-ti'),desc:v('f-de'),funcao:v('f-fn'),lojas:v('f-lj'),prioridade:v('f-pr'),implId:v('f-im'),orcs:parseOrcs(v('f-or')),check:parseChk(v('f-ck'))};
+      var d={para:v('f-pa'),sistema:v('f-si'),tema:v('f-te'),titulo:v('f-ti'),desc:v('f-de'),funcao:v('f-fn'),lojas:v('f-lj'),prioridade:v('f-pr'),implId:v('f-im'),orcs:parseOrcs(v('f-or')),check:parseChk(v('f-ck'))};
       if(id){ Object.assign(x,d); setStatusDem(x,v('f-st')); }
       else { d.id=uid(); d.espaco=FD.esp; d.criada=hojeISO(); d.status='Anotada'; d.hist=[]; S.demandas.push(d); setStatusDem(d,v('f-st'),true); } });
 }
@@ -1511,10 +1512,34 @@ function chkTxt(c){ return (c||[]).map(function(i){ return (i.grupo&&i.cab?'# '+
 function parseChk(txt){ var g='', r=[], prim={}; String(txt||'').split('\n').forEach(function(l){ l=l.trim(); if(!l) return;
   if(l.charAt(0)==='#'){ g=l.replace(/^#+\s*/,''); return; } var ok=/^\[x\]\s*/i.test(l); var it={t:l.replace(/^\[[x ]?\]\s*/i,''),ok:ok}; if(g){ it.grupo=g; if(!prim[g]){ it.cab=1; prim[g]=1; } } r.push(it); }); return r; }
 function chkResumo(x){ var c=x.check||[]; if(!c.length) return ''; return '☑ '+c.filter(function(i){return i.ok;}).length+'/'+c.length; }
-function togChk(id,k){ var x=acha('demandas',id); x.check[k].ok=!x.check[k].ok; saveLocal(); salvar(); verDem(id); }
+function togChk(id,k){ var x=acha('demandas',id), it=x.check[k]; it.ok=!it.ok; it.em=it.ok?hojeISO():''; if(it.ok) addHist(x,'Eu','✔ '+it.t); if(chkTudo(x)) S.msgs.forEach(function(m){ if(m.demId===id) m.ok=true; }); saveLocal(); salvar(); verDem(id); }
+function chkTudo(x){ var c=x.check||[]; return c.length&&c.every(function(i){return i.ok;}); }
 function chkHtml(x){ var c=x.check||[]; if(!c.length) return '';
-  return '<div class="sec" style="margin-top:12px">Checklist <span class="meta" style="font-weight:400">'+chkResumo(x)+'</span></div>'+c.map(function(i,k){
-    return (i.cab?'<div class="tl-m" style="margin-top:8px">'+esc(i.grupo)+'</div>':'')+'<label class="chk'+(i.ok?' done':'')+'"><input type="checkbox" '+(i.ok?'checked':'')+' onchange="togChk(\''+x.id+'\','+k+')"><span class="t">'+linkify(i.t)+'</span></label>'; }).join(''); }
+  return '<div class="sec" style="margin-top:12px">Checklist <span class="meta" style="font-weight:400">'+chkResumo(x)+'</span></div>'+
+    (chkTudo(x)&&demAberta(x)?'<div class="note" style="margin:6px 0">🎉 Tudo concluído! <a href="#" onclick="setStatusDem(acha(\'demandas\',\''+x.id+'\'),\'Validada\');salvar();verDem(\''+x.id+'\');return false">Marcar a demanda como ✅ Validada</a></div>':'')+c.map(function(i,k){
+    return (i.cab?'<div class="tl-m" style="margin-top:8px">'+esc(i.grupo)+'</div>':'')+'<label class="chk'+(i.ok?' done':'')+'"><input type="checkbox" '+(i.ok?'checked':'')+' onchange="togChk(\''+x.id+'\','+k+')"><span class="t">'+linkify(i.t)+(i.ok&&i.em?' <span class="meta">✓ '+fmt(i.em).slice(0,5)+'</span>':'')+'</span></label>'; }).join(''); }
+function dlPara(){ var L=S.pessoas.map(function(x){return x.nome;}); S.demandas.concat(S.msgs).forEach(function(x){ if(x.para&&L.indexOf(x.para)<0) L.push(x.para); }); return dl('dl-para',L); }
+function parseColarChk(txt){ var out=[], g=''; String(txt||'').split('\n').forEach(function(raw){ var l=raw.replace(/^\[\d{1,2}:\d{2}[^\]]*\]\s*[^:]{1,40}:\s*/,'').trim(); if(!l) return;
+    var ok=/^\[x\]|^✅|^✔|^☑/i.test(l); l=l.replace(/^(\[x?\]|✅|✔|☑|☐|⬜|[-•*–]|\d+\s*[.)\-])\s*/i,'').trim(); if(!l) return;
+    if(/^#\s*/.test(raw.trim())||(/[:：]$/.test(l)&&l.length<60)){ g=l.replace(/^#\s*/,'').replace(/[:：]$/,'').trim(); return; }
+    out.push({t:l,ok:ok,grupo:g,cab:(g&&!out.some(function(o){return o.grupo===g;}))?1:undefined,em:ok?hojeISO():''}); });
+  return out; }
+function formColarChk(){
+  abre('☑ Colar pendências como checklist','<p class="note" style="margin-bottom:12px">Cole as pendências como mandou no WhatsApp. <b>Cada linha vira um item</b> para ir marcando quando concluir. Linhas terminadas em “:” viram um grupo. Fica tudo numa demanda só, com o nome de quem recebeu.</p>'+
+    campo('Pendências',ta('f-tx',''))+
+    '<div class="f2">'+campo('Título',inp('f-ti','Pendências '+fmt(hojeISO()).slice(0,5),'text'))+campo('Enviei para',inp('f-pa','','text','list="dl-para" placeholder="Ex.: Cleiton — TI"')+dlPara())+'</div>'+
+    '<div class="f3">'+campo('Sistema',sisSel('f-si',''))+campo('Lojas (opcional)',inp('f-lj','','text','list="dl-lj"')+dl('dl-lj',lojasSiglas()))+campo('Enviada em',inp('f-d',hojeISO(),'date'))+'</div>'+
+    '<label class="chk"><input type="checkbox" id="f-cd" checked><span class="t">Acompanhar no Checklist diário (aparece em “sem retorno” até eu marcar)</span></label><div id="f-prev" class="meta" style="margin-top:6px"></div>',
+    function(){ var it=parseColarChk(v('f-tx')); if(!it.length){ aviso('Cole pelo menos uma pendência.'); return false; }
+      var si=v('f-si'), pa=v('f-pa'), dd=v('f-d')||hojeISO(), lst=sistemas(FD.esp);
+      var x={id:uid(),espaco:FD.esp,sistema:si||lst[0],tema:'',titulo:v('f-ti')||('Pendências '+fmt(dd)),desc:'',funcao:'',lojas:v('f-lj'),orcs:[],prioridade:'Média',status:'Anotada',criada:dd,hist:[],check:it,para:pa};
+      S.demandas.push(x);
+      if(pa){ setStatusDem(x,'Enviada ao TI',true); x.enviadaEm=dd; addHist(x,'Eu','Enviei para '+pa+' ('+it.length+' item(ns)).'); }
+      if($('f-cd').checked) S.msgs.push({id:uid(),d:dd,para:pa,msg:x.titulo+' — '+it.length+' pendência(s)',implId:'',prazo:'',resposta:'',ok:false,demId:x.id});
+      setTimeout(function(){ toast(it.length+' item(ns) no checklist'+(pa?' · enviado para '+pa:'')); verDem(x.id); },60); });
+  $('f-tx').style.minHeight='180px';
+  $('f-tx').oninput=function(){ var it=parseColarChk(this.value), g=it.map(function(i){return i.grupo;}).filter(function(x,k,a){return x&&a.indexOf(x)===k;}); $('f-prev').textContent=it.length?it.length+' item(ns)'+(g.length?' em '+g.length+' grupo(s): '+g.join(', '):''):''; };
+}
 function linkify(t){ return esc(t).replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>'); }
 
 // ================= LINKS =================
