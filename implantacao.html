@@ -303,7 +303,8 @@ details.tb table{margin-top:6px}
 
   <section class="page on" id="p-painel">
     <div class="ph"><div><h2>Painel de Tecnologia</h2><p id="hoje"></p></div>
-      <div class="row"><button class="btn" onclick="formEncerrar()">🌙 Encerrar o dia</button><button class="btn" onclick="copiarResumo()">Copiar resumo p/ WhatsApp</button><button class="btn p" onclick="formImpl()">+ Nova implantação</button></div></div>
+      <div class="row"><button class="btn" onclick="formRelSemana()">📊 Relatório da semana</button><button class="btn" onclick="formEncerrar()">🌙 Encerrar o dia</button><button class="btn" onclick="copiarResumo()">Copiar resumo p/ WhatsApp</button><button class="btn p" onclick="formImpl()">+ Nova implantação</button></div></div>
+    <div id="pn-sexta"></div>
     <div class="card" id="pn-notas"></div>
     <div class="kpis" id="kpis"></div>
     <div class="grid2">
@@ -728,6 +729,7 @@ function trocarTema(){ var n=temaAtual()==='dark'?'light':'dark'; document.docum
 document.addEventListener('DOMContentLoaded',iconeTema);
 
 function renderPainel(){
+  $('pn-sexta').innerHTML=cardSexta();
   var _nt=$('nota-tx'), _nv=_nt?_nt.value:'', _nf=_nt&&document.activeElement===_nt; renderNotas(); if(_nv){ $('nota-tx').value=_nv; } if(_nf) $('nota-tx').focus();
   var I=S.impl, at=I.filter(function(p){return !p.concluida&&!p.pausada;});
   var vin=vinculos();
@@ -1333,7 +1335,8 @@ function parseOrcs(txt,loja){ var r=[]; String(txt||'').split('\n').forEach(func
   r.push({n:m[1],st:rest,loja:lj}); }); return r; }
 function orcsTxt(o){ return (o||[]).map(function(x){return x.n+(x.st?' - '+x.st:'')+(x.loja?' | '+x.loja:'');}).join('\n'); }
 
-var DEST_NOTA=[['dem','📤 Pedido ao TI'],['chk','☑ Checklist para o TI'],['pend','🏬 Problema na loja'],['msg','💬 Mensagem enviada ao TI'],['ok','✓ Já resolvi (arquivar)']];
+var DEST_NOTA=[['dem','📤 Pedido ao TI'],['chk','☑ Checklist para o TI'],['pend','🏬 Problema na loja'],['msg','💬 Mensagem enviada ao TI'],['etapa','🧩 Etapa de uma implantação'],['ok','✓ Já resolvi (arquivar)']];
+var QN='';
 var FD={esp:'trabalho',sis:'',st:'abertas',q:'',vis:'dem'};
 function renderVis(){ var el=$('vis-seg'); if(!el) return; var np=pendAbertas(function(){return true;}).length, nd=S.demandas.filter(function(x){return (x.espaco||'trabalho')==='trabalho'&&demAberta(x);}).length;
   el.innerHTML='<button class="'+(FD.vis!=='pend'?'s-ok':'')+'" onclick="FD.vis=\'dem\';renderVis()">📤 Pedidos ao TI'+(nd?' ('+nd+')':'')+'</button><button class="'+(FD.vis==='pend'?'s-ok':'')+'" onclick="FD.vis=\'pend\';renderVis()">🏬 Problemas nas lojas'+(np?' ('+np+')':'')+'</button>';
@@ -2214,29 +2217,107 @@ function histEncerramentos(){ var ks=Object.keys(S.encerra||{}).sort().reverse()
 function notas(){ S.notas=S.notas||[]; return S.notas; }
 function agoraTxt(){ var d=new Date(); return hojeISO()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }
 function quandoNota(n){ var d=n.d.slice(0,10), h=n.d.slice(11), q=dias(d); return (q===0?'hoje':q===-1?'ontem':fmt(d).slice(0,5))+(h?' '+h:''); }
-function renderNotas(){ var el=$('pn-notas'); if(!el) return; var A=notas().filter(function(n){return !n.enc;}).sort(function(a,b){return a.d<b.d?1:-1;}), E=notas().filter(function(n){return n.enc;}).sort(function(a,b){return (a.encEm||'')<(b.encEm||'')?1:-1;});
+function tagsNota(n){ var t=(n.t.match(/#[\wÀ-ú-]+/g)||[]).map(function(x){return x.slice(1);}), s=sisDoTexto(n.t); if(s&&t.indexOf(s)<0) t.unshift(s); return t; }
+function renderNotas(){ var el=$('pn-notas'); if(!el) return; var q=QN.toLowerCase(), A=notas().filter(function(n){return !n.enc&&(!q||(n.t+' '+tagsNota(n).join(' ')).toLowerCase().indexOf(q)>=0);}).sort(function(a,b){return a.d<b.d?1:-1;}), E=notas().filter(function(n){return n.enc;}).sort(function(a,b){return (a.encEm||'')<(b.encEm||'')?1:-1;});
   el.innerHTML='<div class="sec">📝 Anotações rápidas<span class="sp"></span>'+(A.length?'<span class="meta" style="font-weight:400">'+A.length+' para organizar</span>':'')+'</div>'+
     '<div class="nota-in"><textarea id="nota-tx" rows="2" placeholder="Anote rápido para não esquecer… (depois você encaminha)" onkeydown="if(event.key===\'Enter\'&&(event.ctrlKey||event.metaKey)){event.preventDefault();addNota();}"></textarea><button class="btn p" onclick="addNota()">Anotar</button></div>'+
-    (A.length?A.map(function(n){ return '<div class="li nota" style="align-items:flex-start"><div class="sp"><div style="white-space:pre-wrap">'+linkify(n.t)+'</div><div class="meta">'+quandoNota(n)+'</div></div>'+
+    '<p class="meta" style="margin:-2px 0 8px">Não precisa decidir agora: fica aqui até você organizar. Use #etiqueta se quiser (ex.: #CD).</p>'+
+    (notas().filter(function(n){return !n.enc;}).length>5||QN?'<input class="mini-s" style="width:100%;margin-bottom:6px" placeholder="Buscar nas anotações…" value="'+att(QN)+'" oninput="QN=this.value;clearTimeout(window._tqn);window._tqn=setTimeout(function(){renderNotas();var i=document.querySelector(\'#pn-notas input.mini-s\');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length);}},250)">':'')+
+    (A.length?A.map(function(n){ return '<div class="li nota" style="align-items:flex-start"><div class="sp"><div style="white-space:pre-wrap">'+linkify(n.t)+'</div><div class="meta">'+quandoNota(n)+tagsNota(n).map(function(t){return ' <span class="bd b-gray">'+esc(t)+'</span>';}).join('')+'</div></div>'+
       '<select class="mini-s" aria-label="Encaminhar" onchange="encNota(\''+n.id+'\',this.value);this.value=\'\'"><option value="">Encaminhar…</option>'+opts(DEST_NOTA,'')+'</select><button class="x" title="Editar" onclick="editNota(\''+n.id+'\')">✎</button><button class="x" title="Apagar" onclick="rmNota(\''+n.id+'\')">×</button></div>'; }).join('')
      :'<div class="meta" style="padding:8px 0">Nada para organizar. 👌</div>')+
-    (E.length?'<details style="margin-top:8px"><summary class="meta" style="cursor:pointer">Encaminhadas ('+E.length+')</summary>'+E.slice(0,30).map(function(n){ return '<div class="li" style="opacity:.7"><span class="sp"><span style="white-space:pre-wrap">'+esc(n.t)+'</span><div class="meta">'+quandoNota(n)+' → '+esc(n.enc)+'</div></span><button class="x" title="Voltar para organizar" onclick="voltaNota(\''+n.id+'\')">↺</button></div>'; }).join('')+'</details>':'');
+    (E.length?'<details style="margin-top:8px"><summary class="meta" style="cursor:pointer">Encaminhadas ('+E.length+')</summary>'+E.slice(0,30).map(function(n){ return '<div class="li" style="opacity:.75"><span class="sp'+(n.ref?' click':'')+'"'+(n.ref?' onclick="abrirRefNota(\''+n.id+'\')"':'')+'><span style="white-space:pre-wrap">'+esc(n.t)+'</span><div class="meta">'+quandoNota(n)+' → '+esc(n.enc)+(n.ref?' <u>abrir</u>':'')+'</div></span><button class="x" title="Voltar para organizar" onclick="voltaNota(\''+n.id+'\')">↺</button></div>'; }).join('')+'</details>':'');
 }
 function addNota(){ var t=($('nota-tx').value||'').trim(); if(!t) return; $('nota-tx').value=''; notas().push({id:uid(),t:t,d:agoraTxt()}); salvar(); setTimeout(function(){ var i=$('nota-tx'); if(i) i.focus(); },50); toast('Anotado'); }
 function rmNota(id){ S.notas=notas().filter(function(n){return n.id!==id;}); salvar(); }
 function voltaNota(id){ var n=acha('notas',id); n.enc=''; n.encEm=''; salvar(); }
 function editNota(id){ var n=acha('notas',id); abre('Editar anotação',campo('Anotação',ta('f-nt',n.t)),function(){ if(!v('f-nt')) return false; n.t=v('f-nt'); }); }
-function marcaNota(n,dest){ n.enc=dest; n.encEm=agoraTxt(); }
+function marcaNota(n,dest,ref){ n.enc=dest; n.encEm=agoraTxt(); if(ref) n.ref=ref; }
+function abrirRefNota(id){ var r=acha('notas',id).ref; if(!r) return;
+  if(r.t==='dem'&&acha('demandas',r.id)) verDem(r.id); else if(r.t==='pend'&&acha('pend',r.id)) formPend(r.id); else if(r.t==='msg'){ irAba('diario'); } else if(r.t==='impl'&&impl(r.id)) abrir(r.id); else aviso('O registro não existe mais.'); }
+function formEtapaNota(n,nome){ var I=S.impl.filter(function(p){return !p.concluida&&p.missoes.length;}); if(!I.length){ aviso('Nenhuma implantação em andamento com missões.'); return; }
+  var ms=function(pid){ var p=impl(pid); return p.missoes.filter(function(m){return !m.feita;}).map(function(m){return [m.id,m.titulo];}); };
+  abre('Etapa de uma implantação',campo('Etapa',inp('f-et',n.t.split('\n')[0].slice(0,140)))+'<div class="f2">'+campo('Implantação',sel('f-ei',opts(I.map(function(p){return [p.id,p.nome];}),I[0].id)))+campo('Missão',sel('f-em',opts(ms(I[0].id),'')))+'</div>'+campo('Data (opcional)',inp('f-ed','','date')),
+    function(){ var p=impl(v('f-ei')), m=missao(p,v('f-em')); if(!m||!v('f-et')){ aviso('Escolha a missão.'); return false; } m.etapas.push({id:uid(),t:v('f-et'),ok:false,data:v('f-ed')}); m.feita=false; marcaNota(n,nome+' — '+p.nome,{t:'impl',id:p.id}); });
+  $('f-ei').onchange=function(){ $('f-em').innerHTML=opts(ms(this.value),''); }; }
 function encNota(id,dest){ if(!dest) return; var n=acha('notas',id), t=n.t, tit=t.split('\n')[0]; if(tit.length>90) tit=tit.slice(0,87)+'…';
   var nome=(DEST_NOTA.find(function(x){return x[0]===dest;})||['',''])[1].replace(/^\S+\s/,'');
   if(dest==='ok'){ marcaNota(n,'resolvida'); salvar(); toast('Arquivada'); return; }
+  if(dest==='etapa'){ formEtapaNota(n,nome); return; }
   var antes={dem:S.demandas.length,pend:S.pend.length,msg:S.msgs.length};
   if(dest==='dem'){ FD.esp='trabalho'; formDem(null,{titulo:tit,desc:t.indexOf('\n')>0||t.length>90?t:''}); }
   else if(dest==='chk'){ FD.esp='trabalho'; formColarChk(); $('f-tx').value=t; $('f-tx').oninput(); }
   else if(dest==='pend'){ formPend(); $('f-ds').value=t; }
   else if(dest==='msg'){ formMsg(); $('f-m').value=t; }
   var ok=$('m-ok'), orig=ok.onclick; ok.onclick=function(e){ var r=orig.call(this,e);
-    if(S.demandas.length>antes.dem||S.pend.length>antes.pend||S.msgs.length>antes.msg){ marcaNota(n,nome); salvar(); } return r; }; }
+    var ref=S.demandas.length>antes.dem?{t:'dem',id:S.demandas[S.demandas.length-1].id}:S.pend.length>antes.pend?{t:'pend',id:S.pend[S.pend.length-1].id}:S.msgs.length>antes.msg?{t:'msg',id:S.msgs[S.msgs.length-1].id}:null;
+    if(ref){ marcaNota(n,nome,ref); salvar(); } return r; }; }
+
+// ================= RELATORIO SEMANAL =================
+function segDe(iso){ var d=new Date(iso+'T12:00:00'), w=d.getDay(); d.setDate(d.getDate()-((w+6)%7)); return d.toISOString().slice(0,10); }
+function entre(d,a,b){ return !!d&&d.slice(0,10)>=a&&d.slice(0,10)<=b; }
+function dm(iso){ return fmt(iso).slice(0,5); }
+function lista3(arr,n){ n=n||3; return arr.slice(0,n).join('; ')+(arr.length>n?' e mais '+(arr.length-n):''); }
+function dadosSemana(a,b){ var R={feito:[],ativ:[],ti:[],atencao:[],prox:[]}, pa=somaDias(b,1), pb=somaDias(b,7);
+  S.impl.forEach(function(p){ var et=[], ms=[];
+    p.missoes.forEach(function(m){ m.etapas.forEach(function(e){ if(e.ok&&entre(e.feitoEm,a,b)) et.push(e.t); }); });
+    histDe(function(h){return h.implId===p.id&&h.tipo==='Missão'&&/^Missão concluída/.test(h.txt)&&entre(h.d,a,b);}).forEach(function(h){ ms.push(h.txt.replace(/^Missão concluída:\s*/,'')); });
+    if(et.length) R.feito.push(p.nome+': '+et.length+' etapa(s) concluída(s)'+(ms.length?', fechando '+ms.length+' missão(ões)':'')+' — '+lista3(et));
+    histDe(function(h){return h.implId===p.id&&h.tipo==='Decisão'&&entre(h.d,a,b);}).forEach(function(h){ R.feito.push(p.nome+(h.lojaId?' ('+siglaLoja(acha('lojas',h.lojaId)||{nome:''})+')':'')+': '+h.txt); });
+    var tr=S.trein.filter(function(t){return t.implId===p.id&&entre(t.data,a,b);}); if(tr.length){ var q=tr.reduce(function(x,t){return x+qtdPessoas(t);},0); R.feito.push(p.nome+': '+q+' pessoa(s) treinada(s)'+(tr.some(function(t){return t.lojaId;})?' ('+tr.map(function(t){return siglaLoja(acha('lojas',t.lojaId)||{nome:''});}).filter(function(x,i,ar){return x&&ar.indexOf(x)===i;}).join(', ')+')':'')); }
+    histDe(function(h){return h.implId===p.id&&['Visita','Reunião','Configuração','Acompanhamento'].indexOf(h.tipo)>=0&&entre(h.d,a,b);}).forEach(function(h){ R.ativ.push(h.tipo+' — '+p.nome+': '+h.txt); });
+    if(!p.concluida&&!p.pausada){
+      p.missoes.forEach(function(m){ if(m.feita) return; m.etapas.forEach(function(e){ if(!e.ok&&e.data&&e.data<=pb) R.prox.push(e.t+' ('+p.nome+')'+(e.data<pa?' (continuação)':'')); }); });
+      (p.ondas||[]).forEach(function(o){ if(entre(o.ini,pa,pb)) R.prox.push('Início da '+o.nome+' — '+p.nome+' ('+dm(o.ini)+')'); });
+      (p.riscos||[]).filter(function(r){return r.st==='Aberto'&&nivelRisco(r)==='Alto';}).forEach(function(r){ R.atencao.push('Risco: '+r.desc+' ('+p.nome+')'); }); } });
+  S.pend.filter(function(x){return x.status==='Resolvida'&&entre(x.resolvidaEm,a,b);}).forEach(function(x){ R.feito.push('Problema resolvido: '+x.desc+(x.lojaId?' ('+siglaLoja(acha('lojas',x.lojaId)||{nome:''})+')':'')); });
+  pendAbertas(function(x){return x.prioridade==='Crítica'||x.prioridade==='Alta';}).forEach(function(x){ R.atencao.push(x.desc+(x.lojaId?' ('+siglaLoja(acha('lojas',x.lojaId)||{nome:''})+')':'')); });
+  S.demandas.filter(function(x){return (x.espaco||'trabalho')==='trabalho';}).forEach(function(x){
+    var v=x.validadaEm||x.comunicadaEm; if(!demAberta(x)&&entre(v,a,b)) R.feito.push('Ajuste entregue e validado — '+x.sistema+': '+x.titulo);
+    else if(demAberta(x)){ var ck=(x.check||[]).filter(function(i){return i.ok&&entre(i.em,a,b);});
+      if(ck.length) R.feito.push(x.titulo+': '+ck.length+' item(ns) concluído(s) — '+lista3(ck.map(function(i){return i.t;})));
+      if(entre(x.enviadaEm,a,b)) R.ti.push('Encaminhado ao TI'+(x.para?' ('+x.para+')':'')+' — '+x.sistema+': '+x.titulo);
+      else if(['Enviada ao TI','Em desenvolvimento','Entregue — testar'].indexOf(x.status)>=0) R.ti.push('Em acompanhamento — '+x.sistema+': '+x.titulo+' ('+x.status.toLowerCase()+')');
+      if(x.status==='TI pediu informação') R.atencao.push('TI aguardando informação — '+x.titulo);
+      if(x.status==='Entregue — testar') R.prox.push('Testar e validar: '+x.titulo); } });
+  var u=Object.keys(S.encerra||{}).filter(function(k){return entre(k,a,b);}).sort().pop();
+  if(u) linhas(S.encerra[u].amanha).forEach(function(l){ if(!/^Organizar anotação/.test(l)) R.prox.push(l); });
+  Object.keys(R).forEach(function(k){ R[k]=R[k].filter(function(x,i,ar){return ar.indexOf(x)===i;}); });
+  R.aprendi=Object.keys(S.encerra||{}).filter(function(k){return entre(k,a,b)&&S.encerra[k].aprendi;}).sort().map(function(k){return S.encerra[k].aprendi;});
+  return R; }
+function textoSemana(a,b,para,extra,obs){ var R=dadosSemana(a,b), h=new Date().getHours(), sx=new Date(b+'T12:00:00').getDay()===5;
+  var feito=R.feito.concat(linhas(extra));
+  function bl(t,L,vz){ return '*'+t+'*\n'+(L.length?L.map(function(x){return '• '+x;}).join('\n'):'• '+vz)+'\n'; }
+  return '*RELATÓRIO SEMANAL — '+dm(a)+' a '+dm(b)+'*\n\n'+(h<12?'Bom dia':h<18?'Boa tarde':'Boa noite')+(para?', '+para:'')+'!\nSegue o resumo da semana:\n\n'+
+    bl('1. O que foi concluído',feito,'(complete aqui)')+'\n'+
+    (R.ativ.length?bl('2. Visitas, reuniões e alinhamentos',R.ativ,'')+'\n':'')+
+    bl((R.ativ.length?'3':'2')+'. Em andamento com o TI',R.ti,'Nada em aberto com o TI.')+'\n'+
+    bl((R.ativ.length?'4':'3')+'. Pendências e pontos de atenção',R.atencao,'Nenhum ponto crítico no momento.')+'\n'+
+    bl((R.ativ.length?'5':'4')+'. Próxima semana',R.prox,'(complete aqui)')+
+    (obs?'\n*Observações*\n'+obs+'\n':'')+'\n'+(sx?'Bom final de semana!':'Obrigada!'); }
+function periodoPadrao(){ var hj=hojeISO(), w=new Date(hj+'T12:00:00').getDay(), seg=segDe(hj); if(w===1&&new Date().getHours()<12) seg=somaDias(seg,-7); return {a:seg,b:somaDias(seg,4)}; }
+function formRelSemana(a,b){ var pp=periodoPadrao(); a=a||pp.a; b=b||pp.b; S.relSem=S.relSem||[]; S.gestores=S.gestores||[];
+  var salvo=S.relSem.filter(function(r){return r.a===a&&r.b===b;}).pop();
+  abre('📊 Relatório da semana',
+    '<div class="f3">'+campo('De',inp('f-ra',a,'date'))+campo('Até',inp('f-rb',b,'date'))+campo('Para',inp('f-rp',salvo?salvo.para:(S.gestores[0]||''),'text','list="dl-ges" placeholder="Ex.: Lucas e Vander"')+dl('dl-ges',S.gestores))+'</div>'+
+    campo('Fiz e não está no app? (uma por linha, entra em “concluído”)',ta('f-rx',salvo?salvo.extra||'':''))+
+    campo('Observações (opcional)',inp('f-ro',salvo?salvo.obs||'':''))+
+    '<div class="row" style="margin:4px 0 8px"><button class="btn sm" onclick="gerarRelSem()">↻ Gerar de novo com os dados do app</button><span class="meta">Só trabalho: projetos pessoais não entram. Em andamento não conta como entregue.</span></div>'+
+    campo('Texto (pode corrigir à vontade)',ta('f-rt',salvo?salvo.txt:''))+
+    '<div class="row" style="margin-top:6px"><button class="btn p" onclick="copiar(v(\'f-rt\'),\'Relatório copiado — é só colar no WhatsApp\')">Copiar texto</button><a class="btn" id="f-rw" target="_blank" rel="noopener">Abrir no WhatsApp</a></div>'+
+    (S.relSem.length?'<details style="margin-top:12px"><summary class="meta" style="cursor:pointer">Relatórios anteriores ('+S.relSem.length+')</summary>'+S.relSem.slice().reverse().slice(0,20).map(function(r){return '<div class="li click" onclick="formRelSemana(\''+r.a+'\',\''+r.b+'\')"><span class="sp">'+dm(r.a)+' a '+dm(r.b)+(r.para?' · para '+esc(r.para):'')+'<div class="meta">salvo em '+fmt(r.salvoEm)+'</div></span></div>';}).join('')+'</details>':''),
+    function(){ var r={a:v('f-ra'),b:v('f-rb'),para:v('f-rp'),extra:v('f-rx'),obs:v('f-ro'),txt:v('f-rt'),salvoEm:hojeISO()};
+      S.relSem=S.relSem.filter(function(x){return !(x.a===r.a&&x.b===r.b);}); S.relSem.push(r);
+      linhas(r.para.replace(/\s+e\s+/g,'\n').replace(/,/g,'\n')).forEach(function(g){ if(S.gestores.indexOf(g)<0) S.gestores.push(g); });
+      setTimeout(function(){toast('Relatório salvo no histórico');},50); });
+  $('m-ok').textContent='Salvar no histórico'; $('f-rt').style.minHeight='320px';
+  var att2=function(){ $('f-rw').href='https://wa.me/?text='+encodeURIComponent(v('f-rt')); }; $('f-rt').oninput=att2;
+  if(!salvo) gerarRelSem(); else att2(); }
+function gerarRelSem(){ var a=v('f-ra'), b=v('f-rb'); if(!a||!b||a>b){ aviso('Confira o período.'); return; }
+  var p=v('f-rp').replace(/\s+e\s+/,' e '); $('f-rt').value=textoSemana(a,b,p,v('f-rx'),v('f-ro')); $('f-rt').oninput(); }
+function cardSexta(){ var hj=hojeISO(), w=new Date(hj+'T12:00:00').getDay(); if(w!==5) return '';
+  var pp=periodoPadrao(); if((S.relSem||[]).some(function(r){return r.a===pp.a&&r.b===pp.b;})) return '';
+  return '<div class="card enc"><div class="row"><div class="sp"><b>📊 Hoje é sexta-feira</b><div class="meta">Seu relatório da semana ('+dm(pp.a)+' a '+dm(pp.b)+') está pronto para revisar e enviar.</div></div><button class="btn p" onclick="formRelSemana()">Ver relatório</button></div></div>'; }
 </script>
 </body>
 </html>
