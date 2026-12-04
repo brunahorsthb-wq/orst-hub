@@ -443,7 +443,7 @@ var COR={'Ideia':'b-gray','Planejada':'b-blue','Em andamento':'b-amber','Feita':
   'Crítica':'b-red','Alta':'b-amber','Média':'b-blue','Baixa':'b-gray','Concluída':'b-green','Ativa':'b-blue',
   'Problema':'b-red','Decisão':'b-purple','Chamado TI':'b-amber','Visita':'b-blue','Reunião':'b-blue','Configuração':'b-purple','Acompanhamento':'b-purple','Etapa':'b-green','Missão':'b-green','Status':'b-gray','Resultado':'b-green','Observação':'b-gray'};
 // Avaliação pós-implantação: [chave, pergunta, resposta esperada]
-var TIPOS_ATV=['Visita','Reunião','Decisão','Prazo','Configuração','Treinamento','Acompanhamento','Problema','Chamado TI','Etapa','Missão','Status','Resultado','Observação'];
+var TIPOS_ATV=['Visita','Reunião','Comentário','Decisão','Prazo','Configuração','Treinamento','Acompanhamento','Problema','Chamado TI','Etapa','Missão','Status','Resultado','Observação'];
 var AVAL=[['processo','O processo está funcionando?','Sim'],['uso','Os funcionários estão utilizando corretamente?','Sim'],
   ['gerentes','Os gerentes estão acompanhando?','Sim'],['dificuldades','Existem dificuldades recorrentes?','Não'],['resultado','A implantação trouxe o resultado esperado?','Sim']];
 
@@ -2434,14 +2434,19 @@ function planoAcao(a){ var p={ok:true,txt:'',erro:''};
   else if(a.tipo==='pendencia'){ var ip=implNome(a.implantacao); p.txt='🏬 Problema na loja: '+esc(a.desc)+' · '+esc(a.loja||'sem loja')+' · '+esc(a.prioridade||'Média')+(a.implantacao?' · '+(ip?esc(ip.nome):'<span class="nok">implantação não encontrada</span>'):''); }
   else if(a.tipo==='mensagem') p.txt='💬 Mensagem ao TI'+(a.para?' para '+esc(a.para):'')+': '+esc(a.msg);
   else if(a.tipo==='treinamento'){ var it=implNome(a.implantacao); p.txt='🎓 Treinamento: '+(a.qtd||String(a.pessoas||'').split(',').filter(Boolean).length)+' pessoa(s)'+(a.funcao?' · '+esc(a.funcao):'')+' · '+esc(a.loja||'')+' · '+(it?esc(it.nome):'<span class="nok">implantação não encontrada</span>'); if(!it){ p.ok=false; p.erro='implantação não encontrada'; } }
-  else if(a.tipo==='etapa'){ var ie=implNome(a.implantacao), m=ie&&(ie.missoes.find(function(x){return parecido(x.titulo,a.missao||'');})||ie.missoes.filter(function(x){return !x.feita;})[0]);
-    p.txt='🧩 Etapa: '+esc(a.texto)+' → '+(ie?esc(ie.nome)+(m?' / '+esc(m.titulo):''):'<span class="nok">implantação não encontrada</span>'); if(!ie||!m){ p.ok=false; p.erro='implantação/missão não encontrada'; } }
+  else if(a.tipo==='etapa'){ var ie=implNome(a.implantacao), vaiSimples=ie&&(ie.modo==='simples'||(_cb&&_cb.acoes.some(function(z){return z.tipo==='modo'&&z.modo==='simples'&&implNome(z.implantacao)===ie;}))), m=ie&&(a.missao?ie.missoes.find(function(x){return parecido(x.titulo,a.missao);}):null);
+    if(ie&&!m&&!vaiSimples) m=ie.missoes.filter(function(x){return !x.feita;})[0]; if(ie&&!m) m={titulo:'O que falta'};
+    var ja=ie&&tarefas(ie).some(function(x){return parecido(x.e.t,a.texto);});
+    p.txt='🧩 Tarefa: '+esc(a.texto)+(a.data?' ('+fmt(a.data)+')':'')+(a.feito?' ✓':'')+' → '+(ie?esc(ie.nome)+(m?' / '+esc(m.titulo):' / O que falta (nova)'):'<span class="nok">implantação não encontrada</span>')+(ja?' <span class="meta">(já existe)</span>':''); if(!ie){ p.ok=false; p.erro='implantação não encontrada'; } if(ja) p.dup=true; }
   else if(a.tipo==='participantes'){ var ia=implNome(a.implantacao), ex=ia?(ia.part||[]):[], nv=(a.nomes||[]).filter(function(n){return !ex.some(function(x){return nrm(x.nome)===nrm(n);});});
-    p.txt='👥 Pessoas participando'+(ia?' em <b>'+esc(ia.nome)+'</b>':'')+(a.loja?' · '+esc(a.loja)+(lojaSig(a.loja)?'':' <span class="nok">(filial não cadastrada)</span>'):'')+(a.funcao?' · '+esc(a.funcao):'')+
+    p.txt='👥 Pessoas participando'+(ia?' em <b>'+esc(ia.nome)+'</b>':'')+(a.loja?' · '+esc(a.loja)+(lojaSig(a.loja)?'':' <span class="meta">(loja nova, será cadastrada)</span>'):'')+(a.funcao?' · '+esc(a.funcao):'')+
       '<div class="meta">'+(nv.length?'+ '+nv.map(esc).join(', '):'todas já cadastradas')+'</div>'; if(!ia){ p.ok=false; p.erro='implantação não encontrada'; } }
   else if(a.tipo==='sugestao'){ var is=implNome(a.implantacao), ps=is&&acharPart(is.id,a.pessoa), rep=ps&&pendDaPessoa(is,ps).some(function(x){return parecido(x.desc,a.texto);});
     p.txt='💡 '+esc(a.tipoPend||'Sugestão')+' de <b>'+esc(a.pessoa||'?')+'</b>'+(ps?'':' <span class="meta">(pessoa nova)</span>')+': '+esc(a.texto)+' · '+(is?esc(is.nome):'<span class="nok">implantação não encontrada</span>')+(rep?' <span class="meta">(parece já registrada)</span>':'');
     if(!is||!a.texto){ p.ok=false; p.erro='implantação não encontrada'; } if(rep) p.dup=true; }
+  else if(a.tipo==='comentario'){ var ic=implNome(a.implantacao); p.txt='💬 Comentário'+(a.data?' de '+fmt(a.data):'')+': '+esc(a.texto)+' · '+(ic?esc(ic.nome):'<span class="nok">implantação não encontrada</span>'); if(!ic){ p.ok=false; p.erro='implantação não encontrada'; }
+    else if(histDe(function(h){return h.implId===ic.id&&h.txt===a.texto;}).length){ p.dup=true; p.txt+=' <span class="meta">(já registrado)</span>'; } }
+  else if(a.tipo==='modo'){ var im=implNome(a.implantacao); p.txt=(a.modo==='simples'?'⚡ Deixar em modo rápido (só repasse)':'Deixar em modo completo')+': '+(im?esc(im.nome):'<span class="nok">implantação não encontrada</span>'); if(!im){ p.ok=false; p.erro='implantação não encontrada'; } }
   else if(a.tipo==='processo') p.txt='📘 Processo na biblioteca: '+esc(a.titulo)+(a.sistema?' ('+esc(a.sistema)+')':'');
   else { p.ok=false; p.txt='Ação desconhecida: '+esc(a.tipo); }
   return p; }
@@ -2458,7 +2463,8 @@ function aplicarAcao(a){ var hj=hojeISO();
   if(a.tipo==='nota'){ notas().push({id:uid(),t:a.texto,d:agoraTxt()}); return; }
   if(a.tipo==='pendencia'){ var ip=implNome(a.implantacao), pq=ip&&acharPart(ip.id,a.quem); S.pend.push({id:uid(),data:hj,implId:ip?ip.id:'',lojaId:lojaSig(a.loja)||(pq?pq.lojaId:''),tipo:a.tipoPend||'Erro',prioridade:a.prioridade||'Média',tela:a.tela||'',quem:a.quem||'',partId:pq?pq.id:'',desc:a.desc,status:'Aberta',chamadoId:'',resolvidaEm:''}); return; }
   if(a.tipo==='participantes'){ var ia=implNome(a.implantacao); ia.part=ia.part||[]; var n=[];
-    (a.nomes||[]).forEach(function(nm){ nm=String(nm).trim(); if(!nm||ia.part.some(function(x){return nrm(x.nome)===nrm(nm);})) return; ia.part.push({id:uid(),nome:nm,lojaId:lojaSig(a.loja),funcao:a.funcao||'',desde:hj}); n.push(nm); });
+    var lj=lojaSig(a.loja); if(a.loja&&!lj){ var nl={id:uid(),nome:a.loja,tipo:'Loja',cidade:'',contato:'',func:''}; S.lojas.push(nl); lj=nl.id; } if(lj) vincularLoja(ia,lj);
+    (a.nomes||[]).forEach(function(nm){ nm=String(nm).trim(); if(!nm||ia.part.some(function(x){return nrm(x.nome)===nrm(nm);})) return; var pa={id:uid(),nome:nm,lojaId:lj,setor:a.setor||'',funcao:a.funcao||'',desde:hj,trein:''}; ia.part.push(pa); if(a.treinado) marcaTrein(ia,pa,true,a.data); n.push(nm); });
     if(n.length) hist(ia,n.length+' pessoa(s) participando'+(a.loja?' em '+a.loja:'')+': '+n.join(', '),{tipo:'Observação',lojaId:lojaSig(a.loja)}); return; }
   if(a.tipo==='sugestao'){ var is=implNome(a.implantacao); is.part=is.part||[]; var ps=acharPart(is.id,a.pessoa);
     if(!ps&&a.pessoa){ ps={id:uid(),nome:String(a.pessoa).trim(),lojaId:lojaSig(a.loja),funcao:a.funcao||'',desde:hj}; is.part.push(ps); }
@@ -2467,8 +2473,11 @@ function aplicarAcao(a){ var hj=hojeISO();
   if(a.tipo==='mensagem'){ S.msgs.push({id:uid(),d:a.data||hj,para:a.para||'',msg:a.msg,implId:'',prazo:a.prazo||'',resposta:'',ok:false}); return; }
   if(a.tipo==='treinamento'){ var it=implNome(a.implantacao); var d={id:uid(),data:a.data||hj,implId:it.id,lojaId:lojaSig(a.loja),publico:a.publico||'Funcionários',funcao:a.funcao||'',procIds:[],pessoas:a.pessoas||'',qtd:a.qtd||'',obs:a.obs||''};
     S.trein.push(d); hist(it,'Treinamento ('+(d.funcao||d.publico).toLowerCase()+'): '+qtdPessoas(d)+' pessoa(s)'+(d.pessoas?' — '+d.pessoas:''),{tipo:'Treinamento',lojaId:d.lojaId,d:d.data}); return; }
-  if(a.tipo==='etapa'){ var ie=implNome(a.implantacao), m=ie.missoes.find(function(x){return parecido(x.titulo,a.missao||'');})||ie.missoes.filter(function(x){return !x.feita;})[0];
-    m.etapas.push({id:uid(),t:a.texto,ok:false,data:a.data||''}); m.feita=false; return; }
+  if(a.tipo==='etapa'){ var ie=implNome(a.implantacao), m=a.missao?ie.missoes.find(function(x){return parecido(x.titulo,a.missao);}):null;
+    if(!m) m=ie.modo==='simples'?missaoFalta(ie):(ie.missoes.filter(function(x){return !x.feita;})[0]||missaoFalta(ie));
+    m.etapas.push({id:uid(),t:a.texto,ok:!!a.feito,data:a.data||'',feitoEm:a.feito?hj:''}); if(!a.feito) m.feita=false; return; }
+  if(a.tipo==='comentario'){ var ic=implNome(a.implantacao); hist(ic,a.texto,{tipo:a.decisao?'Decisão':'Comentário',d:a.data||hj}); return; }
+  if(a.tipo==='modo'){ var im=implNome(a.implantacao); im.modo=a.modo==='simples'?'simples':''; VF[im.id]=null; return; }
   if(a.tipo==='processo'){ procs().push({id:uid(),sistema:a.sistema||'',funcao:a.funcao||'',titulo:a.titulo,passos:(a.passos||[]).join?a.passos.join('\n'):String(a.passos||''),link:a.link||'',obs:a.obs||'',atualizado:hj}); return; } }
 var _cb=null;
 function formClaude(){
@@ -2755,12 +2764,13 @@ function cardAntigos(p){ var A=arquivadas().filter(function(x){return x.arqImpl=
 
 // ================= MODO RÁPIDO (só repasse) =================
 function setModo(id,m){ var p=impl(id); p.modo=m; VF[id]=null; hist(p,m==='simples'?'Passou para o modo rápido (só repasse).':'Passou para o modo completo.',{tipo:'Observação'}); salvar(); }
+function tarefasRap(p){ var f=p.missoes.find(function(x){return x.titulo==='O que falta';}); if(!f) return tarefas(p); return f.etapas.map(function(e,k){return {m:f,e:e,k:k};}); }
 function tarefas(p){ var L=[]; p.missoes.forEach(function(m){ m.etapas.forEach(function(e,k){ L.push({m:m,e:e,k:k}); }); }); return L; }
-function addTarefa(id){ var p=impl(id), t=v('nt-'+id); if(!t) return; var m=p.missoes.find(function(x){return !x.feita;})||p.missoes[0];
-  if(!m){ m=novaMissao({titulo:'O que falta',resp:p.resp}); p.missoes.push(m); }
+function missaoFalta(p){ var m=p.missoes.find(function(x){return x.titulo==='O que falta';}); if(!m){ m=novaMissao({titulo:'O que falta',resp:p.resp}); p.missoes.push(m); } return m; }
+function addTarefa(id){ var p=impl(id), t=v('nt-'+id); if(!t) return; var m=missaoFalta(p);
   t.split('\n').map(function(x){return x.replace(/^[\s\-•*\d.)\[\]]+/,'').trim();}).filter(Boolean).forEach(function(x){ m.etapas.push({id:uid(),t:x,ok:false,data:v('ntd-'+id)}); });
   m.feita=false; salvar(); setTimeout(function(){ var e=$('nt-'+id); if(e) e.focus(); },0); }
-function cardRapida(p){ var id=p.id, q="'"+id+"'", T=tarefas(p), ok=T.filter(function(x){return x.e.ok;}).length, P=p.part||[], pt=P.filter(function(a){return a.trein;}).length;
+function cardRapida(p){ var id=p.id, q="'"+id+"'", T=tarefasRap(p), outras=tarefas(p).length-T.length, ok=T.filter(function(x){return x.e.ok;}).length, P=p.part||[], pt=P.filter(function(a){return a.trein;}).length;
   var pd=S.pend.filter(function(x){return x.implId===id&&x.status!=='Resolvida';});
   var h='<div class="card" style="border-left:3px solid var(--st-warn)"><div class="sec">⚡ Implantação rápida: só repasse<span class="sp"></span><span class="meta" style="font-weight:400">'+ok+' de '+T.length+' feitas</span></div>'+
     (p.objetivo?'<p class="meta" style="margin-bottom:8px">'+esc(p.objetivo)+'</p>':'')+
@@ -2771,21 +2781,30 @@ function cardRapida(p){ var id=p.id, q="'"+id+"'", T=tarefas(p), ok=T.filter(fun
         (x.e.ok&&x.e.feitoEm?'<span class="meta">✓ '+fmt(x.e.feitoEm).slice(0,5)+'</span>':x.e.data?'<span class="meta" style="'+(n<0?'color:var(--red)':'')+'">'+fmt(x.e.data).slice(0,5)+'</span>':'')+
         '<button class="x" title="Remover" onclick="rmEtapa('+q+',\''+x.m.id+'\','+x.k+')">×</button></div>'; }).join(''):'<div class="meta">Escreva abaixo o que falta. Ex.: “Gravar o vídeo”, “Enviar o vídeo para os gerentes”.</div>')+
     '<div class="row" style="margin-top:8px"><textarea id="nt-'+id+'" rows="1" placeholder="Nova tarefa (pode colar várias, uma por linha)" style="flex:1;min-width:160px;min-height:34px;border:1px solid var(--border2);border-radius:8px;padding:6px 9px;resize:vertical" onkeydown="if(event.key===\'Enter\'&&!event.shiftKey){event.preventDefault();addTarefa('+q+');}"></textarea>'+
-    '<input id="ntd-'+id+'" type="date" class="mini-s" title="Prazo (opcional)"><button class="btn sm p" onclick="addTarefa('+q+')">+ Tarefa</button></div></div>';
+    '<input id="ntd-'+id+'" type="date" class="mini-s" title="Prazo (opcional)"><button class="btn sm p" onclick="addTarefa('+q+')">+ Tarefa</button></div>'+(outras>0?'<p class="meta" style="margin-top:6px">'+outras+' etapa(s) das missões antigas estão guardadas em “Ver tudo”.</p>':'')+'</div>';
   h+=cardPart(p);
-  if(pd.length) h+='<div class="card"><div class="sec">Sugestões e problemas em aberto ('+pd.length+')<span class="sp"></span><button class="btn sm" onclick="formPend(null,'+q+')">+ Pendência</button></div>'+pd.sort(ordPend).map(pendLinha).join('')+'</div>';
+  var CM=histDe(function(x){return x.implId===id&&(x.tipo==='Comentário'||x.tipo==='Decisão');}).map(function(x){return {d:x.d,c:x};})
+    .concat(S.pend.filter(function(x){return x.implId===id;}).map(function(x){return {d:x.data,pd:x};})).sort(function(a,b){return a.d<b.d?1:-1;});
+  h+='<div class="card"><div class="sec">Comentários e sugestões'+(CM.length?' ('+CM.length+')':'')+'</div>'+
+    '<div class="row" style="margin-bottom:8px;align-items:flex-start"><textarea id="cm-'+id+'" rows="2" placeholder="Ex.: Preto pediu para deixar o desconto para janeiro, depois de testar." style="flex:1;min-width:160px;border:1px solid var(--border2);border-radius:8px;padding:6px 9px"></textarea>'+
+    '<div style="display:flex;flex-direction:column;gap:6px"><select id="cmq-'+id+'" class="mini-s" style="max-width:150px"><option value="">Comentário meu</option>'+opts(P.map(function(a){return [a.id,'💡 de '+a.nome];}),'')+'</select><button class="btn sm p" onclick="comentar('+q+')">Registrar</button></div></div>'+
+    (P.length?'':'<p class="meta" style="margin:-4px 0 8px">Cadastre as pessoas para registrar a sugestão no nome de cada uma.</p>')+
+    CM.slice(0,10).map(function(x){ return x.pd?pendLinha(x.pd):'<div class="log"><b>'+fmt(x.d)+' · '+esc(x.c.tipo)+'</b><span style="white-space:pre-wrap">'+esc(x.c.txt)+'</span></div>'; }).join('')+(CM.length>10?'<div class="meta">+ '+(CM.length-10)+' em “Ver tudo”</div>':'')+'</div>';
   var falta=(T.length-ok)+(P.length-pt);
   h+='<div class="card"><div class="row" style="gap:6px">'+(p.concluida
       ?'<span class="ok" style="font-size:13px">✓ Concluída em '+fmt(p.conclusao)+'</span><span class="sp"></span><button class="btn sm" onclick="reabrir('+q+')">Reabrir</button>'
       :'<button class="btn g" onclick="concluirRapida('+q+')">✓ Concluir repasse</button>'+(falta?'<span class="meta">'+(T.length-ok?(T.length-ok)+' tarefa(s)':'')+(T.length-ok&&P.length-pt?' e ':'')+(P.length-pt?(P.length-pt)+' pessoa(s) sem treinamento':'')+' ainda. Pode concluir mesmo assim.</span>':''))+
     '<span class="sp"></span><button class="btn sm" onclick="verFase('+q+',-1)">Ver tudo</button><button class="btn sm" onclick="setModo('+q+',\'\')">Mudar para completa</button></div></div>';
   return h; }
-async function concluirRapida(id){ var p=impl(id), T=tarefas(p).filter(function(x){return !x.e.ok;}), P=(p.part||[]).filter(function(a){return !a.trein;}), f=[];
+async function concluirRapida(id){ var p=impl(id), T=tarefasRap(p).filter(function(x){return !x.e.ok;}), P=(p.part||[]).filter(function(a){return !a.trein;}), f=[];
   if(T.length) f.push(T.length+' tarefa(s) não marcada(s): '+T.map(function(x){return x.e.t;}).join(', '));
   if(P.length) f.push(P.length+' pessoa(s) sem treinamento: '+P.map(function(a){return a.nome;}).join(', '));
   if(!await confirmar(f.length?'Ainda falta: '+f.join('; ')+'. Concluir mesmo assim? Fica registrado.':'Concluir o repasse de “'+p.nome+'”?')) return;
   p.concluida=true; p.pausada=false; p.conclusao=hojeISO(); p.fase='Melhoria contínua'; p.ressalvas=f;
   histLojas(p,f.length?'Repasse concluído com ressalvas: '+f.join('; ')+'.':'Repasse concluído.'); salvar(); toast('Repasse concluído!'); }
+function comentar(id){ var t=v('cm-'+id); if(!t) return; var p=impl(id), aid=v('cmq-'+id), a=aid&&(p.part||[]).find(function(x){return x.id===aid;});
+  if(a){ S.pend.push({id:uid(),data:hojeISO(),implId:id,lojaId:a.lojaId||'',tipo:'Sugestão',prioridade:'Média',tela:'',quem:a.nome,partId:a.id,desc:t,status:'Aberta',chamadoId:'',resolvidaEm:''}); hist(p,'Sugestão de '+a.nome+': '+t,{tipo:'Observação',lojaId:a.lojaId||''}); toast('Sugestão de '+a.nome+' registrada'); }
+  else { hist(p,t,{tipo:'Comentário'}); toast('Comentário registrado'); } salvar(); }
 </script>
 </body>
 </html>
