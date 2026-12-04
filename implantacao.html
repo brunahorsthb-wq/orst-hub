@@ -628,7 +628,8 @@ function irAba(p){
 document.querySelectorAll('.tab').forEach(function(b){ b.onclick=function(){ if(b.dataset.p==='impl'){ cur=null; renderImpl(); } if(b.dataset.p==='lojas'){ curLoja=null; renderLojas(); } irAba(b.dataset.p); }; });
 function abrirLoja(id){ curLoja=id; FL={impl:'',tipo:'',autor:'',de:'',ate:''}; renderLojas(); irAba('lojas'); }
 var FL={impl:'',tipo:'',autor:'',de:'',ate:''};
-function abrir(id){ cur=id; renderImpl(); irAba('impl'); }
+function abrir(id){ cur=id; irAba('impl'); renderImpl(); }
+function safe(nome,fn){ try{ return fn(); }catch(e){ console.error(nome,e); return '<div class="card" style="border-left:3px solid var(--st-crit)"><b>⚠ Não consegui mostrar “'+esc(nome)+'”.</b><div class="meta">O resto da implantação continua funcionando. Se puder, mande um print disto para o Claude: '+esc(String(e&&e.message||e))+'</div></div>'; } }
 
 // ================= CALCULOS =================
 function todasEtapas(p){ var a=[]; p.missoes.forEach(function(m){ a=a.concat(m.etapas); }); return a; }
@@ -678,7 +679,12 @@ function pctLoja(lojaId){ var e=vinculos().filter(function(x){return x.l.lojaId=
 function tempoImpl(){ return media(S.impl.filter(function(p){return p.concluida&&p.conclusao&&p.inicio;}).map(function(p){return Math.max(0,dias(p.conclusao,p.inicio));})); }
 
 // ================= RENDER =================
+function normImpl(p){ ['missoes','lojas','indicadores','historico'].forEach(function(k){ if(!Array.isArray(p[k])) p[k]=[]; });
+  p.lojas=p.lojas.filter(Boolean); p.missoes=p.missoes.filter(Boolean); p.missoes.forEach(function(m){ if(!Array.isArray(m.etapas)) m.etapas=[]; m.etapas=m.etapas.filter(Boolean); if(m.titulo==null) m.titulo=''; m.etapas.forEach(function(e){ if(e.t==null) e.t=''; }); });
+  if(!p.avaliacao||typeof p.avaliacao!=='object') p.avaliacao={}; AVAL.forEach(function(a){ p.avaliacao[a[0]]=Object.assign({r:'',obs:''},p.avaliacao[a[0]]); });
+  if(!p.fase) p.fase='Diagnóstico'; return p; }
 function render(){
+  (S.impl||[]).forEach(normImpl);
   $('hoje').textContent=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long',year:'numeric'});
   renderPainel(); renderImpl(); renderLojas(); renderPend(); renderTrein(); renderInd(); renderDem(); renderVis(); renderLinks(); renderDiario();
 }
@@ -764,7 +770,8 @@ var MES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'
 var FCR={};
 var FAD={};
 var ADO_EX='% das operações feitas no sistema | maior | 90 | %\nUsuários usando todo dia | maior | |\nErros / retrabalho na semana | menor | 0 |';
-function renderImpl(){
+function renderImpl(){ try{ renderImpl0(); }catch(e){ console.error(e); var el=$('impl-view'); if(el) el.innerHTML='<div class="row" style="margin-bottom:12px"><button class="btn sm" onclick="cur=null;renderImpl()">← Todas as implantações</button></div><div class="card" style="border-left:3px solid var(--st-crit)"><b>⚠ Não consegui abrir esta implantação.</b><div class="meta">Mande um print disto para o Claude: '+esc(String(e&&e.message||e))+'</div></div>'; } }
+function renderImpl0(){
   var el=$('impl-view');
   if(cur && !impl(cur)) cur=null;
   if(!cur){
@@ -804,9 +811,9 @@ function renderImpl(){
       p.lojas.map(function(l){ var pc=p.concluida?100:(PESO_LOJA[l.status]||0), st=p.concluida?'Validada':l.status, tr=treinadas(id,l.lojaId), pv=+l.previstos||0, tx=pv?Math.min(100,Math.round(tr*100/pv)):null;
         return gDupla(nomeLoja(l.lojaId),esc(st),{nome:'Implantação',pct:pc,txt:st+' ('+pc+'%)'},{nome:'Treinadas',pct:tx,txt:pv?tr+' de '+pv+' pessoas':tr+' treinada(s) — sem previsão'}); }).join('')+
       tabelaSimples(['Loja','Situação','% implantação','Treinadas','Previstas'],p.lojas.map(function(l){ var st=p.concluida?'Validada':l.status; return [nomeLoja(l.lojaId),st,(p.concluida?100:(PESO_LOJA[l.status]||0))+'%',treinadas(id,l.lojaId),+l.previstos||'—']; }))+'</div>'; }
-  h+=cardOndas(p)+cardCronograma(p);
+  h+=safe('Ondas',function(){return cardOndas(p);})+safe('Cronograma',function(){return cardCronograma(p);});
   // Missões
-  h+=cardProntidao(p)+cardDemandasImpl(p)+cardRiscos(p);
+  h+=safe('Prontidão',function(){return cardProntidao(p);})+safe('Demandas TI',function(){return cardDemandasImpl(p);})+safe('Riscos',function(){return cardRiscos(p);});
   var proxM={}; p.missoes.forEach(function(m){ if(!m.feita&&!(m.lojaId in proxM)) proxM[m.lojaId]=m.id; });
   var ljM=p.lojas.filter(function(l){return p.missoes.some(function(m){return m.lojaId===l.lojaId;});});
   h+='<div class="card"><div class="sec">Missões<span class="sp"></span>'+(ljM.length>1?'<select class="mini-s" onchange="FMI[\''+id+'\']=this.value;renderImpl()"><option value="">Todas as lojas</option>'+opts(ljM.map(function(l){return [l.lojaId,nomeLoja(l.lojaId)];}),FMI[id]||'')+'</select>':'')+'<button class="btn sm p" onclick="formMissao(\''+id+'\')">+ Missão</button></div>'+
@@ -843,7 +850,7 @@ function renderImpl(){
       p.indicadores.map(function(ind){ return '<tr><td>'+esc(ind.nome)+'</td><td class="n">'+esc(ind.antes||'—')+'</td><td class="n">'+esc(ind.atual||'—')+'</td><td class="n">'+esc(ind.meta||'—')+'</td><td>'+leitura(ind)+'</td>'+
         '<td style="white-space:nowrap"><button class="btn sm" onclick="formIndicador(\''+id+'\',\''+ind.id+'\')">Atualizar</button><button class="x" onclick="rmInd(\''+id+'\',\''+ind.id+'\')">×</button></td></tr>';}).join('')+'</tbody></table></div>'
       : '<div class="empty">Cadastre indicadores para medir o resultado (ex.: orçamentos atrasados, tempo de separação, erros por semana).</div>')+'</div>';
-  h+=cardAdocao(p);
+  h+=safe('Adoção',function(){return cardAdocao(p);});
   // Avaliação + histórico
   var falta=faltaConcluir(p);
   h+='<div class="grid2"><div class="card"><div class="sec">Avaliação pós-implantação</div>'+
@@ -859,7 +866,7 @@ function renderImpl(){
         '<button class="btn g" '+(falta.length?'disabled':'')+' onclick="concluir(\''+id+'\')">Concluir e validar implantação</button></div>')+'</div>'+
     '<div class="card"><div class="sec">Responsáveis</div><dl class="ficha"><dt>Implantador</dt><dd>'+(esc(p.resp)||'—')+'</dd><dt>Patrocinador</dt><dd>'+(esc(p.patrocinador)||'—')+'</dd><dt>TI responsável</dt><dd>'+(esc(p.tiResp)||'—')+'</dd>'+
       p.lojas.map(function(l){ return '<dt>'+esc(siglaLoja(acha('lojas',l.lojaId)||{nome:''}))+'</dt><dd>Gerente: '+(esc(l.gerente)||'—')+' · Multiplicador: '+(esc(l.multiplicador)||'—')+'</dd>'; }).join('')+'</dl>'+
-      '<p class="meta" style="margin-top:6px">Gerente e multiplicador de cada loja: toque na loja em “Prontidão”. Patrocinador e TI: em Editar.</p></div></div>'+cardLinhaTempo(p);
+      '<p class="meta" style="margin-top:6px">Gerente e multiplicador de cada loja: toque na loja em “Prontidão”. Patrocinador e TI: em Editar.</p></div></div>'+safe('Linha do tempo',function(){return cardLinhaTempo(p);});
   el.innerHTML=h;
 }
 function leitura(ind){
