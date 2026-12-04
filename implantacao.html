@@ -105,6 +105,7 @@ main{max-width:1100px;margin:0 auto;padding:20px 16px 90px}
 .empty{text-align:center;color:var(--ink3);padding:22px 10px;font-size:13px}
 .ev-ac{display:flex;gap:4px;align-items:center;flex-wrap:wrap;justify-content:flex-end}.ev-dt{width:34px;padding:4px;font-size:12px}.ev-venc{margin-top:10px;border-top:1px solid var(--border);padding-top:8px}.ev-venc summary{cursor:pointer;color:var(--red);font-size:13px}
 .tl-chk{display:inline-flex;gap:6px;align-items:center;cursor:pointer;white-space:nowrap}.tl-chk input{width:18px;height:18px}.mini-d{display:block;margin-top:4px;font-size:11px;padding:2px 4px;max-width:120px}
+.lj-g{border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-top:10px}.lj-h{display:flex;gap:8px;align-items:flex-start}.lj-ac{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:55%}.lj-pct{font-weight:700;margin-left:4px}@media (max-width:560px){.lj-h{flex-wrap:wrap}.lj-ac{max-width:none;width:100%;justify-content:flex-start}}.lj-set{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink3);margin:8px 0 0}
 .ml-lista{max-height:46vh;overflow:auto;border:1px solid var(--border);border-radius:8px;padding:6px 10px;margin-top:8px}.ml-g+.ml-g{margin-top:8px;border-top:1px solid var(--border);padding-top:6px}.ml-h{display:flex;gap:4px;align-items:center;margin-bottom:4px}.ml-h b{flex:1;min-width:0;overflow-wrap:anywhere}.ml-h .sp{display:none}.ml-h .btn{flex:none}.ml-i{display:flex;gap:8px;align-items:center;padding:6px 0;cursor:pointer}.ml-i input{width:18px;height:18px}
 .li{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);font-size:13px}
 .li:last-child{border-bottom:none}
@@ -547,7 +548,7 @@ function montarDe(docs,meta){ var st={}, grupos={};
   Object.keys(meta.partes||{}).forEach(function(k){ var n=meta.partes[k], g=grupos[k]||[]; for(var i=0;i<n;i++) if(typeof g[i]!=='string') throw new Error('Parte faltando: '+k+' '+i);
     var v=JSON.parse(g.slice(0,n).join('')); if(k==='_base') Object.assign(st,v); else st[k]=v; });
   return st; }
-function salvar(){
+function salvar(){ try{ (S.impl||[]).forEach(syncLojaSt); }catch(e){}
   S._upd=Date.now(); saveLocal(); render();
   if(!user){ setSync('Salvo neste aparelho'); return; }
   setSync('Salvando…'); clearTimeout(saveTimer); saveTimer=setTimeout(enviarNuvem,700);
@@ -890,15 +891,9 @@ function renderImpl0(){
   // Lojas + pendências
   if(V('part')) h+=safe('Participantes',function(){return cardPart(p);});
   var pd=S.pend.filter(function(x){return x.implId===id;}).sort(ordPend);
-  if(V('lojas')) h+='<div class="grid2"><div class="card"><div class="sec">Lojas e setores<span class="sp"></span><button class="btn sm" onclick="formStVarias(\''+id+'\')">Mudar várias</button><button class="btn sm" onclick="formLojaImpl(\''+id+'\')">+ Lojas / setores</button></div>'+
-    (p.lojas.length? '<div class="tw"><table><thead><tr><th>Loja / setor</th><th>Treinada</th><th>Situação</th><th>Aguardando</th><th class="n">Previstas</th><th class="n">Pend.</th><th></th></tr></thead><tbody>'+
-      p.lojas.map(function(l,k){ return '<tr><td>'+esc(nomeLoja(l.lojaId))+(l.gerente||l.multiplicador?'<div class="meta">'+esc([l.gerente&&'Ger.: '+l.gerente,l.multiplicador&&'Mult.: '+l.multiplicador].filter(Boolean).join(' · '))+'</div>':'')+'</td><td>'+tdTreinLoja(p,l,k)+'</td><td><select class="mini-s" '+(p.concluida?'disabled':'')+' onchange="setLojaSt(\''+id+'\','+k+',this.value)">'+opts(ST_LOJA,l.status)+'</select></td><td><select class="mini-s" '+(p.concluida?'disabled':'')+' onchange="setLojaAg(\''+id+'\','+k+',this.value)">'+opts(AG_UN.map(function(a){return [a,a||'—'];}),l.ag||'')+'</select></td>'+
-          '<td class="n"><input class="mini" type="number" min="0" value="'+esc(l.previstos)+'" onchange="setPrev(\''+id+'\','+k+',this.value)"></td>'+
-          '<td class="n">'+pendAbertas(function(x){return x.implId===id&&x.lojaId===l.lojaId;}).length+'</td><td style="white-space:nowrap"><button class="btn sm" title="Visão do gerente" onclick="visaoGerente(\''+id+'\',\''+l.lojaId+'\')">📄</button><button class="x" onclick="rmLojaImpl(\''+id+'\','+k+')">×</button></td></tr>';}).join('')+'</tbody></table></div>'
-      : '<div class="empty">Nenhuma loja ou setor vinculado.</div>')+
-    (p.lojas.length?'<p class="meta" style="margin-top:8px">Marque a caixinha quando passar o treinamento na loja ou setor. A data fica salva no histórico. '+p.lojas.filter(function(l){return l.trein;}).length+' de '+p.lojas.length+' treinada(s).</p>':'')+'</div>'+
+  if(V('lojas')) h+=
     '<div class="card"><div class="sec">Pendências<span class="sp"></span><button class="btn sm" onclick="formPend(null,\''+id+'\')">+ Pendência</button></div>'+
-    (pd.length? pd.map(pendLinha).join('') : '<div class="empty">Nenhuma pendência registrada.</div>')+'</div></div>';
+    (pd.length? pd.map(pendLinha).join('') : '<div class="empty">Nenhuma pendência registrada.</div>')+'</div>';
   // Resultados
   if(V('result')) h+='<div class="card"><div class="sec">Resultados: antes × depois<span class="sp"></span><button class="btn sm" onclick="formIndicador(\''+id+'\')">+ Indicador</button></div>'+
     (p.indicadores.length? '<div class="tw"><table><thead><tr><th>Indicador</th><th class="n">Antes</th><th class="n">Atual</th><th class="n">Meta</th><th>Leitura</th><th></th></tr></thead><tbody>'+
@@ -2689,28 +2684,41 @@ function lerLinhaPart(l){ l=String(l).replace(/^[\s\-•*\d.)]+/,'').trim(); if(
 function prevPart(){ var el=$('f-pprev'); if(!el) return; var L=v('f-pn').split('\n').map(lerLinhaPart).filter(Boolean), d=$('f-pl')?$('f-pl').value:'';
   el.innerHTML=L.length?'<div class="meta" style="margin:-2px 0 8px">'+L.slice(0,40).map(function(x){ return '• <b>'+esc(x.nome)+'</b> → '+(x.loja?(x.lj?esc(x.lj.nome):esc(x.loja)+' <span class="nok">(loja nova, será cadastrada)</span>'):(d?esc(nomeLoja(d)):'<span class="nok">sem loja</span>')); }).join('<br>')+'</div>':''; }
 function vincularLoja(p,lojaId){ if(!lojaId||p.lojas.some(function(l){return l.lojaId===lojaId;})) return; p.lojas.push({lojaId:lojaId,status:'Em implantação',previstos:''}); hist(p,'Loja incluída na implantação (Em implantação)',{tipo:'Status',lojaId:lojaId}); }
-function cardPart(p){ var P=p.part||[], id=p.id, fl=FPT[id]||'';
-  var h='<div class="card"><div class="sec">Pessoas e treinamento<span class="sp"></span>'+(p.modo==='simples'?'<button class="btn sm" onclick="formLojaImpl(\''+id+'\')">+ Lojas</button>':'')+'<button class="btn sm p" onclick="formPart(\''+id+'\')">+ Pessoas</button></div>';
-  if(!P.length) return h+'<div class="empty">Para quem você vai passar esta implantação? Cadastre as pessoas (ex.: gerentes de vendas de cada loja), cada uma ligada à sua loja e setor. Depois é só marcar quem já recebeu o treinamento e registrar as sugestões de cada um.</div></div>';
-  var nt=P.filter(function(a){return a.trein;}).length;
-  h+='<div class="row" style="margin-bottom:4px"><b>'+nt+' de '+P.length+' treinadas</b><span class="sp"></span><div class="seg" style="margin:0">'+[['','Todas'],['falta','Falta treinar ('+(P.length-nt)+')'],['ok','Treinadas']].map(function(o){return '<button class="'+(fl===o[0]?'s-ok':'')+'" onclick="FPT[\''+id+'\']=\''+o[0]+'\';renderImpl()">'+o[1]+'</button>';}).join('')+'</div></div>'+
-    '<div class="bar"><i style="width:'+Math.round(nt*100/P.length)+'%"></i></div>';
-  var grupos={}, ordem=[]; P.forEach(function(a){ var k=a.lojaId||''; if(!(k in grupos)){ grupos[k]=[]; ordem.push(k); } grupos[k].push(a); });
+function pctLojaImpl(p,lj){ var G=(p.part||[]).filter(function(a){return (a.lojaId||'')===lj;}); if(!G.length){ var l=p.lojas.find(function(x){return x.lojaId===lj;}); return {n:0,t:0,pct:l&&l.trein?100:0}; }
+  var t=G.filter(function(a){return a.trein;}).length; return {n:G.length,t:t,pct:Math.round(t*100/G.length)}; }
+function syncLojaSt(p){ (p.lojas||[]).forEach(function(l){ var r=pctLojaImpl(p,l.lojaId); if(!r.n&&!l.trein) return; var st=r.pct>=100?'Validada':r.pct>0?'Treinamento':'Não iniciada'; if(l.status!==st) l.status=st; }); }
+function cardPart(p){ var P=p.part||[], id=p.id, fl=FPT[id]||''; syncLojaSt(p);
+  var h='<div class="card"><div class="sec">Lojas, setores, pessoas e treinamento<span class="sp"></span><button class="btn sm" onclick="formLojaImpl(\''+id+'\')">+ Lojas / setores</button><button class="btn sm p" onclick="formPart(\''+id+'\')">+ Pessoas</button></div>';
+  var ordem=p.lojas.map(function(l){return l.lojaId;}); P.forEach(function(a){ var k=a.lojaId||''; if(ordem.indexOf(k)<0) ordem.push(k); });
+  if(!ordem.length) return h+'<div class="empty">Para quem você vai passar esta implantação? Coloque as lojas e setores e, dentro de cada uma, as pessoas (ex.: gerentes de vendas). Depois é só marcar quem já recebeu o treinamento: a data fica no histórico e a loja mostra a porcentagem.</div></div>';
   ordem.sort(function(a,b){ return !a-!b||nomeLoja(a).localeCompare(nomeLoja(b)); });
+  var nt=P.filter(function(a){return a.trein;}).length, lt=ordem.filter(function(k){return pctLojaImpl(p,k).pct>=100;}).length;
+  h+='<div class="row" style="margin-bottom:4px"><b>'+(P.length?nt+' de '+P.length+' pessoas treinadas':'Nenhuma pessoa ainda')+'</b><span class="meta">· '+lt+' de '+ordem.length+' loja(s)/setor(es) 100%</span><span class="sp"></span>'+(P.length?'<div class="seg" style="margin:0">'+[['','Todas'],['falta','Falta treinar ('+(P.length-nt)+')'],['ok','Treinadas']].map(function(o){return '<button class="'+(fl===o[0]?'s-ok':'')+'" onclick="FPT[\''+id+'\']=\''+o[0]+'\';renderImpl()">'+o[1]+'</button>';}).join('')+'</div>':'')+'</div>'+
+    (P.length?'<div class="bar"><i style="width:'+Math.round(nt*100/P.length)+'%"></i></div>':'');
   var tot=0, ab=0;
-  h+=ordem.map(function(k){ var G=grupos[k], gt=G.filter(function(a){return a.trein;}).length, V=G.filter(function(a){return !fl||(fl==='ok')===!!a.trein;});
+  h+=ordem.map(function(k){ var G=P.filter(function(a){return (a.lojaId||'')===k;}), r=pctLojaImpl(p,k), V=G.filter(function(a){return !fl||(fl==='ok')===!!a.trein;}), li=p.lojas.findIndex(function(l){return l.lojaId===k;}), l=li>=0?p.lojas[li]:null;
     G.forEach(function(a){ var L=pendDaPessoa(p,a); tot+=L.length; ab+=L.filter(function(x){return x.status!=='Resolvida';}).length; });
-    if(!V.length) return '';
-    return '<div class="row" style="margin:12px 0 2px"><span class="meta sp" style="font-weight:600">'+(k?esc(nomeLoja(k)):'Sem loja / setor')+' · '+gt+' de '+G.length+' treinadas</span>'+(gt<G.length?'<button class="btn sm" onclick="treinarTodos(\''+id+'\',\''+k+'\')">✓ Todas desta loja</button>':'')+'</div>'+V.map(function(a){
-      var L=pendDaPessoa(p,a), na=L.filter(function(x){return x.status!=='Resolvida';}).length;
-      return '<details class="pt"><summary class="li" style="cursor:pointer;list-style:none">'+
+    if(fl&&!V.length) return '';
+    var cor=r.pct>=100?'var(--st-good)':r.pct>0?'var(--amber)':'var(--ink3)';
+    var cab='<div class="lj-g"><div class="lj-h"><div class="sp" style="min-width:0"><b>'+(k?esc(nomeLoja(k)):'Sem loja / setor')+'</b> <span class="lj-pct" style="color:'+cor+'">'+r.pct+'%</span>'+
+      '<div class="meta">'+(G.length?r.t+' de '+G.length+' pessoa(s) treinada(s)':'Nenhuma pessoa cadastrada')+'</div><div class="bar" style="margin:4px 0 0"><i style="width:'+r.pct+'%"></i></div></div>'+
+      '<div class="lj-ac">'+(G.length&&r.t<G.length?'<button class="btn sm" onclick="treinarTodos(\''+id+'\',\''+k+'\')">✓ Todas</button>':'')+
+      '<button class="btn sm" onclick="formPart(\''+id+'\',null,\''+k+'\')">+ Pessoa</button>'+(k?'<button class="btn sm" title="Visão do gerente" onclick="visaoGerente(\''+id+'\',\''+k+'\')">📄</button>':'')+
+      (l?'<button class="x" title="Tirar da implantação" onclick="rmLojaImpl(\''+id+'\','+li+')">×</button>':'')+'</div></div>';
+    if(!G.length) return cab+(l?'<label class="chk" style="border:none;padding:4px 0"><input type="checkbox" '+(l.trein?'checked':'')+' onchange="setTreinLoja(\''+id+'\','+li+',this.checked)"><span class="t">Treinamento passado'+(l.trein?' em '+fmt(l.trein):'')+' <span class="meta">(sem pessoas cadastradas)</span></span></label>':'')+'</div>';
+    var setAnt=null, temSet=G.some(function(a){return a.setor;});
+    V.sort(function(a,b){ return (a.setor||'').localeCompare(b.setor||'')||a.nome.localeCompare(b.nome); });
+    return cab+V.map(function(a){
+      var L=pendDaPessoa(p,a), na=L.filter(function(x){return x.status!=='Resolvida';}).length, st='';
+      if(temSet&&(a.setor||'')!==setAnt){ setAnt=a.setor||''; st='<div class="lj-set">'+esc(setAnt||'Sem setor')+'</div>'; }
+      return st+'<details class="pt"><summary class="li" style="cursor:pointer;list-style:none">'+
         '<input type="checkbox" title="Treinamento passado" '+(a.trein?'checked':'')+' onclick="event.stopPropagation()" onchange="togTreinPart(\''+id+'\',\''+a.id+'\')">'+
-        '<div class="sp" style="min-width:0"><b>'+esc(a.nome)+'</b>'+(a.funcao||a.setor?' <span class="meta">· '+esc([a.setor,a.funcao].filter(Boolean).join(' · '))+'</span>':'')+
+        '<div class="sp" style="min-width:0"><b>'+esc(a.nome)+'</b>'+(a.funcao?' <span class="meta">· '+esc(a.funcao)+'</span>':'')+
         '<div class="meta">'+(a.trein?'<span style="color:var(--st-good)">✓ treinada em '+fmt(a.trein)+'</span>':'falta treinar')+(L.length?' · '+L.length+' sugestão(ões)'+(na?', '+na+' em aberto':''):'')+'</div></div>'+
         '<button class="btn sm" onclick="event.preventDefault();formPend(null,\''+id+'\',{tipo:\'Sugestão\',quem:'+att(JSON.stringify(a.nome))+',lojaId:\''+(a.lojaId||'')+'\',partId:\''+a.id+'\',prioridade:\'Média\'})">+ Sugestão</button>'+
         '<button class="x" title="Editar" onclick="event.preventDefault();formPart(\''+id+'\',\''+a.id+'\')">✎</button></summary>'+
-        '<div style="padding:0 0 8px 12px;border-left:2px solid var(--border2)">'+(L.length?L.map(pendLinha).join(''):'<div class="meta">Toque em “+ Sugestão” para registrar o que essa pessoa trouxe.</div>')+'</div></details>'; }).join(''); }).join('');
-  return h+'<div class="meta" style="margin-top:8px">Marque a caixinha quando passar o treinamento: entra nos treinamentos da implantação com a data. '+(tot?tot+' sugestão(ões)/problema(s) dessas pessoas, '+ab+' em aberto.':'')+'</div></div>'; }
+        '<div style="padding:0 0 8px 12px;border-left:2px solid var(--border2)">'+(L.length?L.map(pendLinha).join(''):'<div class="meta">Toque em “+ Sugestão” para registrar o que essa pessoa trouxe.</div>')+'</div></details>'; }).join('')+'</div>'; }).join('');
+  return h+'<div class="meta" style="margin-top:8px">Marque a caixinha da pessoa quando passar o treinamento: a data fica no histórico e a porcentagem da loja atualiza sozinha. '+(tot?tot+' sugestão(ões)/problema(s) dessas pessoas, '+ab+' em aberto.':'')+'</div></div>'; }
 function marcaTrein(p,a,on,d){ if(!!a.trein===on) return; S.trein=S.trein.filter(function(t){return t.partId!==a.id;});
   if(on){ a.trein=d||hojeISO(); S.trein.push({id:uid(),data:a.trein,implId:p.id,lojaId:a.lojaId||'',publico:'Funcionários',funcao:a.funcao||'',procIds:[],pessoas:a.nome,qtd:1,obs:'',partId:a.id}); }
   else a.trein=''; }
@@ -2719,9 +2727,9 @@ function togTreinPart(id,aid){ var p=impl(id), a=(p.part||[]).find(function(x){r
 async function treinarTodos(id,lj){ var p=impl(id), L=(p.part||[]).filter(function(a){return (a.lojaId||'')===lj&&!a.trein;}); if(!L.length) return;
   if(!await confirmar('Marcar '+L.length+' pessoa(s) de '+(lj?nomeLoja(lj):'sem loja')+' como treinadas hoje?')) return;
   L.forEach(function(a){ marcaTrein(p,a,true); }); hist(p,'Treinamento passado para '+L.length+' pessoa(s): '+L.map(function(a){return a.nome;}).join(', '),{tipo:'Treinamento',lojaId:lj}); salvar(); }
-function formPart(id,aid){ var p=impl(id); p.part=p.part||[]; var a=aid?p.part.find(function(x){return x.id===aid;}):null;
+function formPart(id,aid,preLj){ var p=impl(id); p.part=p.part||[]; var a=aid?p.part.find(function(x){return x.id===aid;}):null;
   var vin=p.lojas.map(function(l){return l.lojaId;}), out=S.lojas.filter(function(l){return vin.indexOf(l.id)<0;});
-  var un='<option value="">—</option>'+(vin.length?'<optgroup label="Nesta implantação">'+opts(vin.map(function(x){return [x,nomeLoja(x)];}),a?a.lojaId:(vin[0]||''))+'</optgroup>':'')+
+  var un='<option value="">—</option>'+(vin.length?'<optgroup label="Nesta implantação">'+opts(vin.map(function(x){return [x,nomeLoja(x)];}),a?a.lojaId:(preLj!=null?preLj:(vin[0]||'')))+'</optgroup>':'')+
     (out.length?'<optgroup label="Outras (vincula automaticamente)">'+opts(out.map(function(l){return [l.id,l.nome+(ehSetor(l)?' (setor)':'')];}),a?a.lojaId:'')+'</optgroup>':'');
   var setores=S.lojas.filter(ehSetor).map(function(l){return l.nome;}).concat(['Vendas','Logística','CD','Financeiro','Administrativo','TI'],todosPart().map(function(x){return x.setor;}));
   var cad=a?[]:pessoasCad(p), gr={}; cad.forEach(function(x){ var k=x.lojaId||''; (gr[k]=gr[k]||[]).push(x); });
@@ -2771,7 +2779,7 @@ function passosFase(p,k){ var id=p.id, s=stats(p), q="'"+id+"'", P=[];
     add('Listar o que precisa ser testado',T.length,'+ Teste','formTeste('+q+')');
     add('Todos os testes aprovados',T.length&&T.every(function(t){return t.st==='Aprovado';}),'+ Teste','formTeste('+q+')');
     var PP=p.part||[], ptr=PP.filter(function(x){return x.trein;}).length;
-    if(PP.length) add('Passar o treinamento para as pessoas ('+ptr+' de '+PP.length+')',ptr===PP.length,'Ver pessoas','FPT['+q+']=\'falta\';verFase('+q+',1);setTimeout(function(){var c=[].slice.call(document.querySelectorAll(\'#impl-view .card\')).find(function(x){return /Pessoas e treinamento/.test(x.textContent);}); if(c) c.scrollIntoView({behavior:\'smooth\'});},120)');
+    if(PP.length) add('Passar o treinamento para as pessoas ('+ptr+' de '+PP.length+')',ptr===PP.length,'Ver pessoas','FPT['+q+']=\'falta\';verFase('+q+',1);setTimeout(function(){var c=[].slice.call(document.querySelectorAll(\'#impl-view .card\')).find(function(x){return /pessoas e treinamento/i.test(x.textContent);}); if(c) c.scrollIntoView({behavior:\'smooth\'});},120)');
     else add('Registrar os treinamentos'+(s.prev?' ('+s.trein+' de '+s.prev+' pessoas)':''),s.prev?s.taxa>=100:S.trein.some(function(t){return t.implId===id;}),'+ Treinamento','formTrein(null,'+q+')');
     if(im) add('Resolver '+im+' impedimento(s)',false,'Ver','verFase('+q+',1)');
     add('Registrar sugestões e problemas das pessoas',S.pend.some(function(x){return x.implId===id;}),'+ Pendência','formPend(null,'+q+')',true);
