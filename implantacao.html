@@ -276,6 +276,8 @@ details.tb table{margin-top:6px}
 .enc{border-left:3px solid var(--c1)}.enc-ok{border-left:3px solid var(--st-good)}.enc-cont{border-left:3px solid var(--c2)}
 .enc-g{display:grid;grid-template-columns:1fr 1fr;gap:16px}.enc-g ul{margin:2px 0 6px 18px;font-size:13px;line-height:1.6}.enc-g p{font-size:13px}
 @media (max-width:700px){.enc-g{grid-template-columns:1fr}}
+.nota-in{display:flex;gap:8px;align-items:stretch;margin-bottom:8px}.nota-in textarea{flex:1;min-width:0;border:1px solid var(--border2);border-radius:6px;padding:8px 10px;background:var(--field);color:var(--ink);font:inherit;resize:vertical}
+.li.nota .mini-s{max-width:140px}
 </style>
 </head>
 <body>
@@ -302,6 +304,7 @@ details.tb table{margin-top:6px}
   <section class="page on" id="p-painel">
     <div class="ph"><div><h2>Painel de Tecnologia</h2><p id="hoje"></p></div>
       <div class="row"><button class="btn" onclick="formEncerrar()">🌙 Encerrar o dia</button><button class="btn" onclick="copiarResumo()">Copiar resumo p/ WhatsApp</button><button class="btn p" onclick="formImpl()">+ Nova implantação</button></div></div>
+    <div class="card" id="pn-notas"></div>
     <div class="kpis" id="kpis"></div>
     <div class="grid2">
       <div class="card"><div class="sec">Avanço por implantação<span class="sp"></span><span class="meta" style="text-transform:none;letter-spacing:0;font-weight:400">% das etapas</span></div><div id="pn-g-avanco"></div></div>
@@ -725,6 +728,7 @@ function trocarTema(){ var n=temaAtual()==='dark'?'light':'dark'; document.docum
 document.addEventListener('DOMContentLoaded',iconeTema);
 
 function renderPainel(){
+  var _nt=$('nota-tx'), _nv=_nt?_nt.value:'', _nf=_nt&&document.activeElement===_nt; renderNotas(); if(_nv){ $('nota-tx').value=_nv; } if(_nf) $('nota-tx').focus();
   var I=S.impl, at=I.filter(function(p){return !p.concluida&&!p.pausada;});
   var vin=vinculos();
   $('kpis').innerHTML=kpi(I.length,'Implantações')+kpi(at.length,'Em andamento')+kpi(I.filter(function(p){return p.concluida;}).length,'Concluídas e validadas')+
@@ -1329,6 +1333,7 @@ function parseOrcs(txt,loja){ var r=[]; String(txt||'').split('\n').forEach(func
   r.push({n:m[1],st:rest,loja:lj}); }); return r; }
 function orcsTxt(o){ return (o||[]).map(function(x){return x.n+(x.st?' - '+x.st:'')+(x.loja?' | '+x.loja:'');}).join('\n'); }
 
+var DEST_NOTA=[['dem','📤 Pedido ao TI'],['chk','☑ Checklist para o TI'],['pend','🏬 Problema na loja'],['msg','💬 Mensagem enviada ao TI'],['ok','✓ Já resolvi (arquivar)']];
 var FD={esp:'trabalho',sis:'',st:'abertas',q:'',vis:'dem'};
 function renderVis(){ var el=$('vis-seg'); if(!el) return; var np=pendAbertas(function(){return true;}).length, nd=S.demandas.filter(function(x){return (x.espaco||'trabalho')==='trabalho'&&demAberta(x);}).length;
   el.innerHTML='<button class="'+(FD.vis!=='pend'?'s-ok':'')+'" onclick="FD.vis=\'dem\';renderVis()">📤 Pedidos ao TI'+(nd?' ('+nd+')':'')+'</button><button class="'+(FD.vis==='pend'?'s-ok':'')+'" onclick="FD.vis=\'pend\';renderVis()">🏬 Problemas nas lojas'+(np?' ('+np+')':'')+'</button>';
@@ -2167,7 +2172,8 @@ function entregasDoDia(d){ var L=[], TIP=['Etapa','Missão','Treinamento','Decis
 function continuaDoDia(d){ var L=[], fe=rotFeita(d), am=somaDias(d,1);
   S.msgs.filter(function(m){return !m.ok&&m.d<=d;}).forEach(function(m){ L.push('Aguardar retorno'+(m.para?' de '+m.para:'')+': '+m.msg.slice(0,70)); });
   S.impl.filter(function(p){return !p.concluida&&!p.pausada;}).forEach(function(p){ p.missoes.forEach(function(m){ if(m.feita) return; m.etapas.forEach(function(e){ if(!e.ok&&e.data&&e.data<=am) L.push(e.t+' ('+p.nome+')'); }); }); });
-  return L.slice(0,10); }
+  notas().filter(function(n){return !n.enc;}).forEach(function(n){ L.push('Organizar anotação: '+n.t.split('\n')[0].slice(0,70)); });
+  return L.slice(0,12); }
 function linhas(t){ return String(t||'').split('\n').map(function(l){return l.replace(/^\s*[-•*]\s*/,'').trim();}).filter(Boolean); }
 function ultimoEnc(antes){ var ks=Object.keys(S.encerra||{}).filter(function(k){return k<antes;}).sort(); return ks.length?{d:ks[ks.length-1],e:S.encerra[ks[ks.length-1]]}:null; }
 function cardEncerrar(d){ var e=encDe(d), hj=d===hojeISO(), h='';
@@ -2203,6 +2209,34 @@ function fimDoDia(n){ var f=FRASES_FIM[new Date().getDate()%FRASES_FIM.length];
 function histEncerramentos(){ var ks=Object.keys(S.encerra||{}).sort().reverse().slice(0,30); if(!ks.length) return '';
   return '<details class="card"><summary class="sec" style="cursor:pointer;list-style:none">📖 Meus encerramentos ('+ks.length+')</summary>'+ks.map(function(k){ var e=S.encerra[k];
     return '<div class="li click" onclick="DIA=\''+k+'\';renderDiario();scrollTo(0,0)"><span class="sp"><b>'+fmt(k)+'</b><div class="meta">'+linhas(e.entregas).length+' entrega(s)'+(e.aprendi?' · 💡 '+esc(e.aprendi.slice(0,80)):'')+'</div></span></div>'; }).join('')+'</details>'; }
+
+// ================= ANOTACOES RAPIDAS =================
+function notas(){ S.notas=S.notas||[]; return S.notas; }
+function agoraTxt(){ var d=new Date(); return hojeISO()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }
+function quandoNota(n){ var d=n.d.slice(0,10), h=n.d.slice(11), q=dias(d); return (q===0?'hoje':q===-1?'ontem':fmt(d).slice(0,5))+(h?' '+h:''); }
+function renderNotas(){ var el=$('pn-notas'); if(!el) return; var A=notas().filter(function(n){return !n.enc;}).sort(function(a,b){return a.d<b.d?1:-1;}), E=notas().filter(function(n){return n.enc;}).sort(function(a,b){return (a.encEm||'')<(b.encEm||'')?1:-1;});
+  el.innerHTML='<div class="sec">📝 Anotações rápidas<span class="sp"></span>'+(A.length?'<span class="meta" style="font-weight:400">'+A.length+' para organizar</span>':'')+'</div>'+
+    '<div class="nota-in"><textarea id="nota-tx" rows="2" placeholder="Anote rápido para não esquecer… (depois você encaminha)" onkeydown="if(event.key===\'Enter\'&&(event.ctrlKey||event.metaKey)){event.preventDefault();addNota();}"></textarea><button class="btn p" onclick="addNota()">Anotar</button></div>'+
+    (A.length?A.map(function(n){ return '<div class="li nota" style="align-items:flex-start"><div class="sp"><div style="white-space:pre-wrap">'+linkify(n.t)+'</div><div class="meta">'+quandoNota(n)+'</div></div>'+
+      '<select class="mini-s" aria-label="Encaminhar" onchange="encNota(\''+n.id+'\',this.value);this.value=\'\'"><option value="">Encaminhar…</option>'+opts(DEST_NOTA,'')+'</select><button class="x" title="Editar" onclick="editNota(\''+n.id+'\')">✎</button><button class="x" title="Apagar" onclick="rmNota(\''+n.id+'\')">×</button></div>'; }).join('')
+     :'<div class="meta" style="padding:8px 0">Nada para organizar. 👌</div>')+
+    (E.length?'<details style="margin-top:8px"><summary class="meta" style="cursor:pointer">Encaminhadas ('+E.length+')</summary>'+E.slice(0,30).map(function(n){ return '<div class="li" style="opacity:.7"><span class="sp"><span style="white-space:pre-wrap">'+esc(n.t)+'</span><div class="meta">'+quandoNota(n)+' → '+esc(n.enc)+'</div></span><button class="x" title="Voltar para organizar" onclick="voltaNota(\''+n.id+'\')">↺</button></div>'; }).join('')+'</details>':'');
+}
+function addNota(){ var t=($('nota-tx').value||'').trim(); if(!t) return; $('nota-tx').value=''; notas().push({id:uid(),t:t,d:agoraTxt()}); salvar(); setTimeout(function(){ var i=$('nota-tx'); if(i) i.focus(); },50); toast('Anotado'); }
+function rmNota(id){ S.notas=notas().filter(function(n){return n.id!==id;}); salvar(); }
+function voltaNota(id){ var n=acha('notas',id); n.enc=''; n.encEm=''; salvar(); }
+function editNota(id){ var n=acha('notas',id); abre('Editar anotação',campo('Anotação',ta('f-nt',n.t)),function(){ if(!v('f-nt')) return false; n.t=v('f-nt'); }); }
+function marcaNota(n,dest){ n.enc=dest; n.encEm=agoraTxt(); }
+function encNota(id,dest){ if(!dest) return; var n=acha('notas',id), t=n.t, tit=t.split('\n')[0]; if(tit.length>90) tit=tit.slice(0,87)+'…';
+  var nome=(DEST_NOTA.find(function(x){return x[0]===dest;})||['',''])[1].replace(/^\S+\s/,'');
+  if(dest==='ok'){ marcaNota(n,'resolvida'); salvar(); toast('Arquivada'); return; }
+  var antes={dem:S.demandas.length,pend:S.pend.length,msg:S.msgs.length};
+  if(dest==='dem'){ FD.esp='trabalho'; formDem(null,{titulo:tit,desc:t.indexOf('\n')>0||t.length>90?t:''}); }
+  else if(dest==='chk'){ FD.esp='trabalho'; formColarChk(); $('f-tx').value=t; $('f-tx').oninput(); }
+  else if(dest==='pend'){ formPend(); $('f-ds').value=t; }
+  else if(dest==='msg'){ formMsg(); $('f-m').value=t; }
+  var ok=$('m-ok'), orig=ok.onclick; ok.onclick=function(e){ var r=orig.call(this,e);
+    if(S.demandas.length>antes.dem||S.pend.length>antes.pend||S.msgs.length>antes.msg){ marcaNota(n,nome); salvar(); } return r; }; }
 </script>
 </body>
 </html>
