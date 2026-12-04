@@ -103,6 +103,7 @@ main{max-width:1100px;margin:0 auto;padding:20px 16px 90px}
 .log{border-left:2px solid var(--nude3);padding:2px 0 2px 10px;margin:6px 0;font-size:13px}
 .log b{font-size:11px;color:var(--ink3);font-weight:500;display:block}
 .empty{text-align:center;color:var(--ink3);padding:22px 10px;font-size:13px}
+.ev-ac{display:flex;gap:4px;align-items:center;flex-wrap:wrap;justify-content:flex-end}.ev-dt{width:34px;padding:4px;font-size:12px}.ev-venc{margin-top:10px;border-top:1px solid var(--border);padding-top:8px}.ev-venc summary{cursor:pointer;color:var(--red);font-size:13px}
 .li{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);font-size:13px}
 .li:last-child{border-bottom:none}
 .click{cursor:pointer}.click:hover{background:var(--hover)}
@@ -675,14 +676,43 @@ function eventos(){
   var ev=[];
   S.impl.forEach(function(p){
     if(p.concluida||p.pausada) return;
-    if(p.inicio && dias(p.inicio)>=0) ev.push({d:p.inicio,t:'Início: '+p.nome,p:p.id});
-    p.missoes.forEach(function(m){ if(m.feita) return;
-      m.etapas.forEach(function(e){ if(e.data && !e.ok) ev.push({d:e.data,t:e.t+' · '+m.titulo,p:p.id}); });
-      if(m.prazo) ev.push({d:m.prazo,t:'Prazo da missão: '+m.titulo,p:p.id}); });
-    if(p.prazo) ev.push({d:p.prazo,t:'Prazo da implantação: '+p.nome,p:p.id});
+    if(p.inicio && dias(p.inicio)>=0) ev.push({d:p.inicio,t:'Início: '+p.nome,p:p.id,k:'ini'});
+    var ms=p.modo==='simples'?p.missoes.filter(function(m){return m.titulo==='O que falta';}):p.missoes;
+    ms.forEach(function(m){ if(m.feita) return; var abertas=m.etapas.filter(function(e){return !e.ok;});
+      if(!abertas.length) return; var comData=0;
+      m.etapas.forEach(function(e,k){ if(e.data && !e.ok){ comData++; ev.push({d:e.data,t:e.t+(m.titulo==='O que falta'?'':' · '+m.titulo),p:p.id,k:'et',mid:m.id,i:k}); } });
+      if(m.prazo && !comData) ev.push({d:m.prazo,t:'Prazo da missão: '+m.titulo,p:p.id,k:'mis',mid:m.id}); });
+    if(p.prazo) ev.push({d:p.prazo,t:'Prazo da implantação: '+p.nome,p:p.id,k:'impl'});
   });
   return ev.sort(function(a,b){return a.d<b.d?-1:a.d>b.d?1:0;});
 }
+function evAlvo(e){ var p=impl(e.p), m=e.mid&&missao(p,e.mid); return {p:p,m:m,et:m&&e.i!=null?m.etapas[e.i]:null}; }
+function evKey(e){ return [e.p,e.k,e.mid||'',e.i==null?'':e.i].join('|'); }
+function evDe(key){ return eventos().find(function(e){return evKey(e)===key;}); }
+function evFeito(key){ var e=evDe(key); if(!e) return; if(e.k==='et') togEtapa(e.p,e.mid,e.i); else { abrir(e.p); } }
+function evData(key,d){ var e=evDe(key); if(!e) return; var a=evAlvo(e);
+  if(e.k==='et'){ a.et.data=d||''; hist(a.p,(d?'Nova data para “'+a.et.t+'”: '+fmt(d):'Data tirada de “'+a.et.t+'”'),{tipo:'Prazo'}); }
+  else if(e.k==='mis'){ if(d) mudouPrazo(a.p,a.m,'missão “'+a.m.titulo+'”',a.m.prazo,d,''); else hist(a.p,'Prazo tirado da missão “'+a.m.titulo+'”',{tipo:'Prazo'}); a.m.prazo=d||''; }
+  else if(e.k==='impl'){ if(d) mudouPrazo(a.p,a.p,'implantação',a.p.prazo,d,''); else hist(a.p,'Prazo da implantação tirado',{tipo:'Prazo'}); a.p.prazo=d||''; }
+  else if(e.k==='ini'){ a.p.inicio=d||''; }
+  salvar(); toast(d?'Nova data salva':'Tirado das próximas datas'); }
+var PROXV=false;
+function linhaEv(e,venc){ var key=att(evKey(e));
+  return '<div class="li click ev-li" onclick="abrir(\''+e.p+'\')">'+cdHtml(e.d)+'<div class="sp">'+esc(e.t)+(e.k!=='impl'&&e.k!=='ini'?'<div class="mut" style="font-size:11px">'+esc(nomeImpl(e.p))+'</div>':'')+'</div>'+
+    '<span class="np ev-ac" onclick="event.stopPropagation()">'+(e.k==='et'?'<button class="btn sm" title="Marcar como feita" onclick="evFeito(\''+key+'\')">✓</button>':'')+
+    (venc?'<input type="date" class="ev-dt" title="Nova data" onchange="evData(\''+key+'\',this.value)"><button class="btn sm" title="Tirar a data (a tarefa continua na implantação)" onclick="evData(\''+key+'\',\'\')">✕</button>':gcBtn(e.t,e.d,nomeImpl(e.p)))+'</span></div>'; }
+function cardProx(){ var E=eventos(), venc=E.filter(function(e){return dias(e.d)<0;}), prox=E.filter(function(e){var n=dias(e.d);return n>=0&&n<=30;}), depois=E.length-venc.length-prox.length;
+  var h=prox.length?prox.slice(0,8).map(function(e){return linhaEv(e,false);}).join(''):'<div class="empty">Nada nos próximos 30 dias.</div>';
+  if(prox.length>8||depois>0) h+='<div class="mut" style="font-size:12px;margin-top:6px">'+(prox.length>8?'+'+(prox.length-8)+' nos próximos 30 dias. ':'')+(depois>0?depois+' data(s) mais para frente.':'')+'</div>';
+  if(venc.length) h+='<details class="ev-venc" '+(PROXV?'open':'')+' ontoggle="PROXV=this.open"><summary>⏰ '+venc.length+' data(s) que já passaram — dar nova data, marcar feita ou tirar</summary>'+
+    venc.map(function(e){return linhaEv(e,true);}).join('')+
+    '<div style="margin-top:8px"><button class="btn sm" onclick="limparVencidas()">Tirar a data de todas as que já passaram</button> <span class="mut" style="font-size:11px">As tarefas continuam na implantação, só saem desta lista.</span></div></details>';
+  return h; }
+async function limparVencidas(){ var V=eventos().filter(function(e){return dias(e.d)<0;}); if(!V.length) return;
+  if(!(await confirmar('Tirar a data de '+V.length+' item(ns) que já passaram?\n\nNada é apagado: as tarefas e prazos continuam dentro de cada implantação, só ficam sem data e saem das Próximas datas.'))) return;
+  V.forEach(function(e){ var a=evAlvo(e); if(!a.p) return;
+    if(e.k==='et'&&a.et) a.et.data=''; else if(e.k==='mis'&&a.m) a.m.prazo=''; else if(e.k==='impl') a.p.prazo=''; else if(e.k==='ini') a.p.inicio=''; });
+  hist(null,'Limpeza das Próximas datas: '+V.length+' data(s) vencida(s) tiradas',{tipo:'Prazo'}); salvar(); toast('Lista limpa'); }
 function cdHtml(iso){
   var n=dias(iso), txt=n===0?'hoje':n===1?'amanhã':n<0?'há '+(-n)+'d':'em '+n+'d';
   var cor=n<0?'var(--red)':n<=2?'var(--amber)':'var(--ink)';
@@ -762,7 +792,6 @@ function renderPainel(){
   $('pn-ciclo').innerHTML=CICLO.map(function(c,k){ var l=I.filter(function(p){return p.fase===c[0];});
     return '<div class="col" title="'+esc(c[1])+'"><h4>'+(k+1)+'. '+esc(c[0])+'</h4><div class="n">'+l.length+'</div>'+
       l.map(function(p){ var s=stats(p); return '<span class="it" onclick="abrir(\''+p.id+'\')">'+esc(p.nome)+(p.pausada?' <span class="bd b-red">Pausada</span>':'')+'<div class="bar" style="margin:4px 0 0"><i style="width:'+s.pct+'%"></i></div></span>'; }).join('')+'</div>'; }).join('');
-  var ev=eventos().filter(function(e){return dias(e.d)>=-7;}).slice(0,8);
   var av=I.filter(function(p){return !p.concluida;}).map(function(p){ var s=stats(p); return {nome:p.nome,v:s.pct,txt:s.pct+'%',tip:p.nome+' — '+s.pct+'% das etapas · '+s.misOk+'/'+s.mis+' missões · fase: '+p.fase,click:"abrir('"+p.id+"')"}; });
   $('pn-g-avanco').innerHTML=gBarras(av,{max:100,titulo:'Avanço por implantação',vazio:'Nenhuma implantação em andamento.'})+
     (av.length?tabelaSimples(['Implantação','% concluído'],av.map(function(x){return [x.nome,x.txt];})):'');
@@ -770,7 +799,7 @@ function renderPainel(){
   $('pn-g-prio').innerHTML=gBarras(pr,{titulo:'Pendências abertas por prioridade'})+tabelaSimples(['Prioridade','Em aberto'],pr.map(function(x){return [x.nome,x.v];}));
   setGcal('pn-gcal');
   $('pn-crono').innerHTML=gantt(rowsPainel(),'Cronograma das implantações');
-  $('pn-agenda').innerHTML=ev.length? ev.map(function(e){return '<div class="li click" onclick="abrir(\''+e.p+'\')">'+cdHtml(e.d)+'<div class="sp">'+esc(e.t)+'</div>'+gcBtn(e.t,e.d,nomeImpl(e.p))+'</div>';}).join('') : '<div class="empty">Nada agendado.</div>';
+  $('pn-agenda').innerHTML=safe('Próximas datas',cardProx);
   var lj=ST_LOJA.map(function(st){ return {nome:st,v:vin.filter(function(x){return x.st===st;}).length}; });
   $('pn-lojas').innerHTML=gColunas(lj,'Lojas por situação')+tabelaSimples(['Situação','Lojas'],lj.map(function(x){return [x.nome,x.v];}))+
     stat('<span class="bd b-red">Com pendências abertas</span>',S.lojas.filter(function(l){return pendAbertas(function(x){return x.lojaId===l.id;}).length;}).length)+
