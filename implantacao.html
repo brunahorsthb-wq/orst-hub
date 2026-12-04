@@ -272,6 +272,9 @@ details.tb table{margin-top:6px}
 @media screen{.rel-doc td.mf{border-radius:0}}.rel-doc .mtz td,.rel-doc .mtz th{vertical-align:middle;border-radius:0}
 @media (max-width:600px){.rel-doc{padding:20px 16px}.rel-doc .ass{grid-template-columns:1fr;gap:36px}}
 @media print{body.rel-on>*:not(#rel){display:none!important}body.rel-on #rel{position:static;display:block!important;padding:0;background:#fff;overflow:visible}body.rel-on .rel-bar{display:none!important}body.rel-on .rel-doc{padding:0;max-width:none}.rel-doc tr{break-inside:avoid}}
+.enc{border-left:3px solid var(--c1)}.enc-ok{border-left:3px solid var(--st-good)}.enc-cont{border-left:3px solid var(--c2)}
+.enc-g{display:grid;grid-template-columns:1fr 1fr;gap:16px}.enc-g ul{margin:2px 0 6px 18px;font-size:13px;line-height:1.6}.enc-g p{font-size:13px}
+@media (max-width:700px){.enc-g{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -298,7 +301,7 @@ details.tb table{margin-top:6px}
 
   <section class="page on" id="p-painel">
     <div class="ph"><div><h2>Painel de Tecnologia</h2><p id="hoje"></p></div>
-      <div class="row"><button class="btn" onclick="copiarResumo()">Copiar resumo p/ WhatsApp</button><button class="btn p" onclick="formImpl()">+ Nova implantação</button></div></div>
+      <div class="row"><button class="btn" onclick="formEncerrar()">🌙 Encerrar o dia</button><button class="btn" onclick="copiarResumo()">Copiar resumo p/ WhatsApp</button><button class="btn p" onclick="formImpl()">+ Nova implantação</button></div></div>
     <div class="kpis" id="kpis"></div>
     <div class="grid2">
       <div class="card"><div class="sec">Avanço por implantação<span class="sp"></span><span class="meta" style="text-transform:none;letter-spacing:0;font-weight:400">% das etapas</span></div><div id="pn-g-avanco"></div></div>
@@ -1268,6 +1271,7 @@ function renderDiario(){
   var h='<div class="card"><div class="row"><button class="btn sm" onclick="mudaDia(-1)">← Dia anterior</button><div class="sp" style="text-align:center"><b>'+(hoje?'Hoje, ':'')+new Date(d+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long'})+'</b></div>'+
     '<button class="btn sm" onclick="mudaDia(1)"'+(hoje?' disabled':'')+'>Próximo dia →</button>'+(hoje?'':'<button class="btn sm" onclick="DIA=null;renderDiario()">Hoje</button>')+'</div>'+
     gBarras([{nome:'Checklist do dia',v:pc,txt:pc+'%',tip:ok+' de '+tot+' itens concluídos'}],{max:100,titulo:'Progresso do checklist do dia'})+'</div>';
+  h+=cardEncerrar(d);
   h+='<div class="grid2"><div class="card"><div class="sec">Rotina diária<span class="sp"></span><button class="btn sm" onclick="formRotina()">Editar rotina</button></div>'+
     (S.rotina.length?S.rotina.map(function(r){ var f=feitas.indexOf(r.id)>=0; return '<label class="chk'+(f?' done':'')+'"><input type="checkbox" '+(f?'checked':'')+' onchange="togRot(\''+r.id+'\')"><span class="t">'+esc(r.txt)+'</span></label>'; }).join(''):'<div class="empty">Sem rotina. Toque em “Editar rotina”.</div>')+
     '<p class="meta" style="margin-top:8px">A rotina se repete todo dia e começa desmarcada.</p></div>'+
@@ -1276,6 +1280,7 @@ function renderDiario(){
   h+='<div class="card"><div class="sec">Mensagens enviadas ao TI neste dia<span class="sp"></span><button class="btn sm p" onclick="formMsg()">+ Mensagem</button></div>'+
     (doDia.length?doDia.map(function(m){return msgLinha(m,false);}).join(''):'<div class="empty">Nenhuma mensagem registrada neste dia.</div>')+
     '<p class="meta" style="margin-top:8px">Marque o quadradinho quando o TI responder ou resolver. O que ficar sem marcar aparece nos próximos dias até ser resolvido.</p></div>';
+  h+=histEncerramentos();
   $('diario-view').innerHTML=h; setGcal('dg-gcal');
 }
 function formMsg(id){
@@ -2121,6 +2126,55 @@ function visaoGerente(id,lj){ var p=impl(id), l=p.lojas.find(function(x){return 
     (falta.length?'\n\n*Falta para operar*\n'+falta.map(function(i){return '• '+i.t;}).join('\n'):'')+
     (pd.length?'\n\n*Pendências*\n'+pd.map(function(x){return '• '+x.desc;}).join('\n'):'');
   abrirRel('Visão do gerente — '+sg,h,z); }
+
+// ================= ENCERRAR O DIA =================
+function encDe(d){ S.encerra=S.encerra||{}; return S.encerra[d]; }
+function entregasDoDia(d){ var L=[], TIP=['Etapa','Missão','Treinamento','Decisão','Resultado','Configuração','Visita','Reunião'];
+  (S.hist||[]).filter(function(h){return h.d===d&&TIP.indexOf(h.tipo)>=0;}).forEach(function(h){ L.push(h.txt+(h.implId?' ('+nomeImpl(h.implId)+')':'')); });
+  S.pend.filter(function(x){return x.resolvidaEm===d;}).forEach(function(x){ L.push('Pendência resolvida: '+x.desc); });
+  S.demandas.forEach(function(x){ (x.hist||[]).filter(function(h){return h.d===d&&/Validada|Comunicada|Enviada ao TI|Entregue/.test(h.txt);}).forEach(function(h){ L.push(x.titulo+' — '+h.txt.replace(/^Situação:\s*/,'')); }); });
+  S.msgs.filter(function(m){return m.d===d;}).forEach(function(m){ L.push('Mensagem ao TI'+(m.para?' ('+m.para+')':'')+': '+m.msg.slice(0,80)); });
+  var rf=rotFeita(d).length; if(rf) L.push('Rotina: '+rf+' de '+S.rotina.length+' itens feitos');
+  return L.filter(function(x,i){return L.indexOf(x)===i;}).slice(0,20); }
+function continuaDoDia(d){ var L=[], fe=rotFeita(d), am=somaDias(d,1);
+  S.msgs.filter(function(m){return !m.ok&&m.d<=d;}).forEach(function(m){ L.push('Aguardar retorno'+(m.para?' de '+m.para:'')+': '+m.msg.slice(0,70)); });
+  S.impl.filter(function(p){return !p.concluida&&!p.pausada;}).forEach(function(p){ p.missoes.forEach(function(m){ if(m.feita) return; m.etapas.forEach(function(e){ if(!e.ok&&e.data&&e.data<=am) L.push(e.t+' ('+p.nome+')'); }); }); });
+  return L.slice(0,10); }
+function linhas(t){ return String(t||'').split('\n').map(function(l){return l.replace(/^\s*[-•*]\s*/,'').trim();}).filter(Boolean); }
+function ultimoEnc(antes){ var ks=Object.keys(S.encerra||{}).filter(function(k){return k<antes;}).sort(); return ks.length?{d:ks[ks.length-1],e:S.encerra[ks[ks.length-1]]}:null; }
+function cardEncerrar(d){ var e=encDe(d), hj=d===hojeISO(), h='';
+  if(hj){ var u=ultimoEnc(d); if(u&&linhas(u.e.amanha).length&&!e) h+='<div class="card enc-cont"><div class="sec">▶ Continua de '+(dias(u.d)===-1?'ontem':fmt(u.d))+'</div>'+
+    linhas(u.e.amanha).map(function(l){return '<div class="li"><span>→</span><span class="sp">'+esc(l)+'</span></div>';}).join('')+
+    '<p class="meta" style="margin-top:6px">Não é dívida: é o trabalho que continua hoje.</p></div>'; }
+  if(e){ var en=linhas(e.entregas);
+    return h+'<div class="card enc-ok"><div class="sec">🌙 Dia encerrado'+(e.hora?' às '+esc(e.hora):'')+'<span class="sp"></span><button class="btn sm" onclick="formEncerrar(\''+d+'\')">Editar</button></div>'+
+      '<div class="enc-g"><div><div class="tl-m">✔ Entreguei</div>'+(en.length?'<ul>'+en.map(function(l){return '<li>'+esc(l)+'</li>';}).join('')+'</ul>':'<p class="meta">—</p>')+'</div>'+
+      '<div><div class="tl-m">💡 Aprendi</div><p style="white-space:pre-wrap">'+(esc(e.aprendi)||'<span class="meta">—</span>')+'</p>'+
+      '<div class="tl-m">→ Continua amanhã</div>'+(linhas(e.amanha).length?'<ul>'+linhas(e.amanha).map(function(l){return '<li>'+esc(l)+'</li>';}).join('')+'</ul>':'<p class="meta">Nada pendente. 🎉</p>')+
+      (e.bom?'<div class="tl-m">☀ Uma coisa boa</div><p style="white-space:pre-wrap">'+esc(e.bom)+'</p>':'')+'</div></div></div>'; }
+  var n=entregasDoDia(d).length;
+  return h+'<div class="card enc"><div class="row"><div class="sp"><b>🌙 Encerrar o '+(hj?'dia':'dia '+fmt(d).slice(0,5))+'</b><div class="meta">No fim do expediente: o que entreguei, o que aprendi e o que continua amanhã. E encerre.'+(n?' O app já encontrou <b>'+n+'</b> entrega(s) suas '+(hj?'hoje':'nesse dia')+'.':'')+'</div></div>'+
+    '<button class="btn p" onclick="formEncerrar(\''+d+'\')">Encerrar o dia</button></div></div>'; }
+function formEncerrar(d){ d=d||hojeISO(); var e=encDe(d)||{}, auto=entregasDoDia(d), cont=continuaDoDia(d);
+  abre('🌙 Encerrar o dia — '+fmt(d),
+    '<p class="note" style="margin-bottom:12px">Responda com calma e encerre. O que ficar para amanhã não é necessariamente uma dívida: é simplesmente trabalho que continua no próximo dia.</p>'+
+    campo('1. O que eu consegui entregar hoje?'+(auto.length&&!e.entregas?' <span class="meta">(já preenchi com o que achei no app — ajuste à vontade)</span>':''),ta('f-en',e.entregas!=null?e.entregas:auto.map(function(l){return '- '+l;}).join('\n')))+
+    campo('2. O que aprendi?',ta('f-ap',e.aprendi||''))+
+    campo('3. O que precisa continuar amanhã?'+(cont.length&&!e.amanha?' <span class="meta">(sugestões do app)</span>':''),ta('f-am',e.amanha!=null?e.amanha:cont.map(function(l){return '- '+l;}).join('\n')))+
+    campo('☀ Uma coisa boa de hoje, sem culpa (opcional)',inp('f-bm',e.bom||'','text','placeholder="Ex.: a loja MU usou o sistema sozinha pela primeira vez"')),
+    function(){ var ag=new Date(); S.encerra=S.encerra||{};
+      S.encerra[d]={entregas:v('f-en'),aprendi:v('f-ap'),amanha:v('f-am'),bom:v('f-bm'),hora:e.hora||(d===hojeISO()?String(ag.getHours()).padStart(2,'0')+':'+String(ag.getMinutes()).padStart(2,'0'):'')};
+      var n=linhas(v('f-en')).length; setTimeout(function(){ fimDoDia(n); },80); });
+  ['f-en','f-am'].forEach(function(i){ $(i).style.minHeight='120px'; }); $('m-ok').textContent='Encerrar o dia'; }
+var FRASES_FIM=['Você fez o que dava para fazer hoje. Isso é suficiente.','Descansar também faz parte do trabalho bem feito.','Amanhã o trabalho continua — e você também, descansada.','Progresso de verdade é feito de dias comuns como hoje.','Celebre o que foi entregue. O resto tem o seu tempo.'];
+function fimDoDia(n){ var f=FRASES_FIM[new Date().getDate()%FRASES_FIM.length];
+  abre('Dia encerrado ✔','<div style="text-align:center;padding:10px 4px"><div style="font-size:40px">🌙</div>'+
+    (n?'<p style="font-size:16px;margin:8px 0"><b>Você entregou '+n+' coisa'+(n>1?'s':'')+' hoje.</b></p>':'')+
+    '<p style="font-size:15px;margin:8px 0">'+esc(f)+'</p><p class="meta" style="margin-top:10px">O que ficou para amanhã já está anotado e vai aparecer no Checklist diário. Pode desligar.</p></div>',function(){});
+  $('m-ok').textContent='Boa noite'; $('md').querySelector('.mf .btn').style.display='none'; }
+function histEncerramentos(){ var ks=Object.keys(S.encerra||{}).sort().reverse().slice(0,30); if(!ks.length) return '';
+  return '<details class="card"><summary class="sec" style="cursor:pointer;list-style:none">📖 Meus encerramentos ('+ks.length+')</summary>'+ks.map(function(k){ var e=S.encerra[k];
+    return '<div class="li click" onclick="DIA=\''+k+'\';renderDiario();scrollTo(0,0)"><span class="sp"><b>'+fmt(k)+'</b><div class="meta">'+linhas(e.entregas).length+' entrega(s)'+(e.aprendi?' · 💡 '+esc(e.aprendi.slice(0,80)):'')+'</div></span></div>'; }).join('')+'</details>'; }
 </script>
 </body>
 </html>
