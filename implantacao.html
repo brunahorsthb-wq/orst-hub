@@ -290,11 +290,10 @@ details.tb table{margin-top:6px}
   <button class="tab on" data-p="painel">Painel</button>
   <button class="tab" data-p="impl">Implantações</button>
   <button class="tab" data-p="lojas">Lojas</button>
-  <button class="tab" data-p="pend">Pendências e TI</button>
   <button class="tab" data-p="diario">Checklist diário</button>
   <button class="tab" data-p="trein">Treinamentos</button>
   <button class="tab" data-p="ind">Indicadores</button>
-  <button class="tab" data-p="melh">Demandas TI</button>
+  <button class="tab" data-p="melh">TI e pendências</button>
   <button class="tab" data-p="links">Links</button>
 </nav>
 <main>
@@ -336,18 +335,6 @@ details.tb table{margin-top:6px}
     </div>
   </section>
 
-  <section class="page" id="p-pend">
-    <div class="ph"><div><h2>Pendências e chamados TI</h2><p><b>Pendência:</b> problema, erro ou melhoria identificada. <b>Chamado TI:</b> demanda técnica encaminhada para resolução.</p></div>
-      <button class="btn p" onclick="formPend()">+ Nova pendência</button></div>
-    <div class="card"><div class="sec">Pendências</div>
-      <div class="filters">
-        <select id="fp-impl" onchange="renderPend()"></select>
-        <select id="fp-prio" onchange="renderPend()"></select>
-        <select id="fp-st" onchange="renderPend()"></select>
-      </div><div id="pend-list"></div></div>
-    <div class="card"><div class="sec">Chamados TI</div>
-      <div class="filters"><select id="fc-st" onchange="renderPend()"></select></div><div id="cham-list"></div></div>
-  </section>
 
   <section class="page" id="p-trein">
     <div class="ph"><div><h2>Treinamentos</h2><p>Como fazer (passo a passo) e quem já sabe fazer (por função e loja).</p></div>
@@ -372,8 +359,20 @@ details.tb table{margin-top:6px}
   </section>
 
   <section class="page" id="p-melh">
-    <div class="ph"><div><h2>Demandas TI</h2><p>Tudo o que vai para o TI: do pedido da loja até avisar os usuários. Trabalho e projetos pessoais separados.</p></div></div>
+    <div class="ph"><div><h2>TI e pendências</h2><p>Tudo o que envolve o TI num lugar só: <b>pedidos ao TI</b> (mudanças e melhorias nos sistemas) e <b>problemas nas lojas</b> (o que trava a operação numa implantação).</p></div></div>
+    <div class="seg vis-seg" id="vis-seg" style="margin:0 0 14px"></div>
     <div id="dem-view"></div>
+    <div id="pend-wrap" style="display:none">
+      <div class="card"><div class="sec">Problemas nas lojas<span class="sp"></span><button class="btn sm p" onclick="formPend()">+ Problema na loja</button></div>
+        <p class="meta" style="margin-bottom:8px">Algo quebrou ou impede uma loja de operar durante uma implantação. Os críticos e altos travam a prontidão da loja. Se o TI precisar resolver, use “Encaminhar ao TI”.</p>
+        <div class="filters">
+          <select id="fp-impl" onchange="renderPend()"></select>
+          <select id="fp-prio" onchange="renderPend()"></select>
+          <select id="fp-st" onchange="renderPend()"></select>
+        </div><div id="pend-list"></div></div>
+      <div class="card"><div class="sec">Chamados TI (problemas encaminhados)</div>
+        <div class="filters"><select id="fc-st" onchange="renderPend()"></select></div><div id="cham-list"></div></div>
+    </div>
   </section>
 
   <section class="page" id="p-links">
@@ -617,6 +616,7 @@ async function restaurarBackup(i){ var b=window._bks[i]; if(!await confirmar('Vo
 
 // ================= NAVEGACAO =================
 function irAba(p){
+  if(p==='pend'){ FD.vis='pend'; p='melh'; renderVis(); } else if(p==='melh'&&arguments[1]) { FD.vis=arguments[1]; renderVis(); }
   document.querySelectorAll('.tab').forEach(function(x){x.classList.toggle('on',x.dataset.p===p);});
   document.querySelectorAll('.page').forEach(function(x){x.classList.toggle('on',x.id==='p-'+p);});
   window.scrollTo(0,0);
@@ -676,7 +676,7 @@ function tempoImpl(){ return media(S.impl.filter(function(p){return p.concluida&
 // ================= RENDER =================
 function render(){
   $('hoje').textContent=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long',year:'numeric'});
-  renderPainel(); renderImpl(); renderLojas(); renderPend(); renderTrein(); renderInd(); renderDem(); renderLinks(); renderDiario();
+  renderPainel(); renderImpl(); renderLojas(); renderPend(); renderTrein(); renderInd(); renderDem(); renderVis(); renderLinks(); renderDiario();
 }
 function kpi(v,l,alerta){ return '<div class="kpi'+(alerta&&v>0?' alert':'')+'"><div class="v">'+v+'</div><div class="l">'+l+'</div></div>'; }
 function stat(l,v){ return '<div class="stat"><span>'+l+'</span><b>'+v+'</b></div>'; }
@@ -1329,7 +1329,10 @@ function parseOrcs(txt,loja){ var r=[]; String(txt||'').split('\n').forEach(func
   r.push({n:m[1],st:rest,loja:lj}); }); return r; }
 function orcsTxt(o){ return (o||[]).map(function(x){return x.n+(x.st?' - '+x.st:'')+(x.loja?' | '+x.loja:'');}).join('\n'); }
 
-var FD={esp:'trabalho',sis:'',st:'abertas',q:''};
+var FD={esp:'trabalho',sis:'',st:'abertas',q:'',vis:'dem'};
+function renderVis(){ var el=$('vis-seg'); if(!el) return; var np=pendAbertas(function(){return true;}).length, nd=S.demandas.filter(function(x){return (x.espaco||'trabalho')==='trabalho'&&demAberta(x);}).length;
+  el.innerHTML='<button class="'+(FD.vis!=='pend'?'s-ok':'')+'" onclick="FD.vis=\'dem\';renderVis()">📤 Pedidos ao TI'+(nd?' ('+nd+')':'')+'</button><button class="'+(FD.vis==='pend'?'s-ok':'')+'" onclick="FD.vis=\'pend\';renderVis()">🏬 Problemas nas lojas'+(np?' ('+np+')':'')+'</button>';
+  $('dem-view').style.display=FD.vis==='pend'?'none':''; $('pend-wrap').style.display=FD.vis==='pend'?'':'none'; }
 function setFD(k,val){ FD[k]=val; if(k==='esp') FD.sis=''; renderDem(); }
 function renderDem(){
   var L=demEsp(), ab=L.filter(demAberta);
@@ -1846,7 +1849,7 @@ document.addEventListener('keydown',function(e){ if(e.key==='Escape') fecha(); }
 // ================= TELEMETRIA (painel Usabilidade do Hub) =================
 (function(){
   if(!window.orstTelemetria) return;
-  var ABAS={painel:'Painel',impl:'Implantações',lojas:'Lojas',pend:'Pendências e TI',trein:'Treinamentos',ind:'Indicadores',melh:'Demandas TI',links:'Links',diario:'Checklist diário'};
+  var ABAS={painel:'Painel',impl:'Implantações',lojas:'Lojas',pend:'TI e pendências',trein:'Treinamentos',ind:'Indicadores',melh:'TI e pendências',links:'Links',diario:'Checklist diário'};
   var _ir=irAba; irAba=function(p){ var r=_ir.apply(this,arguments); if(ABAS[p]) orstTelemetria.evento(ABAS[p]); return r; };
   // Ações: registradas ao abrir o formulário/usar a função
   var ACOES={formImpl:'Cadastro de implantação',formMissao:'Missões',togEtapa:'Etapa concluída',formPend:'Pendência registrada',
