@@ -781,10 +781,10 @@ function renderPainel(){
 
 var FMI={}, MOPEN={}, VF={};
 var SECF=[
-  ['ficha','lojas','part','missoes','ondas','crono','result'],          // Planejamento
+  ['ficha','lojas','part','missoes','ondas','crono','result','antigos'],          // Planejamento
   ['testes','trein','part','dem','pront','lojas','riscos','adocao'],    // Testes e treinamento
   ['aval','result','testes','adocao'],                                  // Validação
-  ['adocao','result','lojas','part','linha']];                   // Melhoria contínua
+  ['adocao','result','lojas','part','antigos','linha']];                   // Melhoria contínua
 var AG_UN=['','Aguardando desenvolvimento','Aguardando teste','Aguardando validação','Aguardando treinamento','Aguardando terceiros'], ST_TESTE=['A testar','Aprovado','Reprovado','Corrigido — retestar'], COR_TESTE={'A testar':'b-gray','Aprovado':'b-green','Reprovado':'b-red','Corrigido — retestar':'b-amber'}, FUN={t:''};
 var FPR={}, FMT={}, NV={'Alta':3,'Média':2,'Baixa':1}, ST_RISCO=['Aberto','Mitigado','Aconteceu','Encerrado'], COR_RISCO={'Alto':'b-red','Médio':'b-amber','Baixo':'b-gray'}, COR_STR={'Aberto':'b-amber','Mitigado':'b-green','Aconteceu':'b-red','Encerrado':'b-gray'};
 var NOME_ONDA=function(n){ return n===1?'Piloto':'Onda '+n; };
@@ -874,6 +874,7 @@ function renderImpl0(){
         '<td style="white-space:nowrap"><button class="btn sm" onclick="formIndicador(\''+id+'\',\''+ind.id+'\')">Atualizar</button><button class="x" onclick="rmInd(\''+id+'\',\''+ind.id+'\')">×</button></td></tr>';}).join('')+'</tbody></table></div>'
       : '<div class="empty">Cadastre indicadores para medir o resultado (ex.: orçamentos atrasados, tempo de separação, erros por semana).</div>')+'</div>';
   if(V('adocao')) h+=safe('Adoção',function(){return cardAdocao(p);});
+  if(V('antigos')) h+=safe('Antigos',function(){return cardAntigos(p);});
   // Avaliação + histórico
   var falta=faltaConcluir(p);
   if(V('aval')) h+='<div class="grid2"><div class="card"><div class="sec">Avaliação pós-implantação</div>'+
@@ -1395,10 +1396,10 @@ var SIS_PESS=['ORST Hub — Financeiro','ORST Hub — Implantação','ORST Hub �
 var ST_DEM=['Anotada','Enviada ao TI','TI pediu informação','Em desenvolvimento','Entregue — testar','Validada','Comunicada'];
 var ICO_DEM={'Anotada':'📝','Enviada ao TI':'📤','TI pediu informação':'❓','Em desenvolvimento':'🛠️','Entregue — testar':'🧪','Validada':'✅','Comunicada':'📢'};
 var FUNCOES=['Vendedor','Gerente','Caixa','Conferente','Expedição / CD','Motorista','Compras','Fiscal','Financeiro','Crediário','Marketing','RH','Todos'];
-function demAberta(x){ return x.status!=='Validada'&&x.status!=='Comunicada'; }
+function demAberta(x){ return !x.arquivo&&x.status!=='Validada'&&x.status!=='Comunicada'; }
 function comTI(x){ return x.status==='Enviada ao TI'||x.status==='Em desenvolvimento'; }
 function sistemas(esp){ S.sistemas=S.sistemas||{}; if(!Array.isArray(S.sistemas[esp])) S.sistemas[esp]=(esp==='pessoal'?SIS_PESS:SIS_TRAB).slice(); return S.sistemas[esp]; }
-function demEsp(){ return S.demandas.filter(function(x){return (x.espaco||'trabalho')===FD.esp;}); }
+function demEsp(){ return S.demandas.filter(function(x){return !x.arquivo&&(x.espaco||'trabalho')===FD.esp;}); }
 function addHist(x,tipo,txt){ x.hist=x.hist||[]; x.hist.push({d:hojeISO(),tipo:tipo,txt:txt}); }
 function setStatusDem(x,st,quiet){ if(x.status===st) return; if(x.status==='Entregue — testar'&&ST_DEM.indexOf(st)<ST_DEM.indexOf('Entregue — testar')){ x.voltas=(x.voltas||0)+1; if(!quiet) addHist(x,'Retrabalho','Voltou para o TI ('+x.voltas+'ª vez)'); } x.status=st; var h=hojeISO();
   if(st==='Enviada ao TI'&&!x.enviadaEm) x.enviadaEm=h; if(st==='Entregue — testar') x.entregueEm=h; if(st==='Validada') x.validadaEm=h; if(st==='Comunicada') x.comunicadaEm=h;
@@ -1415,8 +1416,12 @@ var DEST_NOTA=[['dem','📤 Pedido ao TI'],['chk','☑ Checklist para o TI'],['p
 var QN='';
 var FD={esp:'trabalho',sis:'',st:'abertas',q:'',vis:'dem'};
 function renderVis(){ var el=$('vis-seg'); if(!el) return; var np=pendAbertas(function(){return true;}).length, nd=S.demandas.filter(function(x){return (x.espaco||'trabalho')==='trabalho'&&demAberta(x);}).length;
-  el.innerHTML='<button class="'+(FD.vis!=='pend'?'s-ok':'')+'" onclick="FD.vis=\'dem\';renderVis()">📤 Pedidos ao TI'+(nd?' ('+nd+')':'')+'</button><button class="'+(FD.vis==='pend'?'s-ok':'')+'" onclick="FD.vis=\'pend\';renderVis()">🏬 Problemas nas lojas'+(np?' ('+np+')':'')+'</button>';
-  $('dem-view').style.display=FD.vis==='pend'?'none':''; $('pend-wrap').style.display=FD.vis==='pend'?'':'none'; }
+  el.innerHTML='<button class="'+(FD.vis!=='pend'&&FD.vis!=='arq'?'s-ok':'')+'" onclick="FD.vis=\'dem\';renderVis()">📤 Pedidos ao TI'+(nd?' ('+nd+')':'')+'</button><button class="'+(FD.vis==='pend'?'s-ok':'')+'" onclick="FD.vis=\'pend\';renderVis()">🏬 Problemas nas lojas'+(np?' ('+np+')':'')+'</button>';
+  var na=arquivadas().length; if(na) el.innerHTML+='<button class="'+(FD.vis==='arq'?'s-ok':'')+'" onclick="FD.vis=\'arq\';renderVis()">📦 Antigos trazidos ('+na+')</button>';
+  if(FD.vis==='arq'&&!na) FD.vis='dem';
+  $('dem-view').style.display=FD.vis==='dem'||!FD.vis?'':'none'; $('pend-wrap').style.display=FD.vis==='pend'?'':'none';
+  var aw=$('arq-view'); if(!aw){ aw=document.createElement('div'); aw.id='arq-view'; $('pend-wrap').parentNode.insertBefore(aw,$('pend-wrap')); }
+  aw.style.display=FD.vis==='arq'?'':'none'; if(FD.vis==='arq') aw.innerHTML=htmlArquivo(); }
 function setFD(k,val){ FD[k]=val; if(k==='esp') FD.sis=''; renderDem(); }
 function renderDem(){
   var L=demEsp(), ab=L.filter(demAberta);
@@ -1466,6 +1471,7 @@ function verDem(id){ var x=acha('demandas',id);
     '<div class="meta" style="margin-bottom:10px">'+esc([x.para&&'Enviada para: '+x.para,x.funcao&&'Quem usa: '+x.funcao,x.lojas&&'Lojas: '+x.lojas,x.criada&&'Anotada em '+fmt(x.criada),x.enviadaEm&&'enviada ao TI em '+fmt(x.enviadaEm),x.entregueEm&&'entregue em '+fmt(x.entregueEm),x.validadaEm&&'validada em '+fmt(x.validadaEm)].filter(Boolean).join(' · '))+'</div>'+
     ((x.orcs&&x.orcs.length)?'<div class="sec">Orçamentos</div><div class="tw"><table><tbody>'+x.orcs.map(function(o){return '<tr><td>'+esc(o.n)+'</td><td>'+esc(o.loja||'')+'</td><td>'+(o.st?esc(o.st):'<span class="meta">sem retorno</span>')+'</td></tr>';}).join('')+'</tbody></table></div>':'')+
     chkHtml(x)+(x.trello?'<p class="meta" style="margin-top:8px"><a href="'+att(x.trello)+'" target="_blank" rel="noopener">Abrir o cartão no Trello ↗</a></p>':'')+
+    '<p style="margin-top:8px">'+(x.arquivo?'<span class="meta">📦 Arquivada em '+fmt(x.arquivo)+(x.arqImpl?' · '+esc(nomeImpl(x.arqImpl)):'')+'</span> <button class="btn sm" onclick="desarquivar(\''+x.id+'\');fecha()">↩ Trazer de volta</button>':'<button class="btn sm" onclick="arquivarDem(\''+x.id+'\');fecha()">📦 Arquivar (tirar da atenção)</button>')+'</p>'+
     '<div class="sec" style="margin-top:12px">Conversa e histórico</div>'+(hs.length?hs.map(function(e){return '<div class="log"><b>'+fmt(e.d)+' · '+esc(e.tipo)+'</b><span style="white-space:pre-wrap">'+esc(e.txt)+'</span></div>';}).join(''):'<div class="meta">Sem registros.</div>')+
     '<div class="f2" style="margin-top:12px">'+campo('Registrar',sel('f-ht',opts(['Eu','TI','Loja','Usuário'],'TI')))+campo('Nova situação (opcional)',sel('f-hs','<option value="">Manter</option>'+opts(ST_DEM,'')))+'</div>'+campo('Mensagem',ta('f-hx','')),
     function(){ var st=v('f-hs'); if(v('f-hx')) addHist(x,v('f-ht'),v('f-hx')); if(st){ if(st==='TI pediu informação'&&v('f-ht')==='TI') x.pergunta=v('f-hx'); setStatusDem(x,st); } });
@@ -2495,19 +2501,20 @@ function atrasadas(){ var L=[]; ativas().forEach(function(p){
     p.missoes.forEach(function(m){ if(!m.feita&&m.prazo&&dias(m.prazo)<0) L.push({t:m.titulo,sub:p.nome,d:m.prazo,p:p.id}); }); });
   return L.sort(function(a,b){return a.d<b.d?-1:1;}); }
 function aguardando(){ var L=[]; ativas().forEach(function(p){ p.lojas.forEach(function(l){ if(l.ag) L.push({t:nomeLoja(l.lojaId)+': '+l.ag,sub:p.nome,p:p.id}); }); });
-  S.demandas.forEach(function(x){ if((x.espaco||'trabalho')==='trabalho'&&(x.status==='Enviada ao TI'||x.status==='Em desenvolvimento')) L.push({t:x.titulo,sub:'Demanda TI: '+x.status,dem:x.id}); });
+  S.demandas.forEach(function(x){ if(!x.arquivo&&(x.espaco||'trabalho')==='trabalho'&&(x.status==='Enviada ao TI'||x.status==='Em desenvolvimento')) L.push({t:x.titulo,sub:'Demanda TI: '+x.status,dem:x.id}); });
   return L; }
 function impedAbertos(){ var L=[]; ativas().forEach(function(p){ (p.riscos||[]).forEach(function(r){ if(r.tp==='Impedimento'&&r.st==='Aberto') L.push({t:r.desc,sub:p.nome+(r.resp?' · resolver: '+r.resp:''),p:p.id,d:r.prev}); }); }); return L; }
 function paradas(){ var L=[];
   S.demandas.forEach(function(x){ if((x.espaco||'trabalho')!=='trabalho'||!demAberta(x)) return; var u=ultMov(x); if(u&&dias(u)<=-7) L.push({t:x.titulo,sub:x.status+' · sem movimento há '+(-dias(u))+' dias',dem:x.id,n:-dias(u)}); });
   ativas().forEach(function(p){ var u=histDe(function(h){return h.implId===p.id;}).map(function(h){return h.d;}).sort().pop()||p.inicio; if(u&&dias(u)<=-14) L.push({t:p.nome,sub:'Implantação sem registro há '+(-dias(u))+' dias',p:p.id,n:-dias(u)}); });
   return L.sort(function(a,b){return b.n-a.n;}); }
-function itemAt(x){ var on=x.dem?"verDem('"+x.dem+"')":"abrir('"+x.p+"')";
-  return '<div class="li click" onclick="'+on+'"><div class="sp"><b>'+esc(x.t)+'</b>'+(x.sub?'<div class="meta">'+esc(x.sub)+'</div>':'')+'</div>'+(x.d?'<span class="meta" style="'+(dias(x.d)<0?'color:var(--red)':'')+'">'+fmt(x.d).slice(0,5)+'</span>':'')+'</div>'; }
-function cardAtencao(){ var G=[['⛔ Impedimentos',impedAbertos()],['⏰ Atrasadas',atrasadas()],['⏸ Paradas há muito tempo',paradas()]].filter(function(g){return g[1].length;});
+function itemAt(x,arq){ var on=x.dem?"verDem('"+x.dem+"')":"abrir('"+x.p+"')";
+  return '<div class="li click" onclick="'+on+'"><div class="sp"><b>'+esc(x.t)+'</b>'+(x.sub?'<div class="meta">'+esc(x.sub)+'</div>':'')+'</div>'+(arq&&x.dem?'<button class="x" title="Arquivar" onclick="event.stopPropagation();arquivarDem(\''+x.dem+'\')">📦</button>':'')+(x.d?'<span class="meta" style="'+(dias(x.d)<0?'color:var(--red)':'')+'">'+fmt(x.d).slice(0,5)+'</span>':'')+'</div>'; }
+function cardAtencao(){ var G=[['⛔ Impedimentos',impedAbertos()],['⏰ Atrasadas',atrasadas()],['⏸ Paradas há muito tempo',paradas(),true]].filter(function(g){return g[1].length;});
   if(!G.length) return '';
   return '<div class="card" style="border-left:3px solid var(--st-warn)"><div class="sec">Precisa da sua atenção</div><div class="grid3">'+G.map(function(g){
-    return '<div><div class="meta" style="font-weight:600;margin-bottom:4px">'+g[0]+' ('+g[1].length+')</div>'+g[1].slice(0,5).map(itemAt).join('')+(g[1].length>5?'<div class="meta">+ '+(g[1].length-5)+' outro(s)</div>':'')+'</div>'; }).join('')+'</div></div>'; }
+    var tr=g[2]?g[1].filter(function(x){ var d=x.dem&&acha('demandas',x.dem); return d&&d.trelloId; }).length:0;
+    return '<div><div class="meta" style="font-weight:600;margin-bottom:4px">'+g[0]+' ('+g[1].length+')</div>'+(tr?'<button class="btn sm" style="margin-bottom:6px" onclick="arquivarTrello()">📦 Arquivar os '+tr+' antigos do Trello</button>':'')+g[1].slice(0,5).map(function(x){return itemAt(x,g[2]);}).join('')+(g[1].length>5?'<div class="meta">+ '+(g[1].length-5)+' outro(s)</div>':'')+'</div>'; }).join('')+'</div></div>'; }
 // ---- testes ----
 function cardTestes(p){ var T=p.testes||[], n=function(st){return T.filter(function(t){return t.st===st;}).length;}, ok=n('Aprovado');
   var h='<div class="card"><div class="sec">Testes e validação<span class="sp"></span>'+(T.length?'<span class="meta" style="font-weight:400">'+ok+' de '+T.length+' aprovados</span>':'')+'<button class="btn sm" onclick="formTeste(\''+p.id+'\')">+ Teste</button></div>';
@@ -2674,6 +2681,35 @@ function concluirEtapa(id,k){ var p=impl(id); p.fasesOk=p.fasesOk||{}; p.fasesOk
 function voltarEtapa(id,k){ var p=impl(id); if(p.concluida){ p.concluida=false; p.conclusao=''; p.ressalvas=[]; }
   p.fasesOk=p.fasesOk||{}; for(var j=k;j<4;j++) delete p.fasesOk[j];
   histLojas(p,'Voltou para a etapa: '+FASES[k]); p.fase=FASES[k]; VF[id]=k; salvar(); }
+
+// ================= ANTIGOS TRAZIDOS (arquivo do Trello) =================
+function arquivadas(){ return S.demandas.filter(function(x){return x.arquivo;}); }
+function implDoTexto(x){ var t=' '+nrm([x.titulo,x.desc,x.tema,x.sistema].join(' '))+' ', sx=sisDoTexto([x.titulo,x.tema,x.desc].join(' '))||x.sistema, best=null, bs=0, emp=false;
+  S.impl.forEach(function(p){ var sc=0, sp=sisDoTexto((p.sistema||'')+' '+p.nome);
+    if(sp&&sx&&sp===sx) sc+=2;
+    [p.sistema,p.nome].forEach(function(w){ var n=nrm(w); if(n&&n.length>=3&&t.indexOf(' '+n+' ')>=0) sc+=2; });
+    pals(p.nome).forEach(function(w){ if(w.length>=4&&t.indexOf(' '+w)>=0) sc+=0.5; });
+    if(sc>bs){ bs=sc; best=p; emp=false; } else if(sc===bs&&sc>0) emp=true; });
+  return bs>=2&&!emp?best.id:''; }
+function arquivarDem(id,quiet){ var x=acha('demandas',id); if(!x) return; x.arquivo=hojeISO(); if(x.arqImpl==null||x.arqImpl==='') x.arqImpl=x.implId||implDoTexto(x);
+  addHist(x,'Eu','Arquivada em “Antigos trazidos”'+(x.arqImpl?' ('+nomeImpl(x.arqImpl)+')':'')+'.'); if(!quiet){ salvar(); toast('Arquivada'+(x.arqImpl?' em '+nomeImpl(x.arqImpl):'')); } }
+function desarquivar(id){ var x=acha('demandas',id); x.arquivo=''; addHist(x,'Eu','Voltou dos antigos trazidos.'); salvar(); toast('De volta aos pedidos ao TI'); }
+async function arquivarTrello(){ var L=paradas().filter(function(x){ var d=x.dem&&acha('demandas',x.dem); return d&&d.trelloId; }).map(function(x){return acha('demandas',x.dem);});
+  if(!L.length) return; var por={}; L.forEach(function(d){ var k=d.implId||implDoTexto(d); por[k]=(por[k]||0)+1; });
+  var res=Object.keys(por).map(function(k){return (k?nomeImpl(k):'sem implantação')+': '+por[k];}).join('; ');
+  if(!await confirmar('Arquivar '+L.length+' item(ns) antigos do Trello? Eles saem da atenção e ficam guardados em “Antigos trazidos”, cada um na sua implantação ('+res+'). Nada é apagado.')) return;
+  L.forEach(function(d){ arquivarDem(d.id,true); }); salvar(); toast(L.length+' item(ns) arquivados'); }
+function setArqImpl(id,v){ var x=acha('demandas',id); x.arqImpl=v; salvar(); }
+function linhaArq(x){ var u=ultMov(x);
+  return '<div class="li" style="align-items:flex-start"><div class="sp click" style="min-width:0;overflow-wrap:anywhere" onclick="verDem(\''+x.id+'\')"><b>'+esc(x.titulo)+'</b><div class="meta">'+esc([x.sistema,x.status,x.criada&&'criada '+fmt(x.criada),u&&'último registro '+fmt(u)].filter(Boolean).join(' · '))+'</div></div>'+
+    '<select class="mini-s" style="max-width:120px" title="Implantação" onchange="setArqImpl(\''+x.id+'\',this.value)"><option value="">Sem implantação</option>'+opts(S.impl.map(function(p){return [p.id,p.nome];}),x.arqImpl||'')+'</select>'+
+    '<button class="x" title="Trazer de volta" onclick="desarquivar(\''+x.id+'\')">↩</button></div>'; }
+function htmlArquivo(){ var A=arquivadas(), g={}, ord=[]; A.forEach(function(x){ var k=x.arqImpl||''; if(!(k in g)){ g[k]=[]; ord.push(k); } g[k].push(x); });
+  ord.sort(function(a,b){ return !a-!b||nomeImpl(a).localeCompare(nomeImpl(b)); });
+  return '<div class="card"><div class="sec">📦 Antigos trazidos</div><p class="meta" style="margin-bottom:8px">Registros antigos (do Trello) guardados só para consulta. Não aparecem mais em “Precisa da sua atenção” nem nas contagens. Mude a implantação no seletor, se o app tiver errado, ou use ↩ para trazer de volta aos pedidos ao TI.</p>'+
+    ord.map(function(k){ return '<div class="meta" style="font-weight:600;margin:12px 0 2px">'+(k?esc(nomeImpl(k)):'Sem implantação')+' · '+g[k].length+'</div>'+g[k].map(linhaArq).join(''); }).join('')+'</div>'; }
+function cardAntigos(p){ var A=arquivadas().filter(function(x){return x.arqImpl===p.id;}); if(!A.length) return '';
+  return '<details class="card"><summary class="sec" style="cursor:pointer;list-style:none">📦 Registros antigos trazidos ('+A.length+')<span class="sp"></span><span class="meta" style="font-weight:400">toque para ver</span></summary>'+A.map(linhaArq).join('')+'</details>'; }
 </script>
 </body>
 </html>
