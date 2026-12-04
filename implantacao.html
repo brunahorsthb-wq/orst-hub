@@ -653,9 +653,12 @@ function safe(nome,fn){ try{ return fn(); }catch(e){ console.error(nome,e); retu
 function todasEtapas(p){ var a=[]; p.missoes.forEach(function(m){ a=a.concat(m.etapas); }); return a; }
 function treinadas(implId,lojaId){ return S.trein.filter(function(t){return t.implId===implId&&(!lojaId||t.lojaId===lojaId);}).reduce(function(a,t){return a+qtdPessoas(t);},0); }
 function pendAbertas(f){ return S.pend.filter(function(x){return x.status!=='Resolvida'&&f(x);}); }
+function treinLj(p,lj){ var G=(p.part||[]).filter(function(a){return (a.lojaId||'')===lj;}); if(G.length) return {t:G.filter(function(a){return a.trein;}).length,n:G.length};
+  var l=p.lojas.find(function(x){return x.lojaId===lj;}); return {t:treinadas(p.id,lj),n:l?(+l.previstos||0):0}; }
 function stats(p){
   var et=todasEtapas(p), ok=et.filter(function(e){return e.ok;}).length;
   var tr=treinadas(p.id), prev=p.lojas.reduce(function(a,l){return a+(+l.previstos||0);},0);
+  if((p.part||[]).length){ tr=p.part.filter(function(a){return a.trein;}).length; prev=p.part.length; }
   var pd=S.pend.filter(function(x){return x.implId===p.id;}), ch=S.chamados.filter(function(x){return x.implId===p.id;});
   return {pct:et.length?Math.round(ok*100/et.length):0, et:et.length, ok:ok,
     mis:p.missoes.length, misOk:p.missoes.filter(function(m){return m.feita;}).length,
@@ -815,7 +818,7 @@ function renderPainel(){
 var FMI={}, MOPEN={}, VF={};
 var SECF=[
   ['ficha','lojas','part','missoes','ondas','crono','result','riscos','antigos'],          // Planejamento
-  ['testes','trein','part','dem','pront','lojas','riscos','adocao'],    // Testes e treinamento
+  ['testes','trein','part','dem','lojas','riscos','adocao'],    // Testes e treinamento
   ['aval','result','testes','adocao'],                                  // Validação
   ['adocao','result','lojas','part','antigos','linha']];                   // Melhoria contínua
 var AG_UN=['','Aguardando desenvolvimento','Aguardando teste','Aguardando validação','Aguardando treinamento','Aguardando terceiros'], ST_TESTE=['A testar','Aprovado','Reprovado','Corrigido — retestar'], COR_TESTE={'A testar':'b-gray','Aprovado':'b-green','Reprovado':'b-red','Corrigido — retestar':'b-amber'}, FUN={t:''};
@@ -864,9 +867,9 @@ function renderImpl0(){
     stat('Tempo médio dos chamados',s.chamTempo==null?'—':s.chamTempo+' dia(s)')+stat('Lojas validadas',s.lojasVal+' de '+p.lojas.length)+'</div></div>';
   if(V('trein')&&p.lojas.length){ var pl=pctImplLojas(p);
     h+='<div class="card"><div class="sec">Lojas e pessoas treinadas<span class="sp"></span><span class="meta" style="font-weight:400">'+(pl==null?'':pl+'% das lojas')+(s.taxa!=null?' · '+s.taxa+'% treinadas':'')+'</span></div>'+LG_LT+
-      p.lojas.map(function(l){ var pc=p.concluida?100:(PESO_LOJA[l.status]||0), st=p.concluida?'Validada':l.status, tr=treinadas(id,l.lojaId), pv=+l.previstos||0, tx=pv?Math.min(100,Math.round(tr*100/pv)):null;
-        return gDupla(nomeLoja(l.lojaId),esc(st),{nome:'Implantação',pct:pc,txt:st+' ('+pc+'%)'},{nome:'Treinadas',pct:tx,txt:pv?tr+' de '+pv+' pessoas':tr+' treinada(s) — sem previsão'}); }).join('')+
-      tabelaSimples(['Loja','Situação','% implantação','Treinadas','Previstas'],p.lojas.map(function(l){ var st=p.concluida?'Validada':l.status; return [nomeLoja(l.lojaId),st,(p.concluida?100:(PESO_LOJA[l.status]||0))+'%',treinadas(id,l.lojaId),+l.previstos||'—']; }))+'</div>'; }
+      p.lojas.map(function(l){ var pc=p.concluida?100:(PESO_LOJA[l.status]||0), st=p.concluida?'Validada':l.status, _t=treinLj(p,l.lojaId), tr=_t.t, pv=_t.n, tx=pv?Math.min(100,Math.round(tr*100/pv)):null;
+        return gDupla(nomeLoja(l.lojaId),esc(st),{nome:'Implantação',pct:pc,txt:st+' ('+pc+'%)'},{nome:'Treinadas',pct:tx,txt:pv?tr+' de '+pv+' pessoas':tr+' treinada(s) — cadastre as pessoas da loja'}); }).join('')+
+      tabelaSimples(['Loja','Situação','% implantação','Treinadas','Pessoas'],p.lojas.map(function(l){ var st=p.concluida?'Validada':l.status; var _t=treinLj(p,l.lojaId); return [nomeLoja(l.lojaId),st,(p.concluida?100:(PESO_LOJA[l.status]||0))+'%',_t.t,_t.n||'—']; }))+'</div>'; }
   if(V('ondas')) h+=safe('Ondas',function(){return cardOndas(p);}); if(V('crono')) h+=safe('Cronograma',function(){return cardCronograma(p);});
   // Missões
   if(V('pront')) h+=safe('Prontidão',function(){return cardProntidao(p);}); if(V('testes')) h+=safe('Testes',function(){return cardTestes(p);}); if(V('dem')) h+=safe('Demandas TI',function(){return cardDemandasImpl(p);}); if(V('riscos')) h+=safe('Riscos',function(){return cardRiscos(p);});
@@ -995,6 +998,7 @@ function renderLojas(){
       '<div class="meta">'+esc([l.tipo&&l.tipo!=='Loja'?l.tipo:'',l.cidade,l.contato&&('Contato: '+l.contato),l.func&&(l.func+' funcionários')].filter(Boolean).join(' · ')||'Sem detalhes')+'</div>'+
       (r?'<div class="bar"><i style="width:'+r.pct+'%"></i></div><div class="meta">'+r.pct+'% de avanço em '+r.n+' implantação(ões)</div>':'<div class="meta" style="margin-top:6px">Nenhuma implantação nesta loja.</div>')+'</div>';
   }).join('');
+  if($('lj-fil')) $('lj-fil').insertAdjacentHTML('afterbegin',avisoSuspeitas());
   if($('funcs-list')) $('funcs-list').innerHTML=safe('Cadastro',htmlFuncs);
   $('pessoas-list').innerHTML=S.pessoas.length? S.pessoas.map(function(p){
     return '<div class="li"><div class="sp"><b>'+esc(p.nome)+'</b> <span class="meta">· '+esc(p.papel)+'</span></div><button class="btn sm" onclick="formPessoa(\''+p.id+'\')">Editar</button><button class="x" onclick="apagar(\'pessoas\',\''+p.id+'\')">×</button></div>';
@@ -1015,7 +1019,7 @@ function renderInd(){
   h+='<p class="meta" style="margin:-8px 0 16px">Tempo médio de implantação considera só as concluídas (início → validação)'+(andamento!=null?'; as em andamento estão, em média, há '+andamento+' dia(s) abertas':'')+'. Taxa de treinamentos = pessoas treinadas ÷ previstas ('+tr+' de '+prev+'). Chamados em aberto: '+chAb+'.</p>';
   h+='<div class="card"><div class="sec">Lojas e pessoas treinadas por implantação</div>'+(S.impl.length?LG_LT+S.impl.map(function(p){ var s=stats(p), pl=pctImplLojas(p);
       return gDupla(p.nome,esc(p.fase)+' · '+p.lojas.length+' loja(s)',{nome:'Lojas',pct:pl,txt:pl==null?'nenhuma loja vinculada':pl+'% (média das '+p.lojas.length+' lojas) · '+s.lojasVal+' validada(s)'},
-        {nome:'Treinadas',pct:s.taxa,txt:s.prev?s.trein+' de '+s.prev+' pessoas ('+s.taxa+'%)':s.trein+' treinada(s) — informe as pessoas previstas nas lojas'},"abrir('"+p.id+"')"); }).join('')+
+        {nome:'Treinadas',pct:s.taxa,txt:s.prev?s.trein+' de '+s.prev+' pessoas ('+s.taxa+'%)':s.trein+' treinada(s) — cadastre as pessoas nas lojas'},"abrir('"+p.id+"')"); }).join('')+
     tabelaSimples(['Implantação','% lojas','Treinadas','Previstas','% treinadas'],S.impl.map(function(p){ var s=stats(p), pl=pctImplLojas(p); return [p.nome,pl==null?'—':pl+'%',s.trein,s.prev||'—',s.taxa==null?'—':s.taxa+'%']; })):'<div class="empty">Nenhuma implantação.</div>')+'</div>';
   h+=safe('Melhoria contínua',cardMelhoria)+cardAdocaoGeral();
   // por loja
@@ -1956,7 +1960,6 @@ function faltaImpl(p){ var r=[], et=[];
   var prox=et.filter(function(e){return e.d&&dias(e.d)>=0;}).sort(function(a,b){return a.d<b.d?-1:1;}).slice(0,2); prox.forEach(function(e){ r.push('📅 '+fmt(e.d).slice(0,5)+' — '+e.t); });
   var pa=pendAbertas(function(x){return x.implId===p.id;}).length; if(pa) r.push('⚠ '+pa+' pendência(s) em aberto');
   var da=S.demandas.filter(function(x){return x.implId===p.id&&demAberta(x);}).length; if(da) r.push('🛠️ '+da+' demanda(s) TI em aberto');
-  var sd=p.lojas.filter(function(l){return !l.decisao;}).length; if(sd&&!p.concluida) r.push('🚦 '+sd+' loja(s) sem decisão de entrada em operação');
   return r; }
 function setFTL(id,k,v){ FTL[id]=FTL[id]||{c:'',l:''}; FTL[id][k]=v; renderImpl(); }
 function cardLinhaTempo(p){ var f=FTL[p.id]||{c:'',l:''}, ev=eventosImpl(p).filter(function(e){ return (!f.c||CAT_TL[f.c].indexOf(e.tipo)>=0)&&(!f.l||e.lojaId===f.l); }), falta=faltaImpl(p), dia='';
@@ -2693,11 +2696,29 @@ function todosPart(){ var a=[]; S.impl.forEach(function(p){ (p.part||[]).forEach
 function acharPart(implId,nome){ var p=impl(implId); nome=(nome||'').trim().toLowerCase(); if(!p||!nome) return null; return (p.part||[]).find(function(x){return x.nome.toLowerCase()===nome;})||null; }
 function pendDaPessoa(p,a){ return S.pend.filter(function(x){ return x.implId===p.id&&(x.partId===a.id||(!x.partId&&(x.quem||'').trim().toLowerCase()===a.nome.toLowerCase())); }).sort(ordPend); }
 var FPT={};
+function lojasSuspeitas(){ return S.lojas.filter(function(l){ if(l.tipo&&l.tipo!=='Loja') return false; if(l.cidade||l.contato||l.func) return false;
+    var P=[]; S.impl.forEach(function(p){ (p.part||[]).forEach(function(a){ if(a.lojaId===l.id) P.push(a.nome); }); }); if(!P.length) return false;
+    if(/^[A-Z]{2,4}(\s|$)/.test(l.nome)&&l.nome.length>1) return false;
+    return S.impl.every(function(p){ return !p.lojas.some(function(x){return x.lojaId===l.id;})||(p.part||[]).some(function(a){return a.lojaId===l.id;}); }); }); }
+function avisoSuspeitas(){ var L=lojasSuspeitas(); if(!L.length) return '';
+  return '<div class="card" style="border-color:var(--amber)"><b>⚠ '+L.length+' loja(s) que parecem ser apelido de pessoa:</b> '+L.map(function(l){return '<b>'+esc(l.nome)+'</b>';}).join(', ')+
+    '<div class="meta" style="margin:4px 0 8px">Elas entraram como loja porque o apelido estava depois de um traço ou entre parênteses no nome da pessoa.</div><button class="btn sm p" onclick="formSuspeitas()">Corrigir</button></div>'; }
+function formSuspeitas(){ var L=lojasSuspeitas(); if(!L.length){ toast('Nada para corrigir'); return; }
+  abre('Lojas que eram apelido','<p class="meta">Marque as que <b>não são loja</b>. O apelido volta para o nome da pessoa (ex.: “José Roberto (Preto)”), a “loja” é apagada e, se a mesma pessoa já estiver numa loja de verdade, as duas viram uma só.</p>'+
+    L.map(function(l){ var P=[]; S.impl.forEach(function(p){ (p.part||[]).forEach(function(a){ if(a.lojaId===l.id&&P.indexOf(a.nome)<0) P.push(a.nome); }); });
+      return '<label class="chk ml-i"><input type="checkbox" value="'+att(l.id)+'" checked> <span><b>'+esc(l.nome)+'</b> <span class="meta">· pessoa(s): '+esc(P.join(', '))+'</span></span></label>'; }).join(''),
+    function(){ var ids=[].slice.call(document.querySelectorAll('.ml-i input:checked')).map(function(x){return x.value;}); if(!ids.length) return;
+      ids.forEach(function(lid){ var l=acha('lojas',lid); if(!l) return; var ap=l.nome, junta=function(n){ return nrm(n).indexOf(nrm(ap))>=0?n:n+' ('+ap+')'; };
+        S.impl.forEach(function(p){ var mud=0; (p.part||[]).forEach(function(a){ if(a.lojaId===lid){ a.nome=junta(a.nome); a.lojaId=''; mud++; } }); p.lojas=p.lojas.filter(function(x){return x.lojaId!==lid;}); if(mud) hist(p,'“'+ap+'” era apelido, não loja: corrigido',{tipo:'Observação'}); });
+        funcs().forEach(function(x){ if(x.lojaId===lid){ x.nome=junta(x.nome); x.lojaId=''; } });
+        S.trein.forEach(function(t){ if(t.lojaId===lid) t.lojaId=''; });
+        S.lojas=S.lojas.filter(function(x){return x.id!==lid;}); });
+      toast('Corrigido'); }); }
 function lojaDoTexto(t){ var n=nrm(t); if(!n) return null;
   return S.lojas.find(function(l){ var a=nrm(l.nome), b=nrm(String(l.nome).split(/\s+[—–-]\s+/).pop()), c=nrm(siglaLoja(l)); return n===a||n===b||n===c; })||null; }
 function lerLinhaPart(l){ l=String(l).replace(/^[\s\-•*\d.)]+/,'').trim(); if(!l) return null;
   var m=l.match(/^(.+?)\s*(?:\s[—–-]\s|\s\/\s|\t|;|\()\s*(.+?)\)?\s*$/), nome=l, loja='';
-  if(m){ nome=m[1].trim(); loja=m[2].trim(); }
+  if(m){ var lj0=lojaDoTexto(m[2].trim()); if(lj0){ nome=m[1].trim(); loja=m[2].trim(); } }
   else { var k=l.toLowerCase().lastIndexOf(' de '); while(k>0){ var cand=l.slice(k+4).trim(); if(lojaDoTexto(cand)){ nome=l.slice(0,k).trim(); loja=cand; break; } k=l.toLowerCase().lastIndexOf(' de ',k-1); } }
   return {nome:nome,loja:loja,lj:loja?lojaDoTexto(loja):null}; }
 function prevPart(){ var el=$('f-pprev'); if(!el) return; var L=v('f-pn').split('\n').map(lerLinhaPart).filter(Boolean), d=$('f-pl')?$('f-pl').value:'';
@@ -2722,7 +2743,7 @@ function pctLojaImpl(p,lj){ var G=(p.part||[]).filter(function(a){return (a.loja
   var t=G.filter(function(a){return a.trein;}).length; return {n:G.length,t:t,pct:Math.round(t*100/G.length)}; }
 function syncLojaSt(p){ normPart(p); (p.lojas||[]).forEach(function(l){ var r=pctLojaImpl(p,l.lojaId); if(!r.n&&!l.trein) return; var st=r.pct>=100?'Validada':r.pct>0?'Treinamento':'Não iniciada'; if(l.status!==st) l.status=st; }); }
 function cardPart(p){ var P=p.part||[], id=p.id, fl=FPT[id]||''; syncLojaSt(p);
-  var h='<div class="card"><div class="sec">Lojas, setores, pessoas e treinamento<span class="sp"></span><button class="btn sm" onclick="formLojaImpl(\''+id+'\')">+ Lojas / setores</button><button class="btn sm p" onclick="formPart(\''+id+'\')">+ Pessoas</button></div>';
+  var h=(lojasSuspeitas().some(function(l){return p.lojas.some(function(x){return x.lojaId===l.id;});})?avisoSuspeitas():'')+'<div class="card"><div class="sec">Lojas, setores, pessoas e treinamento<span class="sp"></span><button class="btn sm" onclick="formLojaImpl(\''+id+'\')">+ Lojas / setores</button><button class="btn sm p" onclick="formPart(\''+id+'\')">+ Pessoas</button></div>';
   var ordem=p.lojas.map(function(l){return l.lojaId;}); P.forEach(function(a){ var k=a.lojaId||''; if(ordem.indexOf(k)<0) ordem.push(k); });
   if(!ordem.length) return h+'<div class="empty">Para quem você vai passar esta implantação? Coloque as lojas e setores e, dentro de cada uma, as pessoas (ex.: gerentes de vendas). Depois é só marcar quem já recebeu o treinamento: a data fica no histórico e a loja mostra a porcentagem.</div></div>';
   ordem.sort(function(a,b){ return !a-!b||nomeLoja(a).localeCompare(nomeLoja(b)); });

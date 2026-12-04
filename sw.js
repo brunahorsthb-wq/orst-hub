@@ -2,7 +2,7 @@
 // Caminhos relativos: funciona tanto em brunahorsthb-wq.github.io/orst-hub/
 // quanto no site unificado (orst-hub.web.app/), onde /cafe/ e /dona/ têm
 // service workers próprios e NÃO passam por este.
-var CACHE = 'orst-hub-v53';
+var CACHE = 'orst-hub-v54';
 var ASSETS = [
   './',
   './index.html',
