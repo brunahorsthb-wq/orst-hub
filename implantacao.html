@@ -156,6 +156,11 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .fase b{display:block;font-family:var(--fs);font-size:17px;font-weight:500}
 .fase.feita{background:var(--green-bg);color:var(--green-t)}
 .fase.atual{background:var(--navy);color:var(--cream)}
+.fase.vendo{outline:2px solid var(--st-warn);outline-offset:1px}
+.fase{position:relative;cursor:pointer}.fase .pin{position:absolute;top:2px;right:4px;font-size:10px}
+.passo{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px}
+.passo .ic{width:20px;text-align:center;flex-shrink:0}.passo.ok .t{color:var(--ink3);text-decoration:line-through}
+.passo .t{flex:1}
 .cic-p{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
 .cic-p .col{background:var(--nude);border-radius:9px;padding:10px;min-height:96px}
 .cic-p .col h4{font-size:11px;font-weight:600;color:var(--ink3);margin-bottom:6px;text-transform:uppercase;letter-spacing:.04em}
@@ -773,7 +778,15 @@ function renderPainel(){
   $('pn-pend').innerHTML=crit.length? crit.map(function(x){return '<div class="li">'+bd(x.prioridade)+'<div class="sp">'+esc(x.desc)+'<div class="meta">'+esc(nomeImpl(x.implId))+' · '+esc(nomeLoja(x.lojaId))+'</div></div>'+bd(x.status)+'</div>';}).join('') : '<div class="empty">Nenhuma pendência crítica ou alta.</div>';
 }
 
-var FMI={}, MOPEN={};
+var FMI={}, MOPEN={}, VF={};
+var SECF=[
+  ['ficha','result','riscos'],                                   // Diagnóstico
+  ['lojas','part','missoes','ondas','crono','riscos'],           // Planejamento
+  ['testes','part','dem','lojas','riscos'],                      // Configuração e testes
+  ['trein','part','missoes','lojas','pront'],                    // Treinamento
+  ['pront','lojas','adocao','dem','riscos'],                     // Operação assistida
+  ['aval','result','testes','adocao'],                           // Validação
+  ['adocao','result','lojas','part','linha']];                   // Melhoria contínua
 var AG_UN=['','Aguardando desenvolvimento','Aguardando teste','Aguardando validação','Aguardando treinamento','Aguardando terceiros'], ST_TESTE=['A testar','Aprovado','Reprovado','Corrigido — retestar'], COR_TESTE={'A testar':'b-gray','Aprovado':'b-green','Reprovado':'b-red','Corrigido — retestar':'b-amber'}, FUN={t:''};
 var FPR={}, FMT={}, NV={'Alta':3,'Média':2,'Baixa':1}, ST_RISCO=['Aberto','Mitigado','Aconteceu','Encerrado'], COR_RISCO={'Alto':'b-red','Médio':'b-amber','Baixo':'b-gray'}, COR_STR={'Aberto':'b-amber','Mitigado':'b-green','Aconteceu':'b-red','Encerrado':'b-gray'};
 var NOME_ONDA=function(n){ return n===1?'Piloto':'Onda '+n; };
@@ -796,17 +809,16 @@ function renderImpl0(){
     return;
   }
   var p=impl(cur), s=stats(p), id=p.id, fi=FASES.indexOf(p.fase);
+  var vf=VF[id]!=null?VF[id]:(fi<0?0:fi), V=function(k){ return vf===-1||SECF[vf].indexOf(k)>=0; };
   var h='<div class="row" style="margin-bottom:12px"><button class="btn sm" onclick="cur=null;renderImpl()">← Todas as implantações</button></div>'+
     '<div class="ph"><div><div class="meta">'+esc(p.tipo)+(p.sistema?' · '+esc(p.sistema):'')+'</div><h2>'+esc(p.nome)+'</h2></div>'+
     '<div class="row">'+bd(situacao(p))+'<button class="btn sm" onclick="formImpl(\''+id+'\')">Editar</button>'+
     (p.concluida?'':'<button class="btn sm" onclick="pausar(\''+id+'\')">'+(p.pausada?'Retomar':'Pausar')+'</button>')+
     '<button class="btn sm" onclick="relatorioFinal(\''+id+'\')">📄 Relatório final</button><button class="btn sm" onclick="formAceite(\''+id+'\')">✍ Encerramento e aceite</button><button class="btn sm" onclick="salvarComoModelo(\''+id+'\')">📐 Salvar como modelo</button><button class="btn sm dg" onclick="apagarImpl(\''+id+'\')">Excluir</button></div></div>';
   // Ciclo
-  h+='<div class="card"><div class="sec">Ciclo de implantação ORST</div><div class="ciclo">'+
-    CICLO.map(function(c,k){ return '<button class="fase'+(k<fi?' feita':k===fi?' atual':'')+'" title="'+esc(c[1])+'" onclick="setFase(\''+id+'\','+k+')"><b>'+(k+1)+'</b>'+esc(c[0])+'</button>'; }).join('')+
-    '</div><div class="meta"><b>'+esc(p.fase)+':</b> '+esc(CICLO[fi][1])+(fi<5&&!p.concluida?' <a href="#" onclick="setFase(\''+id+'\','+(fi+1)+');return false">Avançar para '+esc(FASES[fi+1])+' →</a>':'')+'</div></div>';
+  h+=safe('Ciclo',function(){return cicloGuia(p,vf);});
   // Ficha + indicadores
-  h+='<div class="grid2"><div class="card"><div class="sec">Ficha da implantação</div><dl class="ficha">'+
+  if(V('ficha')) h+='<div class="grid2"><div class="card"><div class="sec">Ficha da implantação<span class="sp"></span><button class="btn sm" onclick="formImpl(\''+id+'\')">Editar</button></div><dl class="ficha">'+
     '<dt>Objetivo</dt><dd>'+(esc(p.objetivo)||'<span class="meta">Defina o que queremos melhorar</span>')+'</dd>'+
     '<dt>Sistema</dt><dd>'+(esc(p.sistema)||'—')+'</dd><dt>Responsável</dt><dd>'+(esc(p.resp)||'—')+'</dd>'+
     '<dt>Início</dt><dd>'+fmt(p.inicio)+'</dd><dt>Prazo</dt><dd>'+fmt(p.prazo)+txtPrazo(p,p.concluida?p.conclusao:'')+'</dd>'+
@@ -818,17 +830,17 @@ function renderImpl0(){
     stat('Pessoas treinadas',s.trein+(s.prev?' de '+s.prev+' ('+s.taxa+'%)':''))+
     stat('Pendências abertas',s.abertas+' de '+s.pend)+stat('Chamados TI',s.cham+(s.cham?' ('+s.chamAb+' em aberto)':''))+
     stat('Tempo médio dos chamados',s.chamTempo==null?'—':s.chamTempo+' dia(s)')+stat('Lojas validadas',s.lojasVal+' de '+p.lojas.length)+'</div></div>';
-  if(p.lojas.length){ var pl=pctImplLojas(p);
+  if(V('trein')&&p.lojas.length){ var pl=pctImplLojas(p);
     h+='<div class="card"><div class="sec">Lojas e pessoas treinadas<span class="sp"></span><span class="meta" style="font-weight:400">'+(pl==null?'':pl+'% das lojas')+(s.taxa!=null?' · '+s.taxa+'% treinadas':'')+'</span></div>'+LG_LT+
       p.lojas.map(function(l){ var pc=p.concluida?100:(PESO_LOJA[l.status]||0), st=p.concluida?'Validada':l.status, tr=treinadas(id,l.lojaId), pv=+l.previstos||0, tx=pv?Math.min(100,Math.round(tr*100/pv)):null;
         return gDupla(nomeLoja(l.lojaId),esc(st),{nome:'Implantação',pct:pc,txt:st+' ('+pc+'%)'},{nome:'Treinadas',pct:tx,txt:pv?tr+' de '+pv+' pessoas':tr+' treinada(s) — sem previsão'}); }).join('')+
       tabelaSimples(['Loja','Situação','% implantação','Treinadas','Previstas'],p.lojas.map(function(l){ var st=p.concluida?'Validada':l.status; return [nomeLoja(l.lojaId),st,(p.concluida?100:(PESO_LOJA[l.status]||0))+'%',treinadas(id,l.lojaId),+l.previstos||'—']; }))+'</div>'; }
-  h+=safe('Ondas',function(){return cardOndas(p);})+safe('Cronograma',function(){return cardCronograma(p);});
+  if(V('ondas')) h+=safe('Ondas',function(){return cardOndas(p);}); if(V('crono')) h+=safe('Cronograma',function(){return cardCronograma(p);});
   // Missões
-  h+=safe('Prontidão',function(){return cardProntidao(p);})+safe('Testes',function(){return cardTestes(p);})+safe('Demandas TI',function(){return cardDemandasImpl(p);})+safe('Riscos',function(){return cardRiscos(p);});
+  if(V('pront')) h+=safe('Prontidão',function(){return cardProntidao(p);}); if(V('testes')) h+=safe('Testes',function(){return cardTestes(p);}); if(V('dem')) h+=safe('Demandas TI',function(){return cardDemandasImpl(p);}); if(V('riscos')) h+=safe('Riscos',function(){return cardRiscos(p);});
   var proxM={}; p.missoes.forEach(function(m){ if(!m.feita&&!(m.lojaId in proxM)) proxM[m.lojaId]=m.id; });
   var ljM=p.lojas.filter(function(l){return p.missoes.some(function(m){return m.lojaId===l.lojaId;});});
-  h+='<div class="card"><div class="sec">Missões<span class="sp"></span>'+(ljM.length>1?'<select class="mini-s" onchange="FMI[\''+id+'\']=this.value;renderImpl()"><option value="">Todas as lojas</option>'+opts(ljM.map(function(l){return [l.lojaId,nomeLoja(l.lojaId)];}),FMI[id]||'')+'</select>':'')+'<button class="btn sm p" onclick="formMissao(\''+id+'\')">+ Missão</button></div>'+
+  if(V('missoes')) h+='<div class="card"><div class="sec">Missões<span class="sp"></span>'+(ljM.length>1?'<select class="mini-s" onchange="FMI[\''+id+'\']=this.value;renderImpl()"><option value="">Todas as lojas</option>'+opts(ljM.map(function(l){return [l.lojaId,nomeLoja(l.lojaId)];}),FMI[id]||'')+'</select>':'')+'<button class="btn sm p" onclick="formMissao(\''+id+'\')">+ Missão</button></div>'+
     '<p class="meta" style="margin-bottom:10px">Missão é um objetivo específico dentro da implantação, com prazo e resultado esperado. As etapas são as atividades para cumpri-la.</p>'+
     (p.missoes.map(function(m){ var eo=m.etapas.filter(function(e){return e.ok;}).length, pc=m.etapas.length?Math.round(eo*100/m.etapas.length):(m.feita?100:0), q=m.prazo?dias(m.prazo):null;
       if(FMI[id]&&m.lojaId!==FMI[id]) return '';
@@ -846,9 +858,9 @@ function renderImpl0(){
         '<input id="ned-'+m.id+'" type="date" class="mini-s"><button class="btn sm" onclick="addEtapa(\''+id+'\',\''+m.id+'\')">+ Etapa</button>'+
         (m.etapas.length?'':'<button class="btn sm" onclick="togMissao(\''+id+'\',\''+m.id+'\')">'+(m.feita?'Reabrir':'Marcar concluída')+'</button>')+'</div></details>'; }).join('')||'<div class="empty">Nenhuma missão. Crie a primeira com “+ Missão”.</div>')+'</div>';
   // Lojas + pendências
-  h+=safe('Participantes',function(){return cardPart(p);});
+  if(V('part')) h+=safe('Participantes',function(){return cardPart(p);});
   var pd=S.pend.filter(function(x){return x.implId===id;}).sort(ordPend);
-  h+='<div class="grid2"><div class="card"><div class="sec">Lojas e setores<span class="sp"></span><button class="btn sm" onclick="formLojaImpl(\''+id+'\')">+ Loja / setor</button></div>'+
+  if(V('lojas')) h+='<div class="grid2"><div class="card"><div class="sec">Lojas e setores<span class="sp"></span><button class="btn sm" onclick="formLojaImpl(\''+id+'\')">+ Loja / setor</button></div>'+
     (p.lojas.length? '<div class="tw"><table><thead><tr><th>Loja / setor</th><th>Situação</th><th>Aguardando</th><th class="n">Treinadas</th><th class="n">Previstas</th><th class="n">Pend.</th><th></th></tr></thead><tbody>'+
       p.lojas.map(function(l,k){ return '<tr><td>'+esc(nomeLoja(l.lojaId))+(l.gerente||l.multiplicador?'<div class="meta">'+esc([l.gerente&&'Ger.: '+l.gerente,l.multiplicador&&'Mult.: '+l.multiplicador].filter(Boolean).join(' · '))+'</div>':'')+'</td><td><select class="mini-s" '+(p.concluida?'disabled':'')+' onchange="setLojaSt(\''+id+'\','+k+',this.value)">'+opts(ST_LOJA,l.status)+'</select></td><td><select class="mini-s" '+(p.concluida?'disabled':'')+' onchange="setLojaAg(\''+id+'\','+k+',this.value)">'+opts(AG_UN.map(function(a){return [a,a||'—'];}),l.ag||'')+'</select></td>'+
           '<td class="n">'+treinadas(id,l.lojaId)+'</td><td class="n"><input class="mini" type="number" min="0" value="'+esc(l.previstos)+'" onchange="setPrev(\''+id+'\','+k+',this.value)"></td>'+
@@ -858,15 +870,15 @@ function renderImpl0(){
     '<div class="card"><div class="sec">Pendências<span class="sp"></span><button class="btn sm" onclick="formPend(null,\''+id+'\')">+ Pendência</button></div>'+
     (pd.length? pd.map(pendLinha).join('') : '<div class="empty">Nenhuma pendência registrada.</div>')+'</div></div>';
   // Resultados
-  h+='<div class="card"><div class="sec">Resultados: antes × depois<span class="sp"></span><button class="btn sm" onclick="formIndicador(\''+id+'\')">+ Indicador</button></div>'+
+  if(V('result')) h+='<div class="card"><div class="sec">Resultados: antes × depois<span class="sp"></span><button class="btn sm" onclick="formIndicador(\''+id+'\')">+ Indicador</button></div>'+
     (p.indicadores.length? '<div class="tw"><table><thead><tr><th>Indicador</th><th class="n">Antes</th><th class="n">Atual</th><th class="n">Meta</th><th>Leitura</th><th></th></tr></thead><tbody>'+
       p.indicadores.map(function(ind){ return '<tr><td>'+esc(ind.nome)+'</td><td class="n">'+esc(ind.antes||'—')+'</td><td class="n">'+esc(ind.atual||'—')+'</td><td class="n">'+esc(ind.meta||'—')+'</td><td>'+leitura(ind)+'</td>'+
         '<td style="white-space:nowrap"><button class="btn sm" onclick="formIndicador(\''+id+'\',\''+ind.id+'\')">Atualizar</button><button class="x" onclick="rmInd(\''+id+'\',\''+ind.id+'\')">×</button></td></tr>';}).join('')+'</tbody></table></div>'
       : '<div class="empty">Cadastre indicadores para medir o resultado (ex.: orçamentos atrasados, tempo de separação, erros por semana).</div>')+'</div>';
-  h+=safe('Adoção',function(){return cardAdocao(p);});
+  if(V('adocao')) h+=safe('Adoção',function(){return cardAdocao(p);});
   // Avaliação + histórico
   var falta=faltaConcluir(p);
-  h+='<div class="grid2"><div class="card"><div class="sec">Avaliação pós-implantação</div>'+
+  if(V('aval')) h+='<div class="grid2"><div class="card"><div class="sec">Avaliação pós-implantação</div>'+
     '<p class="note" style="margin-bottom:6px">Instalar o sistema ou treinar a equipe não conclui a implantação. Ela só é concluída quando esta avaliação confirma que tudo funciona na prática.</p>'+
     AVAL.map(function(a){ var r=p.avaliacao[a[0]].r, dis=p.concluida?'disabled':'';
       return '<div class="pq"><div style="font-size:13px;font-weight:500">'+a[1]+'</div><div class="seg">'+['Sim','Parcial','Não'].map(function(o){
@@ -879,7 +891,8 @@ function renderImpl0(){
         '<p class="meta" style="margin-bottom:8px">Suas respostas já ficam salvas ao tocar.</p><button class="btn '+(falta.length?'':'g')+'" onclick="concluir(\''+id+'\')">'+(falta.length?'Concluir com ressalvas':'Concluir e validar implantação')+'</button></div>')+'</div>'+
     '<div class="card"><div class="sec">Responsáveis</div><dl class="ficha"><dt>Implantador</dt><dd>'+(esc(p.resp)||'—')+'</dd><dt>Patrocinador</dt><dd>'+(esc(p.patrocinador)||'—')+'</dd><dt>TI responsável</dt><dd>'+(esc(p.tiResp)||'—')+'</dd>'+
       p.lojas.map(function(l){ return '<dt>'+esc(siglaLoja(acha('lojas',l.lojaId)||{nome:''}))+'</dt><dd>Gerente: '+(esc(l.gerente)||'—')+' · Multiplicador: '+(esc(l.multiplicador)||'—')+'</dd>'; }).join('')+'</dl>'+
-      '<p class="meta" style="margin-top:6px">Gerente e multiplicador de cada loja: toque na loja em “Prontidão”. Patrocinador e TI: em Editar.</p></div></div>'+safe('Linha do tempo',function(){return cardLinhaTempo(p);});
+      '<p class="meta" style="margin-top:6px">Gerente e multiplicador de cada loja: toque na loja em “Prontidão”. Patrocinador e TI: em Editar.</p></div></div>'; if(V('linha')) h+=safe('Linha do tempo',function(){return cardLinhaTempo(p);});
+  if(vf!==-1) h+='<div class="row" style="justify-content:center;margin:6px 0 20px"><button class="btn" onclick="verFase(\''+id+'\',-1)">Ver a implantação inteira</button></div>';
   el.innerHTML=h;
 }
 function leitura(ind){
@@ -2606,6 +2619,63 @@ function formPart(id,aid){ var p=impl(id); p.part=p.part||[]; var a=aid?p.part.f
 async function rmPart(id,aid){ var p=impl(id), n=S.pend.filter(function(x){return x.partId===aid;}).length;
   if(!await confirmar('Tirar esta pessoa da implantação?'+(n?' As '+n+' sugestão(ões) dela continuam nas pendências, com o nome.':''))) return;
   p.part=p.part.filter(function(x){return x.id!==aid;}); S.pend.forEach(function(x){ if(x.partId===aid) x.partId=''; }); fecha(); salvar(); }
+
+// ================= CICLO GUIADO: cada fase mostra o que fazer =================
+function verFase(id,k){ VF[id]=k; renderImpl(); var g=$('guia-fase'); if(g&&k!==-1) g.scrollIntoView({behavior:'smooth',block:'start'}); else window.scrollTo({top:0,behavior:'smooth'}); }
+function passosFase(p,k){ var id=p.id, s=stats(p), q="'"+id+"'", P=[];
+  var add=function(t,ok,btn,acao,opc){ P.push({t:t,ok:!!ok,btn:btn,acao:acao,opc:!!opc}); };
+  var temTrein=function(l){ return treinadas(id,l.lojaId)>0; };
+  if(k===0){ add('Cadastrar o objetivo (o que queremos melhorar)',p.objetivo,'Editar','formImpl('+q+')');
+    add('Anotar os problemas que motivaram',p.problemas,'Editar','formImpl('+q+')',true);
+    add('Registrar como está hoje (indicador “antes”)',p.indicadores.some(function(i){return i.antes;}),'+ Indicador','formIndicador('+q+')',true);
+    add('Pensar no que pode atrapalhar (riscos)',(p.riscos||[]).length,'+ Risco','formRisco('+q+')',true); }
+  if(k===1){ add('Escolher as lojas e setores',p.lojas.length,'+ Loja / setor','formLojaImpl('+q+')');
+    add('Cadastrar as pessoas que vão testar ou treinar',(p.part||[]).length,'+ Pessoas','formPart('+q+')');
+    add('Informar quantas pessoas treinar em cada loja',p.lojas.length&&p.lojas.every(function(l){return +l.previstos>0;}),'Ver lojas','verFase('+q+',3)',true);
+    add('Criar as missões com prazo',p.missoes.length&&p.missoes.every(function(m){return m.prazo;}),'+ Missão','formMissao('+q+')');
+    add('Definir o prazo da implantação',p.prazo,'Editar','formImpl('+q+')'); }
+  if(k===2){ var T=p.testes||[];
+    add('Listar o que precisa ser testado',T.length,'+ Teste','formTeste('+q+')');
+    add('Todos os testes aprovados',T.length&&T.every(function(t){return t.st==='Aprovado';}),'+ Teste','formTeste('+q+')');
+    add('Registrar sugestões e problemas das pessoas',S.pend.some(function(x){return x.implId===id;}),'+ Pendência','formPend(null,'+q+')',true);
+    add('Nenhum impedimento em aberto',!(p.riscos||[]).some(function(r){return r.tp==='Impedimento'&&r.st==='Aberto';}),'⛔ Impedimento','formRisco('+q+',null,\'Impedimento\')',true); }
+  if(k===3){ add('Registrar os treinamentos',S.trein.some(function(t){return t.implId===id;}),'+ Treinamento','formTrein(null,'+q+')');
+    add('Todas as lojas com treinamento',p.lojas.length&&p.lojas.every(temTrein),'+ Treinamento','formTrein(null,'+q+')');
+    if(s.prev) add('Pessoas previstas treinadas ('+s.trein+' de '+s.prev+')',s.taxa>=100,'+ Treinamento','formTrein(null,'+q+')'); }
+  if(k===4){ add('Lojas em operação assistida (usando com acompanhamento)',p.lojas.length&&p.lojas.every(function(l){return ST_LOJA.indexOf(l.status)>=3;}),'Ver lojas','verFase('+q+',4)');
+    add('Sem pendência crítica em aberto',!s.critAb,'Ver pendências','verFase('+q+',4)');
+    add('Medir o uso (adoção)',((p.adocao||{}).regs||[]).length,'Registrar','formRegAdo('+q+')',true); }
+  if(k===5){ add('Responder a avaliação pós-implantação',AVAL.every(function(a){return p.avaliacao[a[0]].r;}),'Responder','document.querySelector(\'.pq\')&&document.querySelector(\'.pq\').scrollIntoView({behavior:\'smooth\'})');
+    add('Atualizar os resultados (antes × depois)',!p.indicadores.length||p.indicadores.every(function(i){return i.atual;}),'+ Indicador','formIndicador('+q+')',!p.indicadores.length);
+    add('Todas as lojas validadas',p.lojas.length&&p.lojas.every(function(l){return l.status==='Validada';}),'Ver lojas','verFase('+q+',4)');
+    add('Encerramento e aceite',p.aceite&&p.aceite.d,'✍ Aceite','formAceite('+q+')',true);
+    add('Concluir a implantação',p.concluida,'Concluir','concluir('+q+')'); }
+  if(k===6){ add('Acompanhar o uso de tempos em tempos',((p.adocao||{}).regs||[]).length,'Registrar','formRegAdo('+q+')',true);
+    var sa=S.pend.filter(function(x){return x.implId===id&&x.status!=='Resolvida';}).length;
+    add(sa?sa+' sugestão(ões)/pendência(s) em aberto':'Nenhuma sugestão em aberto',!sa,'+ Pendência','formPend(null,'+q+')',true);
+    add('Registrar as lições aprendidas',p.licoes,'✍ Lições','formAceite('+q+')',true); }
+  return P; }
+function cicloGuia(p,vf){ var id=p.id, fi=p.concluida?6:FASES.indexOf(p.fase), q="'"+id+"'";
+  var h='<div class="card" id="guia-fase"><div class="sec">Ciclo de implantação<span class="sp"></span><span class="meta" style="font-weight:400">toque numa fase para ver o que fazer</span></div><div class="ciclo">'+
+    CICLO.map(function(c,k){ var fp=passosFase(p,k), ok=fp.filter(function(x){return x.ok;}).length;
+      return '<button class="fase'+(k<fi?' feita':k===fi?' atual':'')+(k===vf?' vendo':'')+'" title="'+att(c[1])+'" onclick="verFase('+q+','+k+')">'+(k===fi?'<span class="pin">📍</span>':'')+'<b>'+(k+1)+'</b>'+esc(c[0])+
+        (fp.length?'<div style="font-size:10px;opacity:.8;margin-top:2px">'+ok+'/'+fp.length+'</div>':'')+'</button>'; }).join('')+'</div>';
+  if(vf===-1) return h+'<div class="meta">Mostrando a implantação inteira. Fase atual: <b>'+esc(FASES[fi])+'</b>. <a href="#" onclick="verFase('+q+','+fi+');return false">Voltar para o passo a passo</a></div></div>';
+  var P=passosFase(p,vf), pend=P.filter(function(x){return !x.ok&&!x.opc;}).length;
+  h+='<div style="margin-top:6px"><div class="row"><h3 class="sp" style="font-size:16px">'+(vf+1)+'. '+esc(CICLO[vf][0])+(vf===fi?' <span class="bd b-blue">fase atual</span>':'')+'</h3></div>'+
+    '<p class="meta" style="margin:2px 0 6px">'+esc(CICLO[vf][1])+'</p>'+
+    P.map(function(x){ return '<div class="passo'+(x.ok?' ok':'')+'"><span class="ic">'+(x.ok?'✅':x.opc?'◻️':'⬜')+'</span><span class="t">'+esc(x.t)+(x.opc&&!x.ok?' <span class="meta">(opcional)</span>':'')+'</span>'+
+      (x.ok?'':'<button class="btn sm" onclick="'+x.acao+'">'+esc(x.btn)+'</button>')+'</div>'; }).join('');
+  h+='<div class="row" style="margin-top:10px;gap:6px">';
+  if(!p.concluida){
+    if(vf!==fi&&vf<6) h+='<button class="btn sm" onclick="setFase('+q+','+vf+');VF['+q+']='+vf+'">📍 Marcar como fase atual</button>';
+    if(vf===fi&&fi<5) h+='<button class="btn sm '+(pend?'':'g')+'" onclick="setFase('+q+','+(fi+1)+');verFase('+q+','+(fi+1)+')">Fase concluída: ir para '+esc(FASES[fi+1])+' →</button>';
+    if(vf===fi&&fi===5) h+='<span class="meta">Para ir para Melhoria contínua, conclua a implantação (último passo acima).</span>';
+  }
+  if(vf>0) h+='<button class="btn sm" onclick="verFase('+q+','+(vf-1)+')">← '+esc(FASES[vf-1])+'</button>';
+  if(vf<6) h+='<button class="btn sm" onclick="verFase('+q+','+(vf+1)+')">'+esc(FASES[vf+1])+' →</button>';
+  h+='<span class="sp"></span><button class="btn sm" onclick="verFase('+q+',-1)">Ver tudo</button></div>';
+  return h+'</div><div class="meta" style="margin-top:10px;border-top:1px solid var(--border);padding-top:8px">Abaixo: só o que você usa nesta fase.</div></div>'; }
 </script>
 </body>
 </html>
