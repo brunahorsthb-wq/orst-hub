@@ -838,7 +838,9 @@ function renderImpl0(){
       '<div class="grid3">'+(S.impl.map(function(p){ var s=stats(p);
         return '<div class="card pc" onclick="abrir(\''+p.id+'\')"><div class="row"><span class="meta">'+esc(p.tipo)+(p.sistema?' · '+esc(p.sistema):'')+'</span><span class="sp"></span>'+bd(situacao(p))+'</div>'+
         '<h3 style="margin-top:8px;font-family:var(--fs);font-size:22px;font-weight:500">'+esc(p.nome)+'</h3><p class="meta" style="margin-top:4px;min-height:32px">'+esc(p.objetivo)+'</p>'+
-        '<div class="bar"><i style="width:'+s.pct+'%"></i></div><div class="row meta"><span>'+s.misOk+'/'+s.mis+' missões · '+s.pct+'% das etapas</span><span class="sp"></span><span>'+p.lojas.length+' loja(s) · '+s.abertas+' pend.</span></div></div>';
+        '<div class="bar"><i style="width:'+s.pct+'%"></i></div><div class="row meta"><span>'+s.misOk+'/'+s.mis+' missões · '+s.pct+'% das etapas</span><span class="sp"></span><span>'+p.lojas.length+' loja(s) · '+s.abertas+' pend.</span></div>'+
+        '<div class="row" style="margin-top:10px" onclick="event.stopPropagation()">'+(p.concluida?'<span class="meta" style="color:var(--st-good)">✓ Concluída'+(p.conclusao?' em '+fmt(p.conclusao):'')+'</span><span class="sp"></span><button class="btn sm" onclick="reabrir(\''+p.id+'\')">Reabrir</button>':
+          '<span class="sp"></span><button class="btn sm p" onclick="'+(p.modo==='simples'?'concluirRapida':'concluir')+'(\''+p.id+'\')">✓ Concluir</button>')+'</div></div>';
       }).join('')||'<div class="card empty">Nenhuma implantação.</div>')+'</div>';
     return;
   }
