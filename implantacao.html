@@ -536,7 +536,7 @@ function norm(s){
   s.v=3; return s;
 }
 
-// ================= AMBIENTES (Trabalho / Pessoal) =================
+// ================= AMBIENTES (Centrão / ORST) =================
 // Os dados de cada ambiente ficam juntos na conta; na tela só aparece o ambiente escolhido.
 var AMB=(function(){ try{ return localStorage.getItem('orst_amb')==='pessoal'?'pessoal':'trabalho'; }catch(e){ return 'trabalho'; } })(), OUT={};
 var PART_KEYS=['impl','lojas','pend','chamados','trein','hist','demandas','notas','midia','funcs'];
@@ -554,14 +554,14 @@ function juntar(){ var st=Object.assign({},S);
     (cur||[]).forEach(function(x){ if(!x||typeof x!=='object') return; if(k==='demandas'){ if(!x.espaco) x.espaco=AMB; } else if(AMB==='pessoal'&&!x.esp) x.esp='pessoal'; });
     st[k]=(cur||[]).concat(out); });
   return st; }
-function setAmb(a){ if(a!==AMB&&a!=='pessoal') a='trabalho'; if(a===AMB) return; S=juntar(); AMB=a; try{ localStorage.setItem('orst_amb',a); }catch(e){} particionar(); cur=null; curLoja=null; aplicarAmb(); render(); window.scrollTo(0,0); toast(a==='pessoal'?'🏠 Ambiente pessoal':'💼 Ambiente de trabalho'); }
+function setAmb(a){ if(a!==AMB&&a!=='pessoal') a='trabalho'; if(a===AMB) return; S=juntar(); AMB=a; try{ localStorage.setItem('orst_amb',a); }catch(e){} particionar(); cur=null; curLoja=null; aplicarAmb(); render(); window.scrollTo(0,0); toast(a==='pessoal'?'🚀 Ambiente ORST':'🏢 Ambiente Centrão'); }
 function aplicarAmb(){ var p=AMB==='pessoal'; document.documentElement.classList.toggle('amb-pessoal',p);
-  var sg=$('amb-seg'); if(sg) sg.innerHTML='<button class="'+(!p?'s-ok':'')+'" onclick="setAmb(\'trabalho\')" title="Ambiente de trabalho">💼 Trabalho</button><button class="'+(p?'s-ok':'')+'" onclick="setAmb(\'pessoal\')" title="Ambiente pessoal: seus clientes e projetos">🏠 Pessoal</button>';
+  var sg=$('amb-seg'); if(sg) sg.innerHTML='<button class="'+(!p?'s-ok':'')+'" onclick="setAmb(\'trabalho\')" title="Ambiente Centrão">🏢 Centrão</button><button class="'+(p?'s-ok':'')+'" onclick="setAmb(\'pessoal\')" title="Ambiente ORST: seus clientes e projetos">🚀 ORST</button>';
   var tl=document.querySelector('.tab[data-p="lojas"]'), tm=document.querySelector('.tab[data-p="melh"]');
   if(tl) tl.textContent=p?'Clientes':'Lojas e setores'; if(tm) tm.textContent=p?'💡 Ideias dos sistemas':'TI e pendências';
   var h=document.querySelector('#lj-geral .ph h2'); if(h) h.textContent=p?'Clientes':'Lojas e setores';
-  var ph=document.querySelector('#p-painel .ph h2'); if(ph) ph.textContent=p?'Painel pessoal':'Painel de Tecnologia';
-  var sb=document.querySelector('.top .sub'); if(sb) sb.textContent=p?'// 🏠 pessoal · clientes · projetos':'// tecnologia · processos · lojas'; }
+  var ph=document.querySelector('#p-painel .ph h2'); if(ph) ph.textContent=p?'Painel ORST':'Painel de Tecnologia';
+  var sb=document.querySelector('.top .sub'); if(sb) sb.textContent=p?'// 🚀 ORST · clientes · projetos':'// tecnologia · processos · lojas'; }
 
 // ================= PERSISTENCIA (v4: dados separados em partes + cópias automáticas) =================
 var PARTE_MAX=250000, BKP_DIAS=14, _salvoNuvem={}, _sincErro=false;
@@ -1553,7 +1553,7 @@ function setFD(k,val){ FD[k]=val; if(k==='esp') FD.sis=''; renderDem(); }
 function renderDem(){
   var L=demEsp(), ab=L.filter(demAberta);
   FD.esp=AMB;
-  var h='<div class="row" style="margin-bottom:14px">'+(AMB==='pessoal'?'<span class="meta">🏠 Ideias e melhorias dos seus sistemas (ORST CAFÉ, Dona, Hub…). O suporte do TI fica no ambiente 💼 Trabalho.</span>':'')+'<span class="sp"></span>'+
+  var h='<div class="row" style="margin-bottom:14px">'+(AMB==='pessoal'?'<span class="meta">🚀 Ideias e melhorias dos seus sistemas (ORST CAFÉ, Dona, Hub…). O suporte do TI fica no ambiente 🏢 Centrão.</span>':'')+'<span class="sp"></span>'+
     '<button class="btn" onclick="formClaude()">🤖 Colar do Claude</button><button class="btn" onclick="formColarChk()">☑ Colar checklist</button><button class="btn" onclick="formColarLista()">📋 Colar lista</button><button class="btn" onclick="formColarTI()">💬 Colar resposta do TI</button>'+
     (FD.esp==='trabalho'?'<button class="btn" onclick="formColarLoja()">🏬 Colar retorno da loja</button>':'')+
     (FD.esp==='trabalho'?'<button class="btn" onclick="formTrello()">📥 Importar do Trello</button>':'')+'<button class="btn" onclick="formModelos()">📲 Modelos WhatsApp</button><button class="btn p" onclick="formDem()">+ Demanda</button></div>';
@@ -1622,7 +1622,7 @@ function formDem(id,pre){
       else { d.id=uid(); d.espaco=FD.esp; d.criada=hojeISO(); d.status='Anotada'; d.hist=[]; S.demandas.push(d); setStatusDem(d,v('f-st'),true); } });
 }
 function formSistemas(){
-  abre('Sistemas — '+(FD.esp==='pessoal'?'projetos pessoais':'trabalho'),'<p class="meta" style="margin-bottom:10px">Um por linha, na ordem em que quer ver.</p>'+campo('Sistemas',ta('f-ss',sistemas(FD.esp).join('\n'))),
+  abre('Sistemas — '+(FD.esp==='pessoal'?'ORST':'Centrão'),'<p class="meta" style="margin-bottom:10px">Um por linha, na ordem em que quer ver.</p>'+campo('Sistemas',ta('f-ss',sistemas(FD.esp).join('\n'))),
     function(){ S.sistemas[FD.esp]=v('f-ss').split('\n').map(function(t){return t.trim();}).filter(Boolean); });
 }
 // --- colar lista
@@ -2514,7 +2514,7 @@ function formRelSemana(a,b){ var pp=periodoPadrao(); a=a||pp.a; b=b||pp.b; S.rel
     '<div class="f3">'+campo('De',inp('f-ra',a,'date'))+campo('Até',inp('f-rb',b,'date'))+campo('Para',inp('f-rp',salvo?salvo.para:(S.gestores[0]||''),'text','list="dl-ges" placeholder="Ex.: Lucas e Vander"')+dl('dl-ges',S.gestores))+'</div>'+
     campo('Fiz e não está no app? (uma por linha, entra em “concluído”)',ta('f-rx',salvo?salvo.extra||'':''))+
     campo('Observações (opcional)',inp('f-ro',salvo?salvo.obs||'':''))+
-    '<div class="row" style="margin:4px 0 8px"><button class="btn sm" onclick="gerarRelSem()">↻ Gerar de novo com os dados do app</button><span class="meta">Só trabalho: projetos pessoais não entram. Em andamento não conta como entregue.</span></div>'+
+    '<div class="row" style="margin:4px 0 8px"><button class="btn sm" onclick="gerarRelSem()">↻ Gerar de novo com os dados do app</button><span class="meta">Só o Centrão: o ambiente ORST não entra. Em andamento não conta como entregue.</span></div>'+
     campo('Texto (pode corrigir à vontade)',ta('f-rt',salvo?salvo.txt:''))+
     '<div class="row" style="margin-top:6px"><button class="btn p" onclick="copiar(v(\'f-rt\'),\'Relatório copiado — é só colar no WhatsApp\')">Copiar texto</button><a class="btn" id="f-rw" target="_blank" rel="noopener">Abrir no WhatsApp</a></div>'+
     (S.relSem.length?'<details style="margin-top:12px"><summary class="meta" style="cursor:pointer">Relatórios anteriores ('+S.relSem.length+')</summary>'+S.relSem.slice().reverse().slice(0,20).map(function(r){return '<div class="li click" onclick="formRelSemana(\''+r.a+'\',\''+r.b+'\')"><span class="sp">'+dm(r.a)+' a '+dm(r.b)+(r.para?' · para '+esc(r.para):'')+'<div class="meta">salvo em '+fmt(r.salvoEm)+'</div></span></div>';}).join('')+'</details>':''),
