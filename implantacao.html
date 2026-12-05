@@ -109,6 +109,7 @@ main{max-width:1100px;margin:0 auto;padding:20px 16px 90px}
 .md-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin-top:8px}.md-g.peq{grid-template-columns:repeat(auto-fill,minmax(58px,64px))}.md-t{padding:0;border:1px solid var(--border2);border-radius:8px;overflow:hidden;aspect-ratio:1;background:var(--bg2,transparent);cursor:pointer}.md-t img{width:100%;height:100%;object-fit:cover;display:block}.md-i{color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;font-size:26px;padding:4px}.md-i small{font-size:10px;overflow-wrap:anywhere;line-height:1.1;margin-top:2px}.md-drop{display:flex;flex-direction:column;gap:4px;align-items:center;text-align:center;border:2px dashed var(--border2);border-radius:10px;padding:16px;cursor:pointer;margin-bottom:8px}.md-drop input{display:none}.md-ver{text-align:center}
 .pc.drop{outline:2px dashed var(--c1,#7ee787);outline-offset:3px}.pc[draggable=true]{cursor:grab}
 .kpi.click,.cols .c.click{cursor:pointer}.kpi.click:hover{outline:1px solid var(--c1,#7ee787);outline-offset:2px}.piscar{animation:piscar 1.6s ease}@keyframes piscar{0%,60%{box-shadow:0 0 0 3px var(--c1,#7ee787)}100%{box-shadow:none}}
+.amb-bar{display:flex;gap:10px;align-items:center;justify-content:flex-end;padding:6px 16px;border-bottom:1px solid var(--border)}.amb-seg button{padding:4px 12px;font-size:12px}html.amb-pessoal .amb-bar{background:rgba(210,153,34,.12);border-bottom-color:#d29922}html.amb-pessoal .amb-seg .s-ok{background:#d29922;border-color:#d29922;color:#111}
 .ml-lista{max-height:46vh;overflow:auto;border:1px solid var(--border);border-radius:8px;padding:6px 10px;margin-top:8px}.ml-g+.ml-g{margin-top:8px;border-top:1px solid var(--border);padding-top:6px}.ml-h{display:flex;gap:4px;align-items:center;margin-bottom:4px}.ml-h b{flex:1;min-width:0;overflow-wrap:anywhere}.ml-h .sp{display:none}.ml-h .btn{flex:none}.ml-i{display:flex;gap:8px;align-items:center;padding:6px 0;cursor:pointer}.ml-i input{width:18px;height:18px}
 .li{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);font-size:13px}
 .li:last-child{border-bottom:none}
@@ -300,6 +301,7 @@ details.tb table{margin-top:6px}
   <button class="tema" id="dados-btn" onclick="formDados()" title="Dados e segurança" aria-label="Dados e segurança">🛡</button>
   <button class="tema" id="tema" onclick="trocarTema()" title="Modo claro / escuro" aria-label="Alternar modo claro ou escuro">☾</button>
 </div>
+<div class="amb-bar"><span class="meta">Ambiente:</span><div class="seg amb-seg" id="amb-seg" style="margin:0"></div></div>
 <nav class="tabs">
   <button class="tab on" data-p="painel">Painel</button>
   <button class="tab" data-p="impl">Implantações</button>
@@ -534,11 +536,38 @@ function norm(s){
   s.v=3; return s;
 }
 
+// ================= AMBIENTES (Trabalho / Pessoal) =================
+// Os dados de cada ambiente ficam juntos na conta; na tela só aparece o ambiente escolhido.
+var AMB=(function(){ try{ return localStorage.getItem('orst_amb')==='pessoal'?'pessoal':'trabalho'; }catch(e){ return 'trabalho'; } })(), OUT={};
+var PART_KEYS=['impl','lojas','pend','chamados','trein','hist','demandas','notas','midia','funcs'];
+function envDe(k,x,mI,mL){ if(!x) return 'trabalho';
+  if(k==='impl'||k==='lojas') return x.esp||'trabalho';
+  if(k==='demandas') return x.espaco||'trabalho';
+  if(x.implId&&mI[x.implId]) return mI[x.implId];
+  if(x.lojaId&&mL[x.lojaId]&&(k==='funcs'||k==='hist')) return mL[x.lojaId];
+  return x.esp||'trabalho'; }
+function particionar(){ if(!S) return; var mI={}, mL={}; (S.impl||[]).forEach(function(p){ mI[p.id]=p.esp||'trabalho'; }); (S.lojas||[]).forEach(function(l){ mL[l.id]=l.esp||'trabalho'; });
+  OUT={}; PART_KEYS.forEach(function(k){ if(!Array.isArray(S[k])){ OUT[k]=[]; return; } var A=S[k]; S[k]=A.filter(function(x){return envDe(k,x,mI,mL)===AMB;}); OUT[k]=A.filter(function(x){return envDe(k,x,mI,mL)!==AMB;}); });
+  if(typeof FD!=='undefined') FD.esp=AMB; }
+function juntar(){ var st=Object.assign({},S);
+  PART_KEYS.forEach(function(k){ var cur=Array.isArray(S[k])?S[k]:null, out=OUT[k]||[]; if(!cur&&!out.length) return;
+    (cur||[]).forEach(function(x){ if(!x||typeof x!=='object') return; if(k==='demandas'){ if(!x.espaco) x.espaco=AMB; } else if(AMB==='pessoal'&&!x.esp) x.esp='pessoal'; });
+    st[k]=(cur||[]).concat(out); });
+  return st; }
+function setAmb(a){ if(a!==AMB&&a!=='pessoal') a='trabalho'; if(a===AMB) return; S=juntar(); AMB=a; try{ localStorage.setItem('orst_amb',a); }catch(e){} particionar(); cur=null; curLoja=null; aplicarAmb(); render(); window.scrollTo(0,0); toast(a==='pessoal'?'🏠 Ambiente pessoal':'💼 Ambiente de trabalho'); }
+function aplicarAmb(){ var p=AMB==='pessoal'; document.documentElement.classList.toggle('amb-pessoal',p);
+  var sg=$('amb-seg'); if(sg) sg.innerHTML='<button class="'+(!p?'s-ok':'')+'" onclick="setAmb(\'trabalho\')" title="Ambiente de trabalho">💼 Trabalho</button><button class="'+(p?'s-ok':'')+'" onclick="setAmb(\'pessoal\')" title="Ambiente pessoal: seus clientes e projetos">🏠 Pessoal</button>';
+  var tl=document.querySelector('.tab[data-p="lojas"]'), tm=document.querySelector('.tab[data-p="melh"]');
+  if(tl) tl.textContent=p?'Clientes':'Lojas e setores'; if(tm) tm.textContent=p?'💡 Ideias dos sistemas':'TI e pendências';
+  var h=document.querySelector('#lj-geral .ph h2'); if(h) h.textContent=p?'Clientes':'Lojas e setores';
+  var ph=document.querySelector('#p-painel .ph h2'); if(ph) ph.textContent=p?'Painel pessoal':'Painel de Tecnologia';
+  var sb=document.querySelector('.top .sub'); if(sb) sb.textContent=p?'// 🏠 pessoal · clientes · projetos':'// tecnologia · processos · lojas'; }
+
 // ================= PERSISTENCIA (v4: dados separados em partes + cópias automáticas) =================
 var PARTE_MAX=250000, BKP_DIAS=14, _salvoNuvem={}, _sincErro=false;
 function setSync(t){ $('sync').textContent=t; }
 function loadLocal(){ try{ var r=localStorage.getItem(LS_KEY); return r?JSON.parse(r):null; }catch(e){ return null; } }
-function saveLocal(){ try{ localStorage.setItem(LS_KEY,JSON.stringify(S)); return true; }catch(e){ console.warn(e); setSync('⚠ Memória do aparelho cheia — salvando só na nuvem'); return false; } }
+function saveLocal(){ try{ localStorage.setItem(LS_KEY,JSON.stringify(juntar())); return true; }catch(e){ console.warn(e); setSync('⚠ Memória do aparelho cheia — salvando só na nuvem'); return false; } }
 function colRef(){ return db.collection('users').doc(user.uid).collection('implantacao'); }
 function bkpRef(){ return db.collection('users').doc(user.uid).collection('impl_backup'); }
 // Divide o estado: cada coleção grande vira um ou mais documentos (máx. ~250 mil caracteres cada).
@@ -558,7 +587,7 @@ function salvar(){ try{ (S.impl||[]).forEach(syncLojaSt); syncFuncs(); }catch(e)
   setSync('Salvando…'); clearTimeout(saveTimer); saveTimer=setTimeout(enviarNuvem,700);
 }
 function enviarNuvem(){
-  var docs=partesDe(S), partes={}, b=db.batch(), col=colRef(), n=0;
+  var docs=partesDe(juntar()), partes={}, b=db.batch(), col=colRef(), n=0;
   Object.keys(docs).forEach(function(id){ var k=id.replace(/^p_/,'').replace(/_\d+$/,''); partes[k]=(partes[k]||0)+1;
     if(_salvoNuvem[id]!==docs[id]){ b.set(col.doc(id),{json:docs[id]}); n++; } });
   Object.keys(_salvoNuvem).forEach(function(id){ if(!(id in docs)){ b.delete(col.doc(id)); n++; } });
@@ -574,7 +603,7 @@ function carregarNuvem(){
     return null; });
 }
 function iniciar(){
-  var l=loadLocal(); S=norm(l||seed()); if(!l) S._upd=0; saveLocal(); render();
+  var l=loadLocal(); S=norm(l||seed()); if(!l) S._upd=0; particionar(); aplicarAmb(); saveLocal(); render();
   try{ firebase.initializeApp(FB_CONFIG); auth=firebase.auth(); db=firebase.firestore(); }
   catch(e){ $('login-banner').style.display='block'; setSync('Offline'); return; }
   auth.onAuthStateChanged(function(u){
@@ -582,7 +611,7 @@ function iniciar(){
     if(!u){ $('login-banner').style.display='block'; setSync('Salvo neste aparelho'); return; }
     $('login-banner').style.display='none'; setSync('Carregando nuvem…');
     carregarNuvem().then(function(r){
-      if(r){ r=norm(r); if((r._upd||0)>=(S._upd||0)){ S=r; saveLocal(); render(); setSync('Sincronizado ✓'); if(r._migradoV4&&!Object.keys(_salvoNuvem).length) salvar(); else backupDiario(); } else salvar(); }
+      if(r){ r=norm(r); if((r._upd||0)>=(S._upd||0)){ S=r; particionar(); saveLocal(); render(); setSync('Sincronizado ✓'); if(r._migradoV4&&!Object.keys(_salvoNuvem).length) salvar(); else backupDiario(); } else salvar(); }
       else salvar();
     }).catch(function(e){ console.error(e); setSync('⚠ Erro ao ler a nuvem — usando a cópia do aparelho'); });
   });
@@ -596,7 +625,7 @@ var _bkpHoje=null;
 function backupDiario(forcar,rotulo){ if(!user) return Promise.resolve(); var id=rotulo||hojeISO(); if(!forcar&&_bkpHoje===id) return Promise.resolve();
   var col=bkpRef();
   return (forcar?Promise.resolve(false):col.doc(id+'_0').get().then(function(d){return d.exists;})).then(function(existe){ _bkpHoje=hojeISO(); if(existe) return;
-    var txt=JSON.stringify(S);
+    var txt=JSON.stringify(juntar());
     return gz(txt).then(function(o){ var n=Math.max(1,Math.ceil(o.data.length/700000)), b=db.batch();
       for(var i=0;i<n;i++) b.set(col.doc(id+'_'+i),{d:id,parte:i,total:n,gz:o.gz,tam:txt.length,data:o.data.slice(i*700000,(i+1)*700000),_ts:firebase.firestore.FieldValue.serverTimestamp()});
       return b.commit(); }).then(limparBackups); }).catch(function(e){ console.warn('backup',e); }); }
@@ -620,9 +649,9 @@ function tamanhos(){ var r=[]; Object.keys(S).forEach(function(k){ var v=S[k]; i
 var NOMES_PARTE={impl:'Implantações',demandas:'Demandas TI',hist:'Histórico das lojas',msgs:'Mensagens ao TI',pend:'Pendências',chamados:'Chamados',trein:'Treinamentos',lojas:'Lojas',links:'Links',pessoas:'Equipe',rotina:'Rotina',rotinaFeita:'Rotina (dias)',modelos:'Modelos',sistemas:'Sistemas',melhorias:'Melhorias (antigo)'};
 function kb(n){ return n<1024?n+' B':(n/1024).toFixed(n<10240?1:0)+' KB'; }
 function formDados(){
-  var t=tamanhos(), tot=JSON.stringify(S).length, prob=verificarDados(false);
+  var t=tamanhos(), tot=JSON.stringify(juntar()).length, prob=verificarDados(false);
   abre('🛡 Dados e segurança',
-    '<div class="sec">Onde seus dados estão</div><p class="meta" style="margin-bottom:8px">'+(user?'Na sua conta (nuvem, separados em '+Object.keys(partesDe(S)).length+' partes, sem limite de tamanho) e uma cópia neste aparelho.':'Só neste aparelho. Entre no ORST Hub para guardar na nuvem.')+' Total: <b>'+kb(tot)+'</b>.</p>'+
+    '<div class="sec">Onde seus dados estão</div><p class="meta" style="margin-bottom:8px">'+(user?'Na sua conta (nuvem, separados em '+Object.keys(partesDe(juntar())).length+' partes, sem limite de tamanho) e uma cópia neste aparelho.':'Só neste aparelho. Entre no ORST Hub para guardar na nuvem.')+' Total: <b>'+kb(tot)+'</b>.</p>'+
     gBarras(t.slice(0,8).map(function(x){return {nome:NOMES_PARTE[x.k]||x.k,v:x.n,txt:kb(x.n),tip:(NOMES_PARTE[x.k]||x.k)+': '+kb(x.n)};}),{titulo:'Tamanho por parte'})+
     '<div class="sec" style="margin-top:14px">Conferência dos dados</div>'+(prob.length?'<div class="nok" style="margin-bottom:6px">⚠ '+prob.length+' problema(s): '+esc(prob.slice(0,4).join('; '))+(prob.length>4?'…':'')+'</div><button class="btn sm" onclick="corrigirDados()">Corrigir automaticamente</button>':'<div class="ok">✔ Tudo certo: nenhum item repetido ou ligado a algo que não existe.</div>')+
     '<div class="sec" style="margin-top:14px">Cópias de segurança automáticas</div><p class="meta" style="margin-bottom:8px">Uma cópia por dia na nuvem, guardando os últimos '+BKP_DIAS+' dias.</p><div id="bk-list"><div class="meta">'+(user?'Carregando…':'Disponível quando estiver conectada.')+'</div></div>'+
@@ -636,7 +665,7 @@ function corrigirDados(){ var n=verificarDados(true).length; salvar(); toast(n+'
 function backupAgora(){ var r=hojeISO()+'-'+new Date().toTimeString().slice(0,5).replace(':','h'); backupDiario(true,r).then(function(){ toast('Cópia feita'); formDados(); }); }
 async function restaurarBackup(i){ var b=window._bks[i]; if(!await confirmar('Voltar seus dados para a cópia de '+b.d+'? Antes eu guardo uma cópia de como está agora.')) return;
   setSync('Restaurando…');
-  backupDiario(true,'antes-de-restaurar-'+hojeISO()).then(function(){ return lerBackup(b); }).then(function(d){ S=norm(d); cur=null; salvar(); fecha(); toast('Dados restaurados da cópia de '+b.d); })
+  backupDiario(true,'antes-de-restaurar-'+hojeISO()).then(function(){ return lerBackup(b); }).then(function(d){ S=norm(d); particionar(); cur=null; salvar(); fecha(); toast('Dados restaurados da cópia de '+b.d); })
     .catch(function(e){ console.error(e); aviso('Não consegui restaurar essa cópia: '+e.message); }); }
 
 // ================= NAVEGACAO =================
@@ -1216,9 +1245,9 @@ function copiarResumo(){
   if(ev.length) t+='\n*Próximos 7 dias*\n'+ev.map(function(e){return '• '+fmt(e.d).slice(0,5)+' — '+e.t;}).join('\n')+'\n';
   var ch=S.chamados.filter(function(x){return x.status!=='Resolvido';}); if(ch.length) t+='\n*Chamados com o TI em aberto:* '+ch.length+'\n';
   copiar(t,'Resumo copiado'); }
-function exportar(){ var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:'application/json'})); a.download='gestao-implantacao-'+hojeISO()+'.json'; a.click(); }
+function exportar(){ var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(juntar(),null,2)],{type:'application/json'})); a.download='gestao-implantacao-'+hojeISO()+'.json'; a.click(); }
 function importar(inp){ var f=inp.files[0]; if(!f) return; var r=new FileReader();
-  r.onload=async function(){ try{ var d=JSON.parse(r.result); if(!d.impl) throw 0; if(!await confirmar('Substituir todos os dados pelo backup?')) return; S=norm(d); cur=null; salvar(); toast('Backup restaurado'); }catch(e){ aviso('Arquivo inválido.'); } };
+  r.onload=async function(){ try{ var d=JSON.parse(r.result); if(!d.impl) throw 0; if(!await confirmar('Substituir todos os dados pelo backup?')) return; S=norm(d); particionar(); cur=null; salvar(); toast('Backup restaurado'); }catch(e){ aviso('Arquivo inválido.'); } };
   r.readAsText(f); inp.value=''; }
 
 // ================= FORMULARIOS =================
@@ -1512,7 +1541,7 @@ function orcsTxt(o){ return (o||[]).map(function(x){return x.n+(x.st?' - '+x.st:
 
 var DEST_NOTA=[['dem','📤 Pedido ao TI'],['chk','☑ Checklist para o TI'],['pend','🏬 Problema na loja'],['msg','💬 Mensagem enviada ao TI'],['etapa','🧩 Etapa de uma implantação'],['ok','✓ Já resolvi (arquivar)']];
 var QN='';
-var FD={esp:'trabalho',sis:'',st:'abertas',q:'',vis:'dem'};
+var FD={esp:AMB,sis:'',st:'abertas',q:'',vis:'dem'};
 function renderVis(){ var el=$('vis-seg'); if(!el) return; var np=pendAbertas(function(){return true;}).length, nd=S.demandas.filter(function(x){return (x.espaco||'trabalho')==='trabalho'&&demAberta(x);}).length;
   el.innerHTML='<button class="'+(FD.vis!=='pend'&&FD.vis!=='arq'?'s-ok':'')+'" onclick="FD.vis=\'dem\';renderVis()">📤 Pedidos ao TI'+(nd?' ('+nd+')':'')+'</button><button class="'+(FD.vis==='pend'?'s-ok':'')+'" onclick="FD.vis=\'pend\';renderVis()">🏬 Problemas nas lojas'+(np?' ('+np+')':'')+'</button>';
   var na=arquivadas().length; if(na) el.innerHTML+='<button class="'+(FD.vis==='arq'?'s-ok':'')+'" onclick="FD.vis=\'arq\';renderVis()">📦 Antigos trazidos ('+na+')</button>';
@@ -1523,9 +1552,8 @@ function renderVis(){ var el=$('vis-seg'); if(!el) return; var np=pendAbertas(fu
 function setFD(k,val){ FD[k]=val; if(k==='esp') FD.sis=''; renderDem(); }
 function renderDem(){
   var L=demEsp(), ab=L.filter(demAberta);
-  var h='<div class="row" style="margin-bottom:14px"><div class="seg" style="margin:0">'+
-    '<button class="'+(FD.esp==='trabalho'?'s-ok':'')+'" onclick="setFD(\'esp\',\'trabalho\')">💼 Trabalho</button>'+
-    '<button class="'+(FD.esp==='pessoal'?'s-ok':'')+'" onclick="setFD(\'esp\',\'pessoal\')">🏠 Projetos pessoais ORST</button></div><span class="sp"></span>'+
+  FD.esp=AMB;
+  var h='<div class="row" style="margin-bottom:14px">'+(AMB==='pessoal'?'<span class="meta">🏠 Ideias e melhorias dos seus sistemas (ORST CAFÉ, Dona, Hub…). O suporte do TI fica no ambiente 💼 Trabalho.</span>':'')+'<span class="sp"></span>'+
     '<button class="btn" onclick="formClaude()">🤖 Colar do Claude</button><button class="btn" onclick="formColarChk()">☑ Colar checklist</button><button class="btn" onclick="formColarLista()">📋 Colar lista</button><button class="btn" onclick="formColarTI()">💬 Colar resposta do TI</button>'+
     (FD.esp==='trabalho'?'<button class="btn" onclick="formColarLoja()">🏬 Colar retorno da loja</button>':'')+
     (FD.esp==='trabalho'?'<button class="btn" onclick="formTrello()">📥 Importar do Trello</button>':'')+'<button class="btn" onclick="formModelos()">📲 Modelos WhatsApp</button><button class="btn p" onclick="formDem()">+ Demanda</button></div>';
@@ -1828,7 +1856,7 @@ function importarTrello(){ var d=_tr, dest={}, n={dem:0,upd:0,lk:0,ck:0};
       if(c.due) x.prazo=String(c.due).slice(0,10); S.demandas.push(x); n.dem++; }
     atts.forEach(function(a){ if(/^https?:/.test(a.url)&&!/trello\.com/.test(a.url)) addLink(a.name||c.name,a.url,info.sistema,'do cartão “'+c.name.slice(0,40)+'”'); });
   });
-  _tr=null; FD.esp='trabalho'; FD.sis='';
+  _tr=null; FD.esp=AMB; FD.sis='';
   setTimeout(function(){ toast(n.dem+' demanda(s) nova(s), '+n.upd+' atualizada(s), '+n.ck+' itens de checklist, '+n.lk+' link(s)'); },50);
 }
 
@@ -1969,7 +1997,7 @@ function cardDemandasImpl(p){ var L=S.demandas.filter(function(x){return x.implI
     (L.length?gBarras(cont,{titulo:'Demandas por situação'})+'<div style="margin-top:8px">'+ab.concat(L.filter(function(x){return !demAberta(x);})).slice(0,12).map(function(x){
       return '<div class="li click" onclick="verDem(\''+x.id+'\')"><span class="dot" style="background:'+COR_PRIO[x.prioridade]+'"></span><span class="sp">'+esc(x.titulo)+'<div class="meta">'+esc(x.sistema)+(x.lojas?' · '+esc(x.lojas):'')+(chkResumo(x)?' · '+chkResumo(x):'')+'</div></span>'+bdDem(x.status)+'</div>'; }).join('')+(L.length>12?'<div class="meta">… e mais '+(L.length-12)+'</div>':'')+'</div>'
      :'<div class="empty">Nenhuma demanda ligada. Ligue as demandas do TI que afetam esta implantação para acompanhar tudo junto.</div>')+'</div>'; }
-function novaDemImpl(id){ var p=impl(id); FD.esp='trabalho'; formDem(null,{implId:id,sistema:sistemas('trabalho').indexOf(p.sistema)>=0?p.sistema:'',lojas:p.lojas.map(function(l){return siglaLoja(acha('lojas',l.lojaId)||{nome:''});}).join(', ')}); }
+function novaDemImpl(id){ var p=impl(id); FD.esp=AMB; formDem(null,{implId:id,sistema:sistemas('trabalho').indexOf(p.sistema)>=0?p.sistema:'',lojas:p.lojas.map(function(l){return siglaLoja(acha('lojas',l.lojaId)||{nome:''});}).join(', ')}); }
 function vincularDem(id){ var p=impl(id), L=S.demandas.filter(function(x){return (x.espaco||'trabalho')==='trabalho'&&x.implId!==id&&demAberta(x);})
     .sort(function(a,b){ return (b.sistema===p.sistema)-(a.sistema===p.sistema); });
   abre('Vincular demandas a “'+esc(p.nome)+'”','<input id="f-vq" placeholder="Filtrar…" style="width:100%;border:1px solid var(--border2);border-radius:6px;padding:7px 10px;margin-bottom:8px">'+
@@ -2429,8 +2457,8 @@ function encNota(id,dest){ if(!dest) return; var n=acha('notas',id), t=n.t, tit=
   if(dest==='ok'){ marcaNota(n,'resolvida'); salvar(); toast('Arquivada'); return; }
   if(dest==='etapa'){ formEtapaNota(n,nome); return; }
   var antes={dem:S.demandas.length,pend:S.pend.length,msg:S.msgs.length};
-  if(dest==='dem'){ FD.esp='trabalho'; formDem(null,{titulo:tit,desc:t.indexOf('\n')>0||t.length>90?t:''}); }
-  else if(dest==='chk'){ FD.esp='trabalho'; formColarChk(); $('f-tx').value=t; $('f-tx').oninput(); }
+  if(dest==='dem'){ FD.esp=AMB; formDem(null,{titulo:tit,desc:t.indexOf('\n')>0||t.length>90?t:''}); }
+  else if(dest==='chk'){ FD.esp=AMB; formColarChk(); $('f-tx').value=t; $('f-tx').oninput(); }
   else if(dest==='pend'){ formPend(); $('f-ds').value=t; }
   else if(dest==='msg'){ formMsg(); $('f-m').value=t; }
   var ok=$('m-ok'), orig=ok.onclick; ok.onclick=function(e){ var r=orig.call(this,e);
