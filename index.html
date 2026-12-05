@@ -4290,7 +4290,7 @@ goSis = function(s){
   });
   _goSisOrig(s);
   // Telemetria (painel Usabilidade): Finanças é um app; o restante conta como Hub
-  if(window.orstTelemetria){ orstTelemetria.app(s==='financas'?'financas':'hub'); if(s==='ia') orstTelemetria.evento('Assistente IA','financas'); }
+  if(window.orstTelemetria){ orstTelemetria.app(s==='financas'?'financas':s==='planner'?'planner':'hub'); if(s==='ia') orstTelemetria.evento('Assistente IA','financas'); }
 };
 // Telemetria: páginas do Finanças
 (function(){
@@ -4300,6 +4300,8 @@ goSis = function(s){
   function reg(pid){ if(window.orstTelemetria && NOMES[pid]) orstTelemetria.evento(NOMES[pid],'financas'); }
   var _fp=goFP; goFP=function(el){ var r=_fp.apply(this,arguments); try{ reg(el&&el.dataset&&el.dataset.page); }catch(e){} return r; };
   var _fpid=goFPid; goFPid=function(pid){ var r=_fpid.apply(this,arguments); try{ reg(pid); }catch(e){} return r; };
+  // Planner e Rotina: páginas medidas pelo nome do menu (automático para páginas novas)
+  if(typeof goPP==='function'){ var _pp=goPP; goPP=function(el){ var r=_pp.apply(this,arguments); try{ var sp=el&&el.querySelector&&el.querySelectorAll('span'); var nm=sp&&sp.length?sp[sp.length-1].textContent.trim():''; if(window.orstTelemetria&&nm) orstTelemetria.evento(nm.slice(0,60),'planner'); }catch(e){} return r; }; }
 })();
 
 function abrirMobSidebar(tipo){

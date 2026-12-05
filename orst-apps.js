@@ -1,7 +1,7 @@
 /*
  * Registro dos aplicativos do ecossistema ORST.
- * Para um novo produto aparecer no painel Usabilidade, adicione uma entrada aqui
- * e instale o orst-telemetria.js no app com o mesmo `id` (veja TELEMETRIA.md).
+ * Um app novo que já envia telemetria aparece SOZINHO na Usabilidade (como "novo").
+ * Para dar nome, ícone e catálogo a ele, adicione uma entrada aqui e instale o orst-telemetria.js no app com o mesmo `id` (veja TELEMETRIA.md).
  *
  * funcionalidades: catálogo do que o app oferece. Serve para o painel mostrar
  * também o que NÃO está sendo usado. Os nomes precisam ser iguais aos enviados
@@ -14,11 +14,14 @@ window.ORST_APPS = [
       'A receber', 'Investimentos', 'Visão anual', 'Patrimônio', 'Planos', 'Categorias', 'Painel admin']
   },
   {
-    id: 'implantacao', nome: 'ORST Implantação', icone: 'icon-192.png', url: 'implantacao.html',
-    funcionalidades: ['Painel', 'Implantações', 'Lojas', 'Pendências e TI', 'Treinamentos', 'Indicadores',
-      'Cadastro de implantação', 'Missões', 'Etapa concluída', 'Pendência registrada', 'Chamado TI', 'Treinamento registrado',
-      'Registro de atividade', 'Histórico da loja', 'Relatório da loja', 'Avaliação pós-implantação', 'Conclusão de implantação',
-      'Resumo WhatsApp', 'Backup']
+    // Funcionalidades AUTOMÁTICAS: a Usabilidade lê o próprio implantacao.html (orst-funcoes.js),
+    // então toda aba ou botão novo entra sozinho. A lista abaixo é só o mínimo garantido.
+    id: 'implantacao', nome: 'Gestão de Implantação e TI', icone: 'icon-192.png', url: 'implantacao.html', fonte: 'implantacao.html',
+    funcionalidades: ['Painel', 'Implantações', 'Lojas', 'TI e pendências', 'Treinamentos', 'Indicadores']
+  },
+  {
+    id: 'planner', nome: 'Planner e Rotina', icone: 'icon-192.png', url: 'index.html', fonte: 'index.html', paginas: 'pl-',
+    funcionalidades: ['Dashboard', 'Agenda', 'Hábitos', 'Metas', 'Alimentação', 'Sono', 'Treino', 'Evolução']
   },
   {
     id: 'cafe', nome: 'ORST CAFÉ', icone: 'app-cafe.png', url: 'https://orst-cafe.web.app',

@@ -415,6 +415,7 @@ details.tb table{margin-top:6px}
 <div id="tip" role="tooltip"></div>
 
 <script src="orst-telemetria.js" data-app="implantacao"></script>
+<script src="orst-funcoes.js"></script>
 <script>window.ORST_INSTALAR={nome:'ORST Hub',icone:'icon-192.png',cor:'#0d2d4f',fundo:'#f5f0e8',chave:'orst-hub'}</script>
 <script src="orst-instalar.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -2062,16 +2063,16 @@ function formPessoa(id){
 }
 document.addEventListener('keydown',function(e){ if(e.key==='Escape') fecha(); });
 // ================= TELEMETRIA (painel Usabilidade do Hub) =================
+// Automático (orst-funcoes.js): toda aba e todo botão com onclick/onchange é medido pelo nome da
+// função no código — função nova entra sozinha na Usabilidade, sem cadastro. Nunca envia textos ou nomes.
 (function(){
-  if(!window.orstTelemetria) return;
-  var ABAS={painel:'Painel',impl:'Implantações',lojas:'Lojas',pend:'TI e pendências',trein:'Treinamentos',ind:'Indicadores',melh:'TI e pendências',agenda:'Agenda',links:'Links',diario:'Checklist diário'};
-  var _ir=irAba; irAba=function(p){ var r=_ir.apply(this,arguments); if(ABAS[p]) orstTelemetria.evento(ABAS[p]); return r; };
-  // Ações: registradas ao abrir o formulário/usar a função
-  var ACOES={formImpl:'Cadastro de implantação',formMissao:'Missões',togEtapa:'Etapa concluída',formPend:'Pendência registrada',
-    formChamado:'Chamado TI',formTrein:'Treinamento registrado',formAtividade:'Registro de atividade',abrirLoja:'Histórico da loja',
-    copiarRelLoja:'Relatório da loja',setAval:'Avaliação pós-implantação',concluir:'Conclusão de implantação',copiarResumo:'Resumo WhatsApp',exportar:'Backup'};
-  Object.keys(ACOES).forEach(function(fn){ var orig=window[fn]; if(typeof orig!=='function') return;
-    window[fn]=function(){ var r=orig.apply(this,arguments); try{ orstTelemetria.evento(ACOES[fn]); }catch(e){} return r; }; });
+  if(!window.orstTelemetria||!window.ORST_FUNCOES) return;
+  var F=ORST_FUNCOES;
+  var _ir=irAba; irAba=function(p){ var r=_ir.apply(this,arguments); try{ orstTelemetria.evento(F.ABAS[p]||p); }catch(e){} return r; };
+  function medir(e,attr){ try{ var el=e.target&&e.target.closest&&e.target.closest('['+attr+']'); if(!el) return;
+    var fn=F.funcaoDe(el.getAttribute(attr)); if(fn&&typeof window[fn]==='function') orstTelemetria.evento(F.nome(fn)); }catch(x){} }
+  document.addEventListener('click',function(e){ medir(e,'onclick'); },true);
+  document.addEventListener('change',function(e){ medir(e,'onchange'); },true);
   orstTelemetria.evento('Painel');
 })();
 iniciar();

@@ -157,6 +157,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 <div class="tip" id="tip"></div>
 
 <script src="orst-apps.js"></script>
+<script src="orst-funcoes.js"></script>
 <script src="orst-telemetria.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -191,7 +192,7 @@ function iniciar(){
     if(!u){ bloquear('<div class="aviso">Entre no <a href="index.html">ORST Hub</a> com a conta de administradora para ver a Usabilidade.</div>'); $('st').textContent='Não conectada'; return; }
     db.collection('users').doc(u.uid).get().then(function(d){
       if(!d.exists || d.data().role!=='admin'){ bloquear('<div class="aviso">Esta área é restrita a administradores do ORST Hub.</div>'); $('st').textContent='Acesso restrito'; return; }
-      $('bloqueio').innerHTML=''; $('conteudo').style.display='block'; carregar();
+      $('bloqueio').innerHTML=''; $('conteudo').style.display='block'; autoCatalogo().then(carregar,carregar);
     }).catch(function(){ bloquear('<div class="aviso">Não foi possível verificar seu acesso. Tente novamente.</div>'); });
   });
 }
@@ -256,6 +257,26 @@ function verificarIntegracao(){
       .catch(function(e){ console.warn('Integração '+a.id+':', e); });  // não derruba a página
   }));
 }
+// ============ CATÁLOGO AUTOMÁTICO ============
+// Apps com `fonte` em orst-apps.js: a lista de funcionalidades é lida do próprio código do app
+// (orst-funcoes.js). Função ou aba nova entra sozinha, junto com o mínimo cadastrado.
+var CAT_OK=false;
+function autoCatalogo(){
+  if(CAT_OK||!window.ORST_FUNCOES) return Promise.resolve();
+  var cache={};
+  return Promise.all(APPS.filter(function(a){return a.fonte;}).map(function(a){
+    var p=cache[a.fonte]||(cache[a.fonte]=fetch(a.fonte,{cache:'no-cache'}).then(function(r){return r.ok?r.text():'';}));
+    return p.then(function(src){ if(!src) return;
+      var auto=a.paginas? ORST_FUNCOES.paginas(src,a.paginas) : ORST_FUNCOES.catalogo(src);
+      var base=a.funcionalidades||[]; a.funcionalidades=base.concat(auto.filter(function(f){return base.indexOf(f)<0;})); a.auto=auto.length;
+    }).catch(function(e){ console.warn('Catálogo '+a.id+':',e); });
+  })).then(function(){ CAT_OK=true; });
+}
+// App que envia telemetria mas ainda não está em orst-apps.js entra sozinho na lista
+function descobrirApps(arr){
+  arr.forEach(function(x){ if(!x.app||x.app==='hub'||IDS.indexOf(x.app)>=0) return;
+    APPS.push({id:x.app,nome:'Novo app: '+x.app,icone:'icon-192.png',url:'#',funcionalidades:[],novo:true}); IDS.push(x.app); });
+}
 function carregar(){
   var p=periodo(); if(!p) return;
   $('st').textContent='Carregando…';
@@ -264,6 +285,7 @@ function carregar(){
     truncado=all.length>=LIMITE;
     // um evento recebido no período também confirma a integração do app
     all.forEach(function(x){ INTEG[x.app]=true; });
+    descobrirApps(all);
     E=all.filter(function(x){return x.t>=p.ini;}); EP=all.filter(function(x){return x.t<p.ini;});
     $('conteudo').style.display='block'; $('bloqueio').innerHTML='';
     $('st').textContent='Atualizado '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
@@ -272,7 +294,7 @@ function carregar(){
 }
 
 // ============ METRICAS ============
-// só apps cadastrados em orst-apps.js entram nos números (eventos de teste ou de apps desconhecidos são ignorados)
+// apps cadastrados em orst-apps.js + apps novos descobertos automaticamente pelos eventos
 var IDS=APPS.map(function(a){return a.id;});
 function filtro(arr,app){ return arr.filter(function(x){ return app? x.app===app : IDS.indexOf(x.app)>=0; }); }
 function metricas(ev,evAnt){
@@ -344,6 +366,7 @@ function renderApps(){
   var a=APPS.find(function(x){return x.id===curApp;}), ev=filtro(E,a.id), m=metricas(ev,filtro(EP,a.id)), fs=funcs(ev);
   var h='<div style="margin-bottom:12px"><button class="btn sm" onclick="curApp=null;renderApps()">← Todos os aplicativos</button></div>'+
     '<div class="ph"><div class="ttl-app"><img src="'+a.icone+'" alt=""><div><h2>'+esc(a.nome)+'</h2><p>'+statusApp(a.id,m)+' <a href="'+a.url+'" target="_blank" rel="noopener" style="font-size:12px;color:var(--ink3)">abrir app ↗</a></p></div></div></div>';
+  h+='<p class="meta" style="margin:-4px 0 12px">'+nf((a.funcionalidades||[]).length)+' funcionalidades no catálogo'+(a.auto?' · lista automática, lida do próprio app (função nova entra sozinha)':'')+(a.novo?' · app descoberto automaticamente pelos eventos; cadastre em orst-apps.js para dar nome e ícone':'')+'</p>';
   if(!INTEG[a.id]){
     el.innerHTML=h+'<div class="aviso">Este aplicativo ainda não enviou nenhum evento. Ele aparece com dados assim que a versão com o <code>orst-telemetria.js</code> for publicada e alguém usar o app.</div>'; return;
   }

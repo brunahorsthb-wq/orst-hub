@@ -71,6 +71,15 @@ Sem isso, os apps não conseguem gravar e o painel mostra o aviso de configuraç
 | ---------------- | ------------- | ------------------------------------------------------------------------ |
 | ORST Hub         | `hub`         | `index.html` (cliques nos cards)                                         |
 | ORST Finanças    | `financas`    | `index.html` (entrada no sistema, páginas, login, assistente IA)         |
-| ORST Implantação | `implantacao` | `implantacao.html` (abas e ações principais)                             |
+| Gestão de Implantação e TI | `implantacao` | `implantacao.html` — **automático**: toda aba e todo botão (`onclick`/`onchange`) é medido pelo nome da função, e a Usabilidade lê o catálogo do próprio arquivo (`orst-funcoes.js`) |
+| Planner e Rotina | `planner` | `index.html` (páginas do menu; catálogo lido automaticamente dos itens `pl-`) |
 | ORST CAFÉ        | `cafe`        | repositório orst-cafe: `index.html` + `src/services/analytics.ts`        |
 | ORST Dona        | `dona`        | repositório orst-dona: `index.html`                                      |
+
+## Automático (desde a v63 do Hub)
+
+- **Funções novas no app de Implantação/TI:** não precisa cadastrar. Qualquer botão novo com `onclick="minhaFuncao(...)"`
+  é medido e aparece na Usabilidade (inclusive em "Não usadas"). Para um nome bonito em português, acrescente a
+  função em `NOMES` no `orst-funcoes.js`; sem isso, o nome é gerado a partir do código.
+- **Apps novos:** um app que já envia eventos aparece sozinho na Usabilidade como "Novo app". Cadastre em
+  `orst-apps.js` para dar nome, ícone e catálogo.
