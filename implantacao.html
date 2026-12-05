@@ -816,7 +816,8 @@ function renderPainel(){
   $('pn-pend').innerHTML=crit.length? crit.map(function(x){return '<div class="li">'+bd(x.prioridade)+'<div class="sp">'+esc(x.desc)+'<div class="meta">'+esc(nomeImpl(x.implId))+' · '+esc(nomeLoja(x.lojaId))+'</div></div>'+bd(x.status)+'</div>';}).join('') : '<div class="empty">Nenhuma pendência crítica ou alta.</div>';
 }
 
-var FMI={}, MOPEN={}, VF={};
+var FMI={}, MOPEN={}, VF={}, FIMP=(function(){ try{ return localStorage.getItem('orst_fimp')||'and'; }catch(e){ return 'and'; } })();
+function setFIMP(k){ FIMP=k; try{ localStorage.setItem('orst_fimp',k); }catch(e){} renderImpl(); }
 var SECF=[
   ['ficha','lojas','part','missoes','midia','ondas','crono','result','riscos','antigos'],          // Planejamento
   ['testes','trein','part','midia','dem','lojas','riscos','adocao'],    // Testes e treinamento
@@ -836,13 +837,15 @@ function renderImpl0(){
   if(cur && !impl(cur)) cur=null;
   if(!cur){
     el.innerHTML='<div class="ph"><div><h2>Implantações</h2><p>Projetos maiores (sistemas, processos, melhorias). Cada uma tem missões, e cada missão tem etapas.</p></div><div class="row"><button class="btn" onclick="abrirTpls()">📐 Modelos</button><button class="btn p" onclick="formImpl()">+ Nova implantação</button></div></div>'+
-      '<div class="grid3">'+(S.impl.map(function(p){ var s=stats(p);
+      (function(){ var nA=S.impl.filter(function(p){return !p.concluida;}).length, nC=S.impl.length-nA;
+        return '<div class="seg" id="imp-seg" style="margin:0 0 14px">'+[['and','Em andamento ('+nA+')'],['conc','✓ Concluídas ('+nC+')'],['tudo','Todas ('+S.impl.length+')']].map(function(o){return '<button class="'+(FIMP===o[0]?'s-ok':'')+'" onclick="setFIMP(\''+o[0]+'\')">'+o[1]+'</button>';}).join('')+'</div>'; })()+
+      '<div class="grid3">'+(S.impl.filter(function(p){ return FIMP==='tudo'||(FIMP==='conc')===!!p.concluida; }).sort(function(a,b){ return FIMP==='conc'?((b.conclusao||'')<(a.conclusao||'')?-1:1):0; }).map(function(p){ var s=stats(p);
         return '<div class="card pc" onclick="abrir(\''+p.id+'\')"><div class="row"><span class="meta">'+esc(p.tipo)+(p.sistema?' · '+esc(p.sistema):'')+'</span><span class="sp"></span>'+bd(situacao(p))+'</div>'+
         '<h3 style="margin-top:8px;font-family:var(--fs);font-size:22px;font-weight:500">'+esc(p.nome)+'</h3><p class="meta" style="margin-top:4px;min-height:32px">'+esc(p.objetivo)+'</p>'+
         '<div class="bar"><i style="width:'+s.pct+'%"></i></div><div class="row meta"><span>'+s.misOk+'/'+s.mis+' missões · '+s.pct+'% das etapas</span><span class="sp"></span><span>'+p.lojas.length+' loja(s) · '+s.abertas+' pend.</span></div>'+
         '<div class="row" style="margin-top:10px" onclick="event.stopPropagation()">'+(p.concluida?'<span class="meta" style="color:var(--st-good)">✓ Concluída'+(p.conclusao?' em '+fmt(p.conclusao):'')+'</span><span class="sp"></span><button class="btn sm" onclick="reabrir(\''+p.id+'\')">Reabrir</button>':
           '<span class="sp"></span><button class="btn sm p" onclick="'+(p.modo==='simples'?'concluirRapida':'concluir')+'(\''+p.id+'\')">✓ Concluir</button>')+'</div></div>';
-      }).join('')||'<div class="card empty">Nenhuma implantação.</div>')+'</div>';
+      }).join('')||'<div class="card empty">'+(FIMP==='conc'?'Nenhuma implantação concluída ainda. Use “✓ Concluir” no cartão quando terminar uma.':FIMP==='and'?'Nenhuma implantação em andamento.':'Nenhuma implantação.')+'</div>')+'</div>';
     return;
   }
   var p=impl(cur), s=stats(p), id=p.id, fi=FASES.indexOf(p.fase);
