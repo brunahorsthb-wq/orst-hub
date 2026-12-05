@@ -1174,7 +1174,16 @@ async function apagarCham(id){ if(!await confirmar('Excluir este chamado?')) ret
 async function apagarImpl(id){ var n=S.pend.filter(function(x){return x.implId===id;}).length+S.trein.filter(function(x){return x.implId===id;}).length+S.chamados.filter(function(x){return x.implId===id;}).length;
   if(!await confirmar('Excluir esta implantação?'+(n?' Os '+n+' registro(s) de treinamento, pendência e chamado dela ficarão sem implantação.':''))) return;
   S.impl=S.impl.filter(function(x){return x.id!==id;}); cur=null; salvar(); }
-function apagarLoja(id){ if(S.impl.some(function(p){return p.lojas.some(function(l){return l.lojaId===id;});})){ aviso('Essa loja está vinculada a implantações. Desvincule antes de excluir.'); return; } apagar('lojas',id); }
+async function apagarLoja(id){ var l=acha('lojas',id); if(!l) return;
+  var I=S.impl.filter(function(p){return p.lojas.some(function(x){return x.lojaId===id;})||(p.part||[]).some(function(a){return a.lojaId===id;});}), np=0;
+  S.impl.forEach(function(p){ (p.part||[]).forEach(function(a){ if(a.lojaId===id) np++; }); });
+  if(!await confirmar('Excluir “'+l.nome+'”?'+(I.length?'\n\nEla está em '+I.length+' implantação(ões): '+I.map(function(p){return p.nome;}).join(', ')+'. Ela sai de todas.':'')+(np?'\n\n'+np+' pessoa(s) ligada(s) a ela ficam sem loja; o nome da loja fica junto do nome dela (ex.: “José (Preto)”), e se a mesma pessoa estiver em outra loja, as duas viram uma só.':''))) return;
+  var ap=l.nome, junta=function(n){ return nrm(n).indexOf(nrm(ap))>=0?n:n+' ('+ap+')'; };
+  S.impl.forEach(function(p){ var tinha=p.lojas.some(function(x){return x.lojaId===id;}); p.lojas=p.lojas.filter(function(x){return x.lojaId!==id;});
+    (p.part||[]).forEach(function(a){ if(a.lojaId===id){ a.nome=junta(a.nome); a.lojaId=''; } }); if(tinha) hist(p,'Loja/setor “'+ap+'” excluído e tirado da implantação',{tipo:'Observação'}); });
+  funcs().forEach(function(x){ if(x.lojaId===id){ x.nome=junta(x.nome); x.lojaId=''; } });
+  S.trein.forEach(function(t){ if(t.lojaId===id) t.lojaId=''; }); S.pend.forEach(function(x){ if(x.lojaId===id) x.lojaId=''; });
+  S.lojas=S.lojas.filter(function(x){return x.id!==id;}); if(curLoja===id) curLoja=null; salvar(); toast('“'+ap+'” excluída'); }
 function copiar(txt,msg){ (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(function(){toast(msg||'Copiado!');}).catch(function(){ prompt('Copie o texto:',txt); }); }
 function copiarCham(id){ var c=acha('chamados',id), x=c.pendId?acha('pend',c.pendId):null;
   copiar('*Chamado TI — '+c.titulo+'* ('+c.prioridade+')\nImplantação: '+nomeImpl(c.implId)+'\nLoja: '+nomeLoja(c.lojaId)+(x&&x.tela?'\nTela: '+x.tela:'')+(x&&x.quem?'\nRelatado por: '+x.quem:'')+'\nData: '+fmt(c.enviadoEm)+'\n\n'+(c.desc||(x?x.desc:'')),'Chamado copiado'); }
