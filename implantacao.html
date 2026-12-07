@@ -454,7 +454,7 @@ var COR={'Ideia':'b-gray','Planejada':'b-blue','Em andamento':'b-amber','Feita':
   'Crítica':'b-red','Alta':'b-amber','Média':'b-blue','Baixa':'b-gray','Concluída':'b-green','Ativa':'b-blue',
   'Problema':'b-red','Decisão':'b-purple','Chamado TI':'b-amber','Visita':'b-blue','Reunião':'b-blue','Configuração':'b-purple','Acompanhamento':'b-purple','Etapa':'b-green','Missão':'b-green','Status':'b-gray','Resultado':'b-green','Observação':'b-gray'};
 // Avaliação pós-implantação: [chave, pergunta, resposta esperada]
-var TIPOS_ATV=['Visita','Reunião','Comentário','Decisão','Prazo','Configuração','Treinamento','Acompanhamento','Problema','Chamado TI','Etapa','Missão','Status','Resultado','Observação'];
+var TIPOS_ATV=['Visita','Reunião','Comentário','Retorno TI','Decisão','Prazo','Configuração','Treinamento','Acompanhamento','Problema','Chamado TI','Etapa','Missão','Status','Resultado','Observação'];
 var AVAL=[['processo','O processo está funcionando?','Sim'],['uso','Os funcionários estão utilizando corretamente?','Sim'],
   ['gerentes','Os gerentes estão acompanhando?','Sim'],['dificuldades','Existem dificuldades recorrentes?','Não'],['resultado','A implantação trouxe o resultado esperado?','Sim']];
 
@@ -900,6 +900,7 @@ function renderImpl0(){
   // Ciclo
   if(p.modo==='simples'&&vf!==-1){ el.innerHTML=h+safe('Rápida',function(){return cardRapida(p);})+safe('Fotos',function(){return cardMidia(p);}); return; }
   h+=safe('Ciclo',function(){return cicloGuia(p,vf);});
+  h+=safe('Comentários',function(){return cardComent(p);});
   // Ficha + indicadores
   if(V('ficha')) h+='<div class="grid2"><div class="card"><div class="sec">Ficha da implantação<span class="sp"></span><button class="btn sm" onclick="formImpl(\''+id+'\')">Editar</button></div><dl class="ficha">'+
     '<dt>Objetivo</dt><dd>'+(esc(p.objetivo)||'<span class="meta">Defina o que queremos melhorar</span>')+'</dd>'+
@@ -988,8 +989,9 @@ function pendLinha(x){
   return '<div class="li" style="align-items:flex-start">'+bd(x.prioridade)+'<div class="sp"><b>'+(x.tipo==='Sugestão'?'💡 ':'')+esc(x.tipo)+(x.tela?' · '+esc(x.tela):'')+'</b> — '+esc(x.desc)+
     '<div class="meta">'+esc(nomeImpl(x.implId))+' · '+esc(nomeLoja(x.lojaId))+' · '+fmt(x.data)+(x.quem?' · '+esc(x.quem):'')+' · '+idade+'</div>'+
     (ch?'<div class="meta">Chamado TI'+(ch.numero?' nº '+esc(ch.numero):'')+': '+esc(ch.status)+(ch.retorno?' — '+esc(ch.retorno):'')+'</div>':'')+
+    (x.retornos||[]).map(function(r){ return '<div class="note" style="margin-top:6px;padding:6px 9px"><b>💬 Retorno do TI · '+fmt(r.d)+'</b><button class="x" style="float:right" title="Apagar retorno" onclick="rmRetPend(\''+x.id+'\',\''+r.id+'\')">×</button><div style="white-space:pre-wrap">'+esc(r.txt)+'</div></div>'; }).join('')+
     thumbs(midias().filter(function(m){return m.pendId===x.id||(x.midia||[]).indexOf(m.id)>=0;}),true)+
-    '<div class="row" style="margin-top:6px">'+(x.implId?'<button class="btn sm" title="Anexar foto ou arquivo" onclick="formMidia(\''+x.implId+'\',\'\',\''+x.id+'\')">📎</button>':'')+
+    '<div class="row" style="margin-top:6px"><button class="btn sm" title="Colar a resposta do TI nesta pendência" onclick="formRetPend(\''+x.id+'\')">💬 Retorno do TI</button>'+(x.implId?'<button class="btn sm" title="Anexar foto ou arquivo" onclick="formMidia(\''+x.implId+'\',\'\',\''+x.id+'\')">📎</button>':'')+
     (x.status==='Aberta'?'<button class="btn sm" onclick="formChamado(null,\''+x.id+'\')">Encaminhar ao TI</button><button class="btn sm" onclick="resolverPend(\''+x.id+'\')">Resolvida</button>':'')+
     (x.status==='Resolvida'?'<button class="btn sm" onclick="reabrirPend(\''+x.id+'\')">Reabrir</button>':'')+
     '<button class="btn sm" onclick="formPend(\''+x.id+'\')">Editar</button><button class="x" onclick="apagarPend(\''+x.id+'\')">×</button></div></div>'+bd(x.status)+'</div>';
@@ -2007,7 +2009,7 @@ function vincularDem(id){ var p=impl(id), L=S.demandas.filter(function(x){return
   $('f-vq').oninput=function(){ var q=this.value.toLowerCase(); document.querySelectorAll('#f-vl label').forEach(function(l){ l.style.display=l.getAttribute('data-q').indexOf(q)>=0?'':'none'; }); }; }
 
 // ================= LINHA DO TEMPO =================
-var CAT_TL={feito:['Etapa','Missão','Configuração','Treinamento','Visita','Reunião','Acompanhamento','Resultado'],prob:['Problema','Chamado TI'],dec:['Decisão','Status'],ti:['TI','Loja','Usuário','Eu','Situação']};
+var CAT_TL={feito:['Etapa','Missão','Configuração','Treinamento','Visita','Reunião','Acompanhamento','Resultado'],prob:['Problema','Chamado TI'],dec:['Decisão','Status'],ti:['TI','Loja','Usuário','Eu','Situação','Retorno TI']};
 var FTL={};
 function eventosImpl(p){ var ev=histDe(function(h){return h.implId===p.id;}).map(function(h){return {d:h.d,tipo:h.tipo,txt:h.txt,autor:h.autor,lojaId:h.lojaId,h:h};});
   S.demandas.filter(function(x){return x.implId===p.id;}).forEach(function(x){ (x.hist||[]).forEach(function(e){ ev.push({d:e.d,tipo:e.tipo,txt:(e.tipo==='Situação'?'Demanda “'+x.titulo+'” → '+e.txt:'['+x.titulo+'] '+e.txt),autor:e.tipo==='Eu'||e.tipo==='Situação'?(S.eu||''):e.tipo,dem:x.id}); }); });
@@ -2986,13 +2988,7 @@ function cardRapida(p){ var id=p.id, q="'"+id+"'", T=tarefasRap(p), outras=taref
     '<div class="row" style="margin-top:8px"><textarea id="nt-'+id+'" rows="1" placeholder="Nova tarefa (pode colar várias, uma por linha)" style="flex:1;min-width:160px;min-height:34px;border:1px solid var(--border2);border-radius:8px;padding:6px 9px;resize:vertical" onkeydown="if(event.key===\'Enter\'&&!event.shiftKey){event.preventDefault();addTarefa('+q+');}"></textarea>'+
     '<input id="ntd-'+id+'" type="date" class="mini-s" title="Prazo (opcional)"><button class="btn sm p" onclick="addTarefa('+q+')">+ Tarefa</button></div>'+(outras>0?'<p class="meta" style="margin-top:6px">'+outras+' etapa(s) das missões antigas estão guardadas em “Ver tudo”.</p>':'')+'</div>';
   h+=cardPart(p);
-  var CM=histDe(function(x){return x.implId===id&&(x.tipo==='Comentário'||x.tipo==='Decisão');}).map(function(x){return {d:x.d,c:x};})
-    .concat(S.pend.filter(function(x){return x.implId===id;}).map(function(x){return {d:x.data,pd:x};})).sort(function(a,b){return a.d<b.d?1:-1;});
-  h+='<div class="card"><div class="sec">Comentários e sugestões'+(CM.length?' ('+CM.length+')':'')+'</div>'+
-    '<div class="row" style="margin-bottom:8px;align-items:flex-start"><textarea id="cm-'+id+'" rows="2" placeholder="Ex.: Preto pediu para deixar o desconto para janeiro, depois de testar." style="flex:1;min-width:160px;border:1px solid var(--border2);border-radius:8px;padding:6px 9px"></textarea>'+
-    '<div style="display:flex;flex-direction:column;gap:6px"><select id="cmq-'+id+'" class="mini-s" style="max-width:150px"><option value="">Comentário meu</option>'+opts(P.map(function(a){return [a.id,'💡 de '+a.nome];}),'')+'</select><button class="btn sm p" onclick="comentar('+q+')">Registrar</button></div></div>'+
-    (P.length?'':'<p class="meta" style="margin:-4px 0 8px">Cadastre as pessoas para registrar a sugestão no nome de cada uma.</p>')+
-    CM.slice(0,10).map(function(x){ return x.pd?pendLinha(x.pd):'<div class="log"><b>'+fmt(x.d)+' · '+esc(x.c.tipo)+'</b><span style="white-space:pre-wrap">'+esc(x.c.txt)+'</span></div>'; }).join('')+(CM.length>10?'<div class="meta">+ '+(CM.length-10)+' em “Ver tudo”</div>':'')+'</div>';
+  h+=cardComent(p,true);
   var falta=(T.length-ok)+(P.length-pt);
   h+='<div class="card"><div class="row" style="gap:6px">'+(p.concluida
       ?'<span class="ok" style="font-size:13px">✓ Concluída em '+fmt(p.conclusao)+'</span><span class="sp"></span><button class="btn sm" onclick="reabrir('+q+')">Reabrir</button>'
@@ -3007,7 +3003,37 @@ async function concluirRapida(id){ var p=impl(id), T=tarefasRap(p).filter(functi
   histLojas(p,f.length?'Repasse concluído com ressalvas: '+f.join('; ')+'.':'Repasse concluído.'); salvar(); toast('Repasse concluído!'); }
 function comentar(id){ var t=v('cm-'+id); if(!t) return; var p=impl(id), aid=v('cmq-'+id), a=aid&&(p.part||[]).find(function(x){return x.id===aid;});
   if(a){ S.pend.push({id:uid(),data:hojeISO(),implId:id,lojaId:a.lojaId||'',tipo:'Sugestão',prioridade:'Média',tela:'',quem:a.nome,partId:a.id,desc:t,status:'Aberta',chamadoId:'',resolvidaEm:''}); hist(p,'Sugestão de '+a.nome+': '+t,{tipo:'Observação',lojaId:a.lojaId||''}); toast('Sugestão de '+a.nome+' registrada'); }
+  else if(aid==='__ti'){ hist(p,t,{tipo:'Retorno TI'}); toast('Retorno do TI registrado'); }
   else { hist(p,t,{tipo:'Comentário'}); toast('Comentário registrado'); } salvar(); }
+// ===== Comentários (como no Trello) — nos dois modos =====
+var TIPOS_CM=['Comentário','Decisão','Retorno TI'], CMV={};
+function cardComent(p,todasPend){ var id=p.id, q="'"+id+"'", P=p.part||[];
+  var CM=histDe(function(x){return x.implId===id&&TIPOS_CM.indexOf(x.tipo)>=0;}).map(function(x){return {d:x.d,c:x};})
+    .concat(S.pend.filter(function(x){return x.implId===id&&(todasPend||x.tipo==='Sugestão');}).map(function(x){return {d:x.data,pd:x};})).sort(function(a,b){return a.d<b.d?1:a.d>b.d?-1:0;});
+  var max=CMV[id]?CM.length:10;
+  return '<div class="card"><div class="sec">💬 Comentários'+(CM.length?' ('+CM.length+')':'')+'</div>'+
+    '<div class="row" style="margin-bottom:8px;align-items:flex-start"><textarea id="cm-'+id+'" rows="2" placeholder="Escreva um comentário… (ou cole aqui o retorno do TI)" style="flex:1;min-width:160px;border:1px solid var(--border2);border-radius:8px;padding:6px 9px"></textarea>'+
+    '<div style="display:flex;flex-direction:column;gap:6px"><select id="cmq-'+id+'" class="mini-s" style="max-width:170px"><option value="">Comentário meu</option><option value="__ti">💬 Retorno do TI</option>'+opts(P.map(function(a){return [a.id,'💡 Sugestão de '+a.nome];}),'')+'</select><button class="btn sm p" onclick="comentar('+q+')">Registrar</button></div></div>'+
+    (CM.length?CM.slice(0,max).map(function(x){ return x.pd?pendLinha(x.pd):cmLinha(x.c); }).join(''):'<div class="meta">Nenhum comentário ainda. Use para anotar combinados, conversas e o retorno do TI.</div>')+
+    (CM.length>10?'<div class="row" style="margin-top:6px"><button class="btn sm" onclick="CMV[\''+id+'\']=!CMV[\''+id+'\'];renderImpl()">'+(CMV[id]?'Mostrar só os 10 mais recentes':'Ver todos os '+CM.length+' comentários')+'</button></div>':'')+'</div>'; }
+function cmLinha(h){ var ic=h.tipo==='Retorno TI'?'💬 ':h.tipo==='Decisão'?'🚦 ':'';
+  return '<div class="log" style="display:flex;gap:8px;align-items:flex-start"><div style="flex:1;min-width:0"><b>'+fmt(h.d)+' · '+ic+esc(h.tipo)+(h.autor?' · '+esc(h.autor):'')+'</b><span style="white-space:pre-wrap">'+esc(h.txt)+'</span></div>'+
+    '<div style="white-space:nowrap"><button class="x" title="Editar comentário" onclick="formComent(\''+h.id+'\')">✎</button><button class="x" title="Apagar comentário" onclick="apagar(\'hist\',\''+h.id+'\')">×</button></div></div>'; }
+function formComent(hid){ var h=acha('hist',hid); if(!h) return;
+  abre('Editar comentário','<div class="f2">'+campo('Data',inp('f-cd',h.d,'date'))+campo('Tipo',sel('f-ct',opts(TIPOS_CM.indexOf(h.tipo)>=0?TIPOS_CM:TIPOS_CM.concat([h.tipo]),h.tipo)))+'</div>'+campo('Comentário',ta('f-cx',h.txt)),
+    function(){ if(!v('f-cx')){ aviso('Escreva o comentário.'); return false; } h.txt=v('f-cx'); h.d=v('f-cd')||h.d; h.tipo=v('f-ct'); }); }
+// ===== Retorno do TI direto na pendência =====
+function formRetPend(id){ var x=acha('pend',id); if(!x) return; var ch=x.chamadoId?acha('chamados',x.chamadoId):null;
+  abre('💬 Colar retorno do TI','<p class="note" style="margin-bottom:12px"><b>'+esc(x.tipo)+'</b> — '+esc(x.desc)+'</p>'+
+    campo('Retorno do TI (cole a mensagem)',ta('f-rt',''))+campo('Data',inp('f-rd',hojeISO(),'date'))+
+    (x.status!=='Resolvida'?'<label class="chk" style="border:none"><input type="checkbox" id="f-rr"><span class="t">O TI resolveu: marcar a pendência como resolvida</span></label>':''),
+    function(){ var t=v('f-rt'); if(!t){ aviso('Cole o retorno do TI.'); return false; } var d=v('f-rd')||hojeISO();
+      x.retornos=x.retornos||[]; x.retornos.push({id:uid(),d:d,txt:t});
+      if(ch){ ch.retorno=t; }
+      hist(impl(x.implId),'Retorno do TI sobre “'+x.desc.slice(0,80)+'”: '+t,{tipo:'Retorno TI',lojaId:x.lojaId,d:d,implId:x.implId});
+      if($('f-rr')&&$('f-rr').checked){ x.status='Resolvida'; x.resolvidaEm=d; if(ch){ ch.status='Resolvido'; ch.resolvidoEm=d; } }
+      toast('Retorno do TI registrado'); }); }
+async function rmRetPend(id,rid){ var x=acha('pend',id); if(!x||!await confirmar('Apagar este retorno?')) return; x.retornos=(x.retornos||[]).filter(function(r){return r.id!==rid;}); salvar(); }
 
 // ===== Fotos e arquivos (mídia) =====
 var MID_CACHE={}, MID_MAX=5*1024*1024, MID_PARTE=700000;
