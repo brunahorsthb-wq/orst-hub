@@ -482,6 +482,8 @@ function media(a){ return a.length? Math.round(a.reduce(function(x,y){return x+y
 
 // ================= MODELO =================
 function etapas(lista){ return lista.map(function(e){ return typeof e==='string'?{id:uid(),t:e,ok:false,data:''}:{id:uid(),t:e[0],ok:!!e[1],data:e[2]||''}; }); }
+// ativas primeiro (na ordem em que foram criadas), concluídas no final
+function missoesOrd(p){ return p.missoes.filter(function(m){return !m.feita;}).concat(p.missoes.filter(function(m){return m.feita;})); }
 function novaMissao(d){ return Object.assign({id:uid(),titulo:'',resultado:'',prazo:'',resp:'',lojaId:'',feita:false,etapas:[]},d); }
 function novaImpl(d){
   var p=Object.assign({id:uid(),nome:'',tipo:'Sistema',sistema:'',resp:'',objetivo:'',fase:'Planejamento',pausada:false,concluida:false,inicio:'',prazo:'',conclusao:'',
@@ -926,10 +928,11 @@ function renderImpl0(){
   var ljM=p.lojas.filter(function(l){return p.missoes.some(function(m){return m.lojaId===l.lojaId;});});
   if(V('missoes')) h+='<div class="card"><div class="sec">Missões<span class="sp"></span>'+(ljM.length>1?'<select class="mini-s" onchange="FMI[\''+id+'\']=this.value;renderImpl()"><option value="">Todas as lojas</option>'+opts(ljM.map(function(l){return [l.lojaId,nomeLoja(l.lojaId)];}),FMI[id]||'')+'</select>':'')+'<button class="btn sm p" onclick="formMissao(\''+id+'\')">+ Missão</button></div>'+
     '<p class="meta" style="margin-bottom:10px">Missão é um objetivo específico dentro da implantação, com prazo e resultado esperado. As etapas são as atividades para cumpri-la.</p>'+
-    (p.missoes.map(function(m){ var eo=m.etapas.filter(function(e){return e.ok;}).length, pc=m.etapas.length?Math.round(eo*100/m.etapas.length):(m.feita?100:0), q=m.prazo?dias(m.prazo):null;
+    (missoesOrd(p).map(function(m,ix,MS){ var eo=m.etapas.filter(function(e){return e.ok;}).length, pc=m.etapas.length?Math.round(eo*100/m.etapas.length):(m.feita?100:0), q=m.prazo?dias(m.prazo):null;
       if(FMI[id]&&m.lojaId!==FMI[id]) return '';
       var aberta=MOPEN[m.id]!=null?MOPEN[m.id]:proxM[m.lojaId]===m.id;
-      return '<details class="mis'+(m.feita?' feita':'')+'"'+(aberta?' open':'')+' ontoggle="MOPEN[\''+m.id+'\']=this.open"><summary class="row" style="cursor:pointer;list-style:none"><h4 class="sp">'+(aberta?'▾ ':'▸ ')+esc(m.titulo)+' <span class="meta" style="font-weight:400">'+eo+'/'+m.etapas.length+'</span></h4>'+(m.fase?'<span class="bd b-gray" title="Fase do ciclo">'+esc(m.fase)+'</span>':'')+bd(m.feita?'Concluída':'Ativa')+
+      var sepC=m.feita&&!MS.slice(0,ix).some(function(x){return x.feita&&(!FMI[id]||x.lojaId===FMI[id]);})&&MS.some(function(x){return !x.feita&&(!FMI[id]||x.lojaId===FMI[id]);})?'<div class="meta" style="margin:14px 0 6px"><b>✓ Missões concluídas</b></div>':'';
+      return sepC+'<details class="mis'+(m.feita?' feita':'')+'"'+(aberta?' open':'')+' ontoggle="MOPEN[\''+m.id+'\']=this.open"><summary class="row" style="cursor:pointer;list-style:none"><h4 class="sp">'+(aberta?'▾ ':'▸ ')+esc(m.titulo)+' <span class="meta" style="font-weight:400">'+eo+'/'+m.etapas.length+'</span></h4>'+(m.fase?'<span class="bd b-gray" title="Fase do ciclo">'+esc(m.fase)+'</span>':'')+bd(m.feita?'Concluída':'Ativa')+
         '<button class="btn sm" onclick="event.preventDefault();formMissao(\''+id+'\',\''+m.id+'\')">Editar</button><button class="x" onclick="event.preventDefault();rmMissao(\''+id+'\',\''+m.id+'\')">×</button></summary>'+
         '<div class="meta" style="margin-top:3px"><b>Resultado esperado:</b> '+(esc(m.resultado)||'—')+'</div>'+
         '<div class="meta">'+(m.lojaId?'Loja: '+esc(nomeLoja(m.lojaId))+' · ':'')+(m.resp?'Resp.: '+esc(m.resp)+' · ':'')+'Prazo: '+(m.prazo?'<span style="'+(!m.feita&&q<0?'color:var(--red)':'')+'">'+fmt(m.prazo)+'</span>':'—')+txtPrazo(m,m.feita?(m.feitaEm||fimMissao(m)):'')+'</div>'+
