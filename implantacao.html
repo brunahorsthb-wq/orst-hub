@@ -948,9 +948,9 @@ function renderImpl0(){
           return '<div class="chk'+(e.ok?' done':'')+'"><input type="checkbox" '+(e.ok?'checked':'')+' onchange="togEtapa(\''+id+'\',\''+m.id+'\','+k+')"><span class="t">'+esc(e.t)+'</span>'+
             (e.ok&&e.feitoEm?'<span class="meta">✓ '+fmt(e.feitoEm).slice(0,5)+(e.feitoPor?' · '+esc(e.feitoPor):'')+'</span>':e.data?'<span class="meta" style="'+(!e.ok&&n<0?'color:var(--red)':'')+'">'+fmt(e.data).slice(0,5)+'</span>':'')+
             '<button class="x" title="Editar etapa" onclick="formMissao(\''+id+'\',\''+m.id+'\','+k+')">✎</button><button class="x" title="Subir" onclick="moveEtapa(\''+id+'\',\''+m.id+'\','+k+')">↑</button><button class="x" title="Remover" onclick="rmEtapa(\''+id+'\',\''+m.id+'\','+k+')">×</button></div>'; }).join('')+
-        '<div class="row" style="margin-top:8px"><input id="ne-'+m.id+'" placeholder="Nova etapa" style="flex:1;min-width:140px;border:1px solid var(--border2);border-radius:8px;padding:6px 9px" onkeydown="if(event.key===\'Enter\')addEtapa(\''+id+'\',\''+m.id+'\')">'+
+        '<div class="row" style="margin-top:8px"><textarea id="ne-'+m.id+'" rows="1" placeholder="Nova etapa (pode colar várias, uma por linha)" style="flex:1;min-width:140px;min-height:34px;border:1px solid var(--border2);border-radius:8px;padding:6px 9px;resize:vertical" onkeydown="if(event.key===\'Enter\'&&!event.shiftKey){event.preventDefault();addEtapa(\''+id+'\',\''+m.id+'\');}"></textarea>'+
         '<input id="ned-'+m.id+'" type="date" class="mini-s"><button class="btn sm" onclick="addEtapa(\''+id+'\',\''+m.id+'\')">+ Etapa</button>'+
-        (m.etapas.length?'':'<button class="btn sm" onclick="togMissao(\''+id+'\',\''+m.id+'\')">'+(m.feita?'Reabrir':'Marcar concluída')+'</button>')+'<button class="btn sm" onclick="formMidia(\''+id+'\',\''+m.id+'\')">📎 Foto / arquivo</button></div>'+thumbs(midiaDe(id,m.id))+comentMis(p,m)+'</details>'; }).join('')||'<div class="empty">Nenhuma missão. Crie a primeira com “+ Missão”.</div>')+'</div>';
+        (m.etapas.length?'':'<button class="btn sm" onclick="togMissao(\''+id+'\',\''+m.id+'\')">'+(m.feita?'Reabrir':'Marcar concluída')+'</button>')+'<button class="btn sm" onclick="formMidia(\''+id+'\',\''+m.id+'\')">📎 Foto / arquivo</button><button class="btn sm" onclick="formPendMis(\''+id+'\',\''+m.id+'\')">⚠ Colar pendências</button></div>'+thumbs(midiaDe(id,m.id))+pendMis(m)+comentMis(p,m)+'</details>'; }).join('')||'<div class="empty">Nenhuma missão. Crie a primeira com “+ Missão”.</div>')+'</div>';
   // Lojas + pendências
   if(V('midia')) h+=safe('Fotos',function(){return cardMidia(p);});
   if(V('part')) h+=safe('Participantes',function(){return cardPart(p);});
@@ -1189,7 +1189,7 @@ function togEtapa(id,mid,k){ var p=impl(id), m=missao(p,mid), e=m.etapas[k]; e.o
   if(todas&&!m.feita){ m.feita=true; m.feitaEm=hojeISO(); hist(p,'Missão concluída: '+m.titulo,{tipo:'Missão',lojaId:m.lojaId}); toast('Missão concluída!'); }
   if(!todas) m.feita=false; salvar(); }
 function togMissao(id,mid){ var p=impl(id), m=missao(p,mid); m.feita=!m.feita; m.feitaEm=m.feita?hojeISO():''; hist(p,(m.feita?'Missão concluída: ':'Missão reaberta: ')+m.titulo,{tipo:'Missão',lojaId:m.lojaId}); salvar(); }
-function addEtapa(id,mid){ var t=$('ne-'+mid).value.trim(); if(!t) return; var m=missao(impl(id),mid); m.etapas.push({id:uid(),t:t,ok:false,data:$('ned-'+mid).value}); m.feita=false; salvar(); setTimeout(function(){ var e=$('ne-'+mid); if(e) e.focus(); },0); }
+function addEtapa(id,mid){ var L=linhasColadas($('ne-'+mid).value); if(!L.length) return; var m=missao(impl(id),mid), dt=$('ned-'+mid).value; MOPEN[mid]=true; L.forEach(function(t){ m.etapas.push({id:uid(),t:t,ok:false,data:dt}); }); m.feita=false; if(L.length>1) toast(L.length+' etapas adicionadas'); salvar(); setTimeout(function(){ var e=$('ne-'+mid); if(e) e.focus(); },0); }
 async function rmEtapa(id,mid,k){ if(!await confirmar('Remover esta etapa?')) return; missao(impl(id),mid).etapas.splice(k,1); salvar(); }
 function moveEtapa(id,mid,k){ var a=missao(impl(id),mid).etapas; if(k<1) return; var t=a[k]; a[k]=a[k-1]; a[k-1]=t; salvar(); }
 async function rmMissao(id,mid){ if(!await confirmar('Excluir esta missão e suas etapas?')) return; var p=impl(id); p.missoes=p.missoes.filter(function(m){return m.id!==mid;}); salvar(); }
@@ -3063,6 +3063,21 @@ function cardComent(p,todasPend){ var id=p.id, q="'"+id+"'", P=p.part||[];
     '<div style="display:flex;flex-direction:column;gap:6px"><select id="cmq-'+id+'" class="mini-s" style="max-width:170px"><option value="">Comentário meu</option><option value="__ti">💬 Retorno do TI</option>'+opts(P.map(function(a){return [a.id,'💡 Sugestão de '+a.nome];}),'')+'</select><button class="btn sm p" onclick="comentar('+q+')">Registrar</button></div></div>'+
     (CM.length?CM.slice(0,max).map(function(x){ return x.pd?pendLinha(x.pd):cmLinha(x.c); }).join(''):'<div class="meta">Nenhum comentário ainda. Use para anotar combinados, conversas e o retorno do TI.</div>')+
     (CM.length>10?'<div class="row" style="margin-top:6px"><button class="btn sm" onclick="CMV[\''+id+'\']=!CMV[\''+id+'\'];renderImpl()">'+(CMV[id]?'Mostrar só os 10 mais recentes':'Ver todos os '+CM.length+' comentários')+'</button></div>':'')+'</div>'; }
+// linhas coladas (tira marcadores "-", "•", "1." e linhas vazias)
+function linhasColadas(t){ return String(t||'').split(/\r?\n/).map(function(x){ return x.replace(/^\s*(?:[-•*·▪◦–]|\d+[.)-]|\[\s?[xX ]?\s?\])\s*/,'').trim(); }).filter(Boolean); }
+// ----- pendências da missão (colar várias de uma vez, uma por linha)
+function pendMis(m){ var L=S.pend.filter(function(x){return x.misId===m.id;}).sort(ordPend); if(!L.length) return '';
+  var ab=L.filter(function(x){return x.status!=='Resolvida';}).length;
+  return '<div style="margin-top:10px;border-top:1px dashed var(--border2);padding-top:8px"><div class="meta" style="margin-bottom:6px"><b>⚠ Pendências da missão ('+L.length+(ab?', '+ab+' em aberto':'')+')</b></div>'+L.map(pendLinha).join('')+'</div>'; }
+function formPendMis(id,mid){ var p=impl(id), m=missao(p,mid); if(!m) return;
+  abre('⚠ Pendências da missão “'+m.titulo+'”','<p class="note" style="margin-bottom:10px">Cole ou escreva <b>uma pendência por linha</b>. Pode colar uma lista inteira (do WhatsApp, Trello, e-mail…): cada linha vira uma pendência desta missão. Marcadores como “-”, “•” ou “1.” são tirados.</p>'+
+    campo('Pendências (uma por linha)',ta('f-pml',''))+
+    '<div class="f3">'+campo('Tipo',sel('f-pmt',opts(TIPOS_PEND,'Erro')))+campo('Prioridade',sel('f-pmp',opts(PRIOS,'Média')))+campo('Loja',sel('f-pmj',lojasOpts(m.lojaId||'','—')))+'</div>'+
+    '<label class="chk" style="border:none"><input type="checkbox" id="f-pmti"><span class="t">Já encaminhar todas ao TI (cria os chamados)</span></label><div id="f-pmc" class="meta"></div>',
+    function(){ var L=linhasColadas(v('f-pml')); if(!L.length){ aviso('Cole pelo menos uma pendência.'); return false; } var hj=hojeISO(), ti=$('f-pmti').checked;
+      L.forEach(function(t){ var x={id:uid(),data:hj,implId:id,misId:mid,lojaId:v('f-pmj'),tipo:v('f-pmt'),prioridade:v('f-pmp'),tela:'',quem:'',desc:t,status:'Aberta',chamadoId:'',resolvidaEm:''}; S.pend.push(x); if(ti) criarChamado(x,''); });
+      MOPEN[mid]=true; hist(p,L.length+' pendência(s) na missão “'+m.titulo+'”: '+L.join('; '),{tipo:'Problema',lojaId:v('f-pmj')}); toast(L.length+' pendência(s) registrada(s)'); });
+  var ta_=$('f-pml'); ta_.style.minHeight='140px'; ta_.oninput=function(){ var n=linhasColadas(this.value).length; $('f-pmc').textContent=n?n+' pendência(s) vão ser criadas':''; }; }
 function comentMis(p,m){ var L=histDe(function(x){return x.misId===m.id&&TIPOS_CM.indexOf(x.tipo)>=0;}), q="'"+p.id+"','"+m.id+"'";
   return '<div style="margin-top:10px;border-top:1px dashed var(--border2);padding-top:8px"><div class="meta" style="margin-bottom:6px"><b>💬 Comentários da missão'+(L.length?' ('+L.length+')':'')+'</b></div>'+
     '<div class="row" style="align-items:flex-start;margin-bottom:6px"><textarea id="cmm-'+m.id+'" rows="1" placeholder="Escreva um comentário… (ou cole o retorno do TI)" style="flex:1;min-width:150px;min-height:34px;border:1px solid var(--border2);border-radius:8px;padding:6px 9px;resize:vertical"></textarea>'+
