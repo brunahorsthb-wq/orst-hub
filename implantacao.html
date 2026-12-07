@@ -2988,7 +2988,9 @@ function cardRapida(p){ var id=p.id, q="'"+id+"'", T=tarefasRap(p), outras=taref
     '<div class="row" style="margin-top:8px"><textarea id="nt-'+id+'" rows="1" placeholder="Nova tarefa (pode colar várias, uma por linha)" style="flex:1;min-width:160px;min-height:34px;border:1px solid var(--border2);border-radius:8px;padding:6px 9px;resize:vertical" onkeydown="if(event.key===\'Enter\'&&!event.shiftKey){event.preventDefault();addTarefa('+q+');}"></textarea>'+
     '<input id="ntd-'+id+'" type="date" class="mini-s" title="Prazo (opcional)"><button class="btn sm p" onclick="addTarefa('+q+')">+ Tarefa</button></div>'+(outras>0?'<p class="meta" style="margin-top:6px">'+outras+' etapa(s) das missões antigas estão guardadas em “Ver tudo”.</p>':'')+'</div>';
   h+=cardPart(p);
-  h+=cardComent(p,true);
+  h+=cardComent(p);
+  var PD=S.pend.filter(function(x){return x.implId===id;}).sort(ordPend);
+  if(PD.length) h+='<div class="card"><div class="sec">Pendências ('+PD.length+')<span class="sp"></span><button class="btn sm" onclick="formPend(null,'+q+')">+ Pendência</button></div>'+PD.map(pendLinha).join('')+'</div>';
   var falta=(T.length-ok)+(P.length-pt);
   h+='<div class="card"><div class="row" style="gap:6px">'+(p.concluida
       ?'<span class="ok" style="font-size:13px">✓ Concluída em '+fmt(p.conclusao)+'</span><span class="sp"></span><button class="btn sm" onclick="reabrir('+q+')">Reabrir</button>'
@@ -3002,14 +3004,14 @@ async function concluirRapida(id){ var p=impl(id), T=tarefasRap(p).filter(functi
   p.concluida=true; p.pausada=false; p.conclusao=hojeISO(); p.fase='Melhoria contínua'; p.ressalvas=f;
   histLojas(p,f.length?'Repasse concluído com ressalvas: '+f.join('; ')+'.':'Repasse concluído.'); salvar(); toast('Repasse concluído!'); }
 function comentar(id){ var t=v('cm-'+id); if(!t) return; var p=impl(id), aid=v('cmq-'+id), a=aid&&(p.part||[]).find(function(x){return x.id===aid;});
-  if(a){ S.pend.push({id:uid(),data:hojeISO(),implId:id,lojaId:a.lojaId||'',tipo:'Sugestão',prioridade:'Média',tela:'',quem:a.nome,partId:a.id,desc:t,status:'Aberta',chamadoId:'',resolvidaEm:''}); hist(p,'Sugestão de '+a.nome+': '+t,{tipo:'Observação',lojaId:a.lojaId||''}); toast('Sugestão de '+a.nome+' registrada'); }
+  if(a){ S.pend.push({id:uid(),data:hojeISO(),implId:id,lojaId:a.lojaId||'',tipo:'Sugestão',prioridade:'Média',tela:'',quem:a.nome,partId:a.id,desc:t,status:'Aberta',chamadoId:'',resolvidaEm:''}); hist(p,'Sugestão de '+a.nome+': '+t,{tipo:'Comentário',lojaId:a.lojaId||''}); toast('Sugestão de '+a.nome+' registrada'); }
   else if(aid==='__ti'){ hist(p,t,{tipo:'Retorno TI'}); toast('Retorno do TI registrado'); }
   else { hist(p,t,{tipo:'Comentário'}); toast('Comentário registrado'); } salvar(); }
 // ===== Comentários (como no Trello) — nos dois modos =====
 var TIPOS_CM=['Comentário','Decisão','Retorno TI'], CMV={};
+function ehComent(x){ return TIPOS_CM.indexOf(x.tipo)>=0||(x.tipo==='Observação'&&/^Sugestão de /.test(x.txt||'')); }
 function cardComent(p,todasPend){ var id=p.id, q="'"+id+"'", P=p.part||[];
-  var CM=histDe(function(x){return x.implId===id&&TIPOS_CM.indexOf(x.tipo)>=0;}).map(function(x){return {d:x.d,c:x};})
-    .concat(S.pend.filter(function(x){return x.implId===id&&(todasPend||x.tipo==='Sugestão');}).map(function(x){return {d:x.data,pd:x};})).sort(function(a,b){return a.d<b.d?1:a.d>b.d?-1:0;});
+  var CM=histDe(function(x){return x.implId===id&&ehComent(x);}).map(function(x){return {d:x.d,c:x};});
   var max=CMV[id]?CM.length:10;
   return '<div class="card"><div class="sec">💬 Comentários'+(CM.length?' ('+CM.length+')':'')+'</div>'+
     '<div class="row" style="margin-bottom:8px;align-items:flex-start"><textarea id="cm-'+id+'" rows="2" placeholder="Escreva um comentário… (ou cole aqui o retorno do TI)" style="flex:1;min-width:160px;border:1px solid var(--border2);border-radius:8px;padding:6px 9px"></textarea>'+
