@@ -54,7 +54,7 @@
     arquivarDem: 'Arquivar demanda', desarquivar: 'Desarquivar', novaDemImpl: 'Demanda da implantação', vincularDem: 'Vincular demanda',
     formSistemas: 'Lista de sistemas', formTrello: 'Importar do Trello', arquivarTrello: 'Arquivar cartão do Trello',
     // fotos e arquivos
-    eeSobe: 'Subir etapa (editar missão)', eeTira: 'Tirar etapa (editar missão)', comentarMis: 'Comentário na missão', formComent: 'Editar comentário', formRetPend: 'Retorno do TI na pendência', rmRetPend: 'Apagar retorno do TI',
+    moverMis: 'Mudar ordem das missões', eeSobe: 'Subir etapa (editar missão)', eeTira: 'Tirar etapa (editar missão)', comentarMis: 'Comentário na missão', formComent: 'Editar comentário', formRetPend: 'Retorno do TI na pendência', rmRetPend: 'Apagar retorno do TI',
     formMidia: 'Fotos e arquivos', verMidia: 'Ver foto ou arquivo', rmMidia: 'Remover foto ou arquivo',
     // rotina, agenda, notas e links
     togChk: 'Item do checklist', copiarDiario: 'Copiar checklist diário', formRotina: 'Rotina', togRot: 'Item da rotina',
