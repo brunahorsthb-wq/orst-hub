@@ -937,7 +937,7 @@ function renderImpl0(){
         m.etapas.map(function(e,k){ var n=e.data?dias(e.data):null;
           return '<div class="chk'+(e.ok?' done':'')+'"><input type="checkbox" '+(e.ok?'checked':'')+' onchange="togEtapa(\''+id+'\',\''+m.id+'\','+k+')"><span class="t">'+esc(e.t)+'</span>'+
             (e.ok&&e.feitoEm?'<span class="meta">✓ '+fmt(e.feitoEm).slice(0,5)+(e.feitoPor?' · '+esc(e.feitoPor):'')+'</span>':e.data?'<span class="meta" style="'+(!e.ok&&n<0?'color:var(--red)':'')+'">'+fmt(e.data).slice(0,5)+'</span>':'')+
-            '<button class="x" title="Subir" onclick="moveEtapa(\''+id+'\',\''+m.id+'\','+k+')">↑</button><button class="x" title="Remover" onclick="rmEtapa(\''+id+'\',\''+m.id+'\','+k+')">×</button></div>'; }).join('')+
+            '<button class="x" title="Editar etapa" onclick="formMissao(\''+id+'\',\''+m.id+'\','+k+')">✎</button><button class="x" title="Subir" onclick="moveEtapa(\''+id+'\',\''+m.id+'\','+k+')">↑</button><button class="x" title="Remover" onclick="rmEtapa(\''+id+'\',\''+m.id+'\','+k+')">×</button></div>'; }).join('')+
         '<div class="row" style="margin-top:8px"><input id="ne-'+m.id+'" placeholder="Nova etapa" style="flex:1;min-width:140px;border:1px solid var(--border2);border-radius:8px;padding:6px 9px" onkeydown="if(event.key===\'Enter\')addEtapa(\''+id+'\',\''+m.id+'\')">'+
         '<input id="ned-'+m.id+'" type="date" class="mini-s"><button class="btn sm" onclick="addEtapa(\''+id+'\',\''+m.id+'\')">+ Etapa</button>'+
         (m.etapas.length?'':'<button class="btn sm" onclick="togMissao(\''+id+'\',\''+m.id+'\')">'+(m.feita?'Reabrir':'Marcar concluída')+'</button>')+'<button class="btn sm" onclick="formMidia(\''+id+'\',\''+m.id+'\')">📎 Foto / arquivo</button></div>'+thumbs(midiaDe(id,m.id))+comentMis(p,m)+'</details>'; }).join('')||'<div class="empty">Nenhuma missão. Crie a primeira com “+ Missão”.</div>')+'</div>';
@@ -1306,20 +1306,46 @@ function formImpl(id,tplId){
       if(t){ if(!v('f-obj')&&t.objetivo) $('f-obj').value=t.objetivo; if(!v('f-sis')&&t.sistema) $('f-sis').value=t.sistema; $('f-tipo').value=t.tipo||$('f-tipo').value; } };
     $('f-tpl').onchange=upd; upd(); }
 }
-function formMissao(id,mid){
+function formMissao(id,mid,foco){
   var p=impl(id), m=mid?missao(p,mid):novaMissao({resp:p.resp});
   abre(mid?'Editar missão':'Nova missão',
     campo('Missão (objetivo específico)',inp('f-t',m.titulo,'text','placeholder="Ex.: Contar orçamentos atrasados a partir de 05/12"'))+
     campo('Resultado esperado',ta('f-r',m.resultado))+
     '<div class="f2">'+campo('Loja',sel('f-lj',lojasOpts(m.lojaId,'Todas / nenhuma')))+campo('Fase do ciclo',sel('f-fa','<option value="">—</option>'+opts(FASES,m.fase||'')))+'</div>'+
     '<div class="f2">'+campo('Prazo',inp('f-p',m.prazo,'date'))+campo('Responsável',inp('f-rs',m.resp,'text','list="dl-pes"')+pessoasDl())+'</div>'+(mid&&m.prazo?campoMotivo():'')+
-    (mid?'':campo('Etapas (uma por linha, opcional)',ta('f-et',''))),
+    (mid?etapasEditHtml(m)+campo('Adicionar etapas (uma por linha, opcional)',ta('f-et','')):campo('Etapas (uma por linha, opcional)',ta('f-et',''))),
     function(){ if(!v('f-t')){ aviso('Informe a missão.'); return false; }
       if(mid) mudouPrazo(p,m,'Missão “'+m.titulo+'”',m.prazo,v('f-p'),$('f-pzm')?v('f-pzm'):'');
       var d={titulo:v('f-t'),resultado:v('f-r'),prazo:v('f-p'),resp:v('f-rs'),lojaId:v('f-lj'),fase:v('f-fa')};
-      if(mid) Object.assign(m,d);
+      if(mid){ Object.assign(m,d); salvarEtapasEdit(p,m); }
       else { Object.assign(m,d); m.etapas=etapas(v('f-et').split('\n').map(function(t){return t.trim();}).filter(Boolean)); p.missoes.push(m); hist(p,'Missão criada: '+m.titulo,{tipo:'Missão',lojaId:m.lojaId}); } });
+  if(mid&&foco!=null){ var fe=document.querySelector('#ee-lista .ee-row[data-k="'+foco+'"] .ee-t'); if(fe){ fe.scrollIntoView({block:'center'}); fe.focus(); fe.select(); } }
 }
+// ----- editar / apagar / reordenar as etapas dentro de "Editar missão"
+function etapasEditHtml(m){
+  return '<div class="fg"><label>Etapas da missão <span class="meta">(edite o texto ou a data, marque feita, ↑ para subir, × para tirar — só vale ao Salvar)</span></label><div id="ee-lista">'+
+    (m.etapas.length?m.etapas.map(function(e,k){
+      return '<div class="ee-row" data-k="'+k+'" style="display:grid;grid-template-columns:24px minmax(0,1fr) auto auto;gap:6px 8px;align-items:center;margin-bottom:10px;padding-bottom:8px;border-bottom:1px dashed var(--border2)">'+
+        '<input type="checkbox" class="ee-ok" title="Feita"'+(e.ok?' checked':'')+' style="width:18px;height:18px;margin:0">'+
+        '<input class="ee-t" value="'+att(e.t)+'" style="grid-column:2 / 5;width:100%;min-width:0">'+
+        '<span></span><input class="ee-d" type="date" value="'+att(e.data||'')+'" title="Prazo da etapa" style="width:100%;min-width:0">'+
+        '<button type="button" class="x" title="Subir" onclick="eeSobe(this)">↑</button><button type="button" class="x" title="Tirar esta etapa" onclick="eeTira(this)">×</button></div>'; }).join('')
+    :'<div class="meta" id="ee-vazio">Nenhuma etapa ainda. Adicione abaixo.</div>')+'</div></div>'; }
+function eeSobe(b){ var r=b.closest('.ee-row'), a=r&&r.previousElementSibling; if(a) r.parentNode.insertBefore(r,a); }
+function eeTira(b){ var r=b.closest('.ee-row'); if(!r) return; var l=r.parentNode; r.remove(); if(!l.querySelector('.ee-row')) l.innerHTML='<div class="meta">Todas as etapas serão tiradas ao Salvar.</div>'; }
+function salvarEtapasEdit(p,m){ var lista=$('ee-lista'); if(!lista) return; var antes=JSON.stringify(m.etapas.map(function(e){return [e.t,e.data||'',!!e.ok];})), hj=hojeISO(), nv=[];
+  lista.querySelectorAll('.ee-row').forEach(function(r){ var e=m.etapas[+r.dataset.k]; if(!e) return; var t=r.querySelector('.ee-t').value.trim(); if(!t) return;
+    var ok=r.querySelector('.ee-ok').checked; e=Object.assign({},e,{t:t,data:r.querySelector('.ee-d').value||''});
+    if(ok&&!e.ok){ e.ok=true; e.feitoEm=hj; e.feitoPor=S.eu||''; } else if(!ok&&e.ok){ e.ok=false; e.feitoEm=''; e.feitoPor=''; }
+    nv.push(e); });
+  v('f-et').split('\n').map(function(t){return t.trim();}).filter(Boolean).forEach(function(t){ nv.push({id:uid(),t:t,ok:false,data:''}); });
+  var depois=JSON.stringify(nv.map(function(e){return [e.t,e.data||'',!!e.ok];}));
+  if(antes===depois) return;
+  var tiradas=m.etapas.length-nv.filter(function(e){return m.etapas.some(function(o){return o.id===e.id;});}).length;
+  m.etapas=nv;
+  var todas=nv.length&&nv.every(function(e){return e.ok;});
+  if(todas&&!m.feita){ m.feita=true; m.feitaEm=hj; } else if(!todas&&nv.length) m.feita=false;
+  hist(p,'Etapas da missão “'+m.titulo+'” ajustadas'+(tiradas?' ('+tiradas+' tirada(s))':'')+'.',{tipo:'Missão',lojaId:m.lojaId}); }
 function formLojaImpl(id){
   var p=impl(id), livres=S.lojas.filter(function(l){return !p.lojas.some(function(x){return x.lojaId===l.id;});});
   if(!livres.length){ aviso('Todas as lojas e setores já estão nesta implantação. Cadastre novos na aba Lojas.'); return; }
