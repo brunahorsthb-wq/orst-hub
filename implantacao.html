@@ -475,7 +475,7 @@ function acha(col,id){ return S[col].find(function(x){return x.id===id;}); }
 function missao(p,mid){ return p.missoes.find(function(m){return m.id===mid;}); }
 function qtdPessoas(t){ if(+t.qtd>0) return +t.qtd; return (t.pessoas||'').split(/[,\n;]/).filter(function(x){return x.trim();}).length; }
 // Histórico único: cada registro guarda data, implantação, loja, quem realizou e tipo
-function hist(p,txt,o){ o=o||{}; S.hist.push({id:uid(),d:o.d||hojeISO(),implId:p?p.id:(o.implId||''),lojaId:o.lojaId||'',autor:o.autor||S.eu||'',tipo:o.tipo||'Observação',txt:txt}); }
+function hist(p,txt,o){ o=o||{}; S.hist.push({id:uid(),d:o.d||hojeISO(),implId:p?p.id:(o.implId||''),lojaId:o.lojaId||'',autor:o.autor||S.eu||'',tipo:o.tipo||'Observação',txt:txt}); if(o.misId) S.hist[S.hist.length-1].misId=o.misId; }
 function histDe(f){ var ix=new Map(S.hist.map(function(h,i){return [h,i];})); return S.hist.filter(f).sort(function(a,b){return a.d<b.d?1:a.d>b.d?-1:ix.get(b)-ix.get(a);}); }
 function situacao(p){ return p.pausada?'Pausada':(p.modo==='simples'&&!p.concluida?'⚡ Repasse':p.fase); }
 function media(a){ return a.length? Math.round(a.reduce(function(x,y){return x+y;},0)/a.length*10)/10 : null; }
@@ -940,7 +940,7 @@ function renderImpl0(){
             '<button class="x" title="Subir" onclick="moveEtapa(\''+id+'\',\''+m.id+'\','+k+')">↑</button><button class="x" title="Remover" onclick="rmEtapa(\''+id+'\',\''+m.id+'\','+k+')">×</button></div>'; }).join('')+
         '<div class="row" style="margin-top:8px"><input id="ne-'+m.id+'" placeholder="Nova etapa" style="flex:1;min-width:140px;border:1px solid var(--border2);border-radius:8px;padding:6px 9px" onkeydown="if(event.key===\'Enter\')addEtapa(\''+id+'\',\''+m.id+'\')">'+
         '<input id="ned-'+m.id+'" type="date" class="mini-s"><button class="btn sm" onclick="addEtapa(\''+id+'\',\''+m.id+'\')">+ Etapa</button>'+
-        (m.etapas.length?'':'<button class="btn sm" onclick="togMissao(\''+id+'\',\''+m.id+'\')">'+(m.feita?'Reabrir':'Marcar concluída')+'</button>')+'<button class="btn sm" onclick="formMidia(\''+id+'\',\''+m.id+'\')">📎 Foto / arquivo</button></div>'+thumbs(midiaDe(id,m.id))+'</details>'; }).join('')||'<div class="empty">Nenhuma missão. Crie a primeira com “+ Missão”.</div>')+'</div>';
+        (m.etapas.length?'':'<button class="btn sm" onclick="togMissao(\''+id+'\',\''+m.id+'\')">'+(m.feita?'Reabrir':'Marcar concluída')+'</button>')+'<button class="btn sm" onclick="formMidia(\''+id+'\',\''+m.id+'\')">📎 Foto / arquivo</button></div>'+thumbs(midiaDe(id,m.id))+comentMis(p,m)+'</details>'; }).join('')||'<div class="empty">Nenhuma missão. Crie a primeira com “+ Missão”.</div>')+'</div>';
   // Lojas + pendências
   if(V('midia')) h+=safe('Fotos',function(){return cardMidia(p);});
   if(V('part')) h+=safe('Participantes',function(){return cardPart(p);});
@@ -3016,8 +3016,16 @@ function cardComent(p,todasPend){ var id=p.id, q="'"+id+"'", P=p.part||[];
     '<div style="display:flex;flex-direction:column;gap:6px"><select id="cmq-'+id+'" class="mini-s" style="max-width:170px"><option value="">Comentário meu</option><option value="__ti">💬 Retorno do TI</option>'+opts(P.map(function(a){return [a.id,'💡 Sugestão de '+a.nome];}),'')+'</select><button class="btn sm p" onclick="comentar('+q+')">Registrar</button></div></div>'+
     (CM.length?CM.slice(0,max).map(function(x){ return x.pd?pendLinha(x.pd):cmLinha(x.c); }).join(''):'<div class="meta">Nenhum comentário ainda. Use para anotar combinados, conversas e o retorno do TI.</div>')+
     (CM.length>10?'<div class="row" style="margin-top:6px"><button class="btn sm" onclick="CMV[\''+id+'\']=!CMV[\''+id+'\'];renderImpl()">'+(CMV[id]?'Mostrar só os 10 mais recentes':'Ver todos os '+CM.length+' comentários')+'</button></div>':'')+'</div>'; }
-function cmLinha(h){ var ic=h.tipo==='Retorno TI'?'💬 ':h.tipo==='Decisão'?'🚦 ':'';
-  return '<div class="log" style="display:flex;gap:8px;align-items:flex-start"><div style="flex:1;min-width:0"><b>'+fmt(h.d)+' · '+ic+esc(h.tipo)+(h.autor?' · '+esc(h.autor):'')+'</b><span style="white-space:pre-wrap">'+esc(h.txt)+'</span></div>'+
+function comentMis(p,m){ var L=histDe(function(x){return x.misId===m.id&&TIPOS_CM.indexOf(x.tipo)>=0;}), q="'"+p.id+"','"+m.id+"'";
+  return '<div style="margin-top:10px;border-top:1px dashed var(--border2);padding-top:8px"><div class="meta" style="margin-bottom:6px"><b>💬 Comentários da missão'+(L.length?' ('+L.length+')':'')+'</b></div>'+
+    '<div class="row" style="align-items:flex-start;margin-bottom:6px"><textarea id="cmm-'+m.id+'" rows="1" placeholder="Escreva um comentário… (ou cole o retorno do TI)" style="flex:1;min-width:150px;min-height:34px;border:1px solid var(--border2);border-radius:8px;padding:6px 9px;resize:vertical"></textarea>'+
+    '<select id="cmmq-'+m.id+'" class="mini-s" style="max-width:150px"><option value="">Comentário meu</option><option value="__ti">💬 Retorno do TI</option></select><button class="btn sm p" onclick="comentarMis('+q+')">Registrar</button></div>'+
+    L.map(function(h){ return cmLinha(h,true); }).join('')+'</div>'; }
+function comentarMis(id,mid){ var t=v('cmm-'+mid); if(!t) return; var p=impl(id), m=p&&p.missoes.find(function(x){return x.id===mid;}); if(!m) return;
+  MOPEN[mid]=true; hist(p,t,{tipo:v('cmmq-'+mid)==='__ti'?'Retorno TI':'Comentário',lojaId:m.lojaId||'',misId:mid}); toast('Comentário registrado na missão'); salvar(); }
+function cmLinha(h,naMissao){ var ic=h.tipo==='Retorno TI'?'💬 ':h.tipo==='Decisão'?'🚦 ':'';
+  var mis=!naMissao&&h.misId&&(function(){ var p=impl(h.implId), m=p&&p.missoes.find(function(x){return x.id===h.misId;}); return m?m.titulo:''; })();
+  return '<div class="log" style="display:flex;gap:8px;align-items:flex-start"><div style="flex:1;min-width:0"><b>'+fmt(h.d)+' · '+ic+esc(h.tipo)+(mis?' · Missão: '+esc(mis):'')+(h.autor?' · '+esc(h.autor):'')+'</b><span style="white-space:pre-wrap">'+esc(h.txt)+'</span></div>'+
     '<div style="white-space:nowrap"><button class="x" title="Editar comentário" onclick="formComent(\''+h.id+'\')">✎</button><button class="x" title="Apagar comentário" onclick="apagar(\'hist\',\''+h.id+'\')">×</button></div></div>'; }
 function formComent(hid){ var h=acha('hist',hid); if(!h) return;
   abre('Editar comentário','<div class="f2">'+campo('Data',inp('f-cd',h.d,'date'))+campo('Tipo',sel('f-ct',opts(TIPOS_CM.indexOf(h.tipo)>=0?TIPOS_CM:TIPOS_CM.concat([h.tipo]),h.tipo)))+'</div>'+campo('Comentário',ta('f-cx',h.txt)),
