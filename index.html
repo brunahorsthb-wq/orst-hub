@@ -571,6 +571,7 @@ html,body{height:100%;font-family:var(--fn);color:var(--ink);background:var(--nu
         <div class="hub-right">
           <h1>Central de<br><em>Sistemas ORST</em></h1>
           <p>Selecione o sistema que deseja acessar</p>
+          <button type="button" class="orst-bkp-btn" onclick="ORST_BACKUP.baixar()" style="margin:-6px 0 14px;font:inherit;font-size:13px;font-weight:600;background:transparent;color:inherit;border:1px solid currentColor;border-radius:999px;padding:6px 14px;cursor:pointer;opacity:.8">💾 Backup de tudo</button>
           <div class="hcards">
             <div class="hcard" onclick="if(window.orstTelemetria)orstTelemetria.abrirApp('financas');goSis('financas')">
               <span class="hcard-badge b-live">Ativo</span>
@@ -6060,6 +6061,7 @@ if ('serviceWorker' in navigator) {
   });
 })();
 </script>
+<script src="orst-backup.js"></script>
 <script src="orst-telemetria.js"></script>
 <script>window.ORST_INSTALAR={nome:'ORST Hub',icone:'icon-192.png',cor:'#0d2d4f',fundo:'#f5f0e8',texto:'#1a1612',textoSuave:'#7a6f64',distanciaInferior:76}</script>
 <script src="orst-guia.js" defer></script>
