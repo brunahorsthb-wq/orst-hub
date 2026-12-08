@@ -79,7 +79,21 @@
       '<button type="button" style="font:inherit;font-weight:600;background:#fff;color:#c62828;border:0;border-radius:6px;padding:3px 10px;cursor:pointer">Recomeçar com os dados oficiais</button>';
     d.querySelector('button').onclick = recomecar;
     document.body.insertBefore(d, document.body.firstChild);
-    try { document.title = '🧪 TESTE · ' + document.title.replace(/^🧪 TESTE · /, ''); } catch (e) {}
   }
+  // Barra da janela (PWA) e aba do navegador em vermelho + título com 🧪
+  var VERM = '#c62828', pintando = false;
+  function pintar() {
+    if (pintando) return; pintando = true;
+    try {
+      var ms = document.querySelectorAll('meta[name="theme-color"]');
+      if (!ms.length && document.head) { var m = document.createElement('meta'); m.name = 'theme-color'; document.head.appendChild(m); ms = [m]; }
+      for (var i = 0; i < ms.length; i++) if (ms[i].getAttribute('content') !== VERM) ms[i].setAttribute('content', VERM);
+      if (document.title.indexOf('🧪 TESTE') !== 0) document.title = '🧪 TESTE · ' + document.title;
+    } catch (e) {}
+    pintando = false;
+  }
+  pintar();
+  try { new MutationObserver(pintar).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['content'], characterData: true }); } catch (e) {}
+  setInterval(pintar, 3000);
   if (document.body) faixa(); else document.addEventListener('DOMContentLoaded', faixa);
 })(window);
