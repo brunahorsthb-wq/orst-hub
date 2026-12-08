@@ -73,9 +73,10 @@ jobs:
         if: steps.novidade.outputs.publicar == 'sim' || env.TESTE == 'true'
         run: |
           mkdir -p site
-          cp index.html implantacao.html usabilidade.html vendas.html manifest.json sw.js \
+          cp index.html implantacao.html usabilidade.html vendas.html manifest*.json sw.js \
              orst-*.js *.png site/
           if [ -f /tmp/versao.json ]; then cp /tmp/versao.json site/versao.json; fi
+          if [ "$TESTE" = true ]; then cp manifest-teste.json site/manifest.json; fi
 
       - name: Buscar o CAFÉ e o Dona
         if: steps.novidade.outputs.publicar == 'sim' && env.TESTE != 'true'

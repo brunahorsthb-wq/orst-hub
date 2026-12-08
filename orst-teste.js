@@ -93,6 +93,13 @@
     pintando = false;
   }
   pintar();
+  // App instalado (PWA) do teste: nome "ORST Hub TESTE", ícone e tela de abertura vermelhos
+  try {
+    var ls = document.querySelectorAll('link[rel="manifest"]');
+    for (var j = 0; j < ls.length; j++) ls[j].setAttribute('href', 'manifest-teste.json');
+    var ics = document.querySelectorAll('link[rel="icon"],link[rel="apple-touch-icon"]');
+    for (var k = 0; k < ics.length; k++) { ics[k].setAttribute('href', 'icon-192-teste.png'); ics[k].removeAttribute('type'); }
+  } catch (e) {}
   try { new MutationObserver(pintar).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['content'], characterData: true }); } catch (e) {}
   setInterval(pintar, 3000);
   if (document.body) faixa(); else document.addEventListener('DOMContentLoaded', faixa);
