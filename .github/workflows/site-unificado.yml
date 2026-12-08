@@ -6,6 +6,9 @@ name: Site unificado ORST
 #     se nada mudou, não publica nada;
 #   - quando o Hub é atualizado (push no main);
 #   - quando você manda: GitHub → Actions → "Site unificado ORST" → Run workflow.
+#   - quando o ramo "teste" é atualizado: publica SÓ o Hub num endereço de TESTE
+#     (orst-hub--teste-....web.app), sem mexer no site oficial. O endereço aparece
+#     no resumo da execução em Actions. No teste o app não grava nada na nuvem.
 # Os endereços antigos (GitHub Pages, orst-cafe.web.app, orst-dona.web.app) continuam iguais.
 #
 # Segredos necessários neste repositório (Settings → Secrets and variables → Actions):
@@ -15,24 +18,27 @@ name: Site unificado ORST
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, teste]
     paths-ignore: ['**.md', 'testes/**', 'firestore*.rules', '.gitignore']
   schedule:
     - cron: '23 * * * *'
 
 concurrency:
-  group: site-unificado
+  group: site-unificado-${{ github.ref_name }}
   cancel-in-progress: false
 
 jobs:
   publicar:
     runs-on: ubuntu-latest
+    env:
+      TESTE: ${{ github.ref_name == 'teste' }}
     steps:
       - name: Checkout do Hub
         uses: actions/checkout@v4
 
       - name: Ver as versões mais recentes do CAFÉ e do Dona
         id: versoes
+        if: env.TESTE != 'true'
         env:
           GH_TOKEN: ${{ secrets.ORST_REPOS_TOKEN }}
         run: |
@@ -49,6 +55,7 @@ jobs:
 
       - name: Conferir se há novidade
         id: novidade
+        if: env.TESTE != 'true'
         run: |
           novo='{"hub":"${{ github.sha }}","cafe":"${{ steps.versoes.outputs.cafe }}","dona":"${{ steps.versoes.outputs.dona }}"}'
           echo "$novo" > /tmp/versao.json
@@ -63,15 +70,15 @@ jobs:
           fi
 
       - name: Montar o Hub
-        if: steps.novidade.outputs.publicar == 'sim'
+        if: steps.novidade.outputs.publicar == 'sim' || env.TESTE == 'true'
         run: |
           mkdir -p site
           cp index.html implantacao.html usabilidade.html vendas.html manifest.json sw.js \
              orst-*.js *.png site/
-          cp /tmp/versao.json site/versao.json
+          if [ -f /tmp/versao.json ]; then cp /tmp/versao.json site/versao.json; fi
 
       - name: Buscar o CAFÉ e o Dona
-        if: steps.novidade.outputs.publicar == 'sim'
+        if: steps.novidade.outputs.publicar == 'sim' && env.TESTE != 'true'
         env:
           GH_TOKEN: ${{ secrets.ORST_REPOS_TOKEN }}
         run: |
@@ -83,10 +90,28 @@ jobs:
           done
 
       - name: Publicar em orst-hub.web.app
-        if: steps.novidade.outputs.publicar == 'sim'
+        if: steps.novidade.outputs.publicar == 'sim' && env.TESTE != 'true'
         uses: FirebaseExtended/action-hosting-deploy@v0
         with:
           repoToken: ${{ secrets.GITHUB_TOKEN }}
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_ORST_HUB }}
           projectId: orst-hub
           channelId: live
+
+      - name: Publicar no endereço de TESTE
+        id: teste
+        if: env.TESTE == 'true'
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_ORST_HUB }}
+          projectId: orst-hub
+          channelId: teste
+          expires: 30d
+
+      - name: Endereço do teste
+        if: env.TESTE == 'true'
+        run: |
+          echo "### 🧪 Teste publicado" >> "$GITHUB_STEP_SUMMARY"
+          echo "Abra: ${{ steps.teste.outputs.details_url }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "Endereço do teste: ${{ steps.teste.outputs.details_url }}"

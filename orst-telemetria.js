@@ -37,7 +37,7 @@
   }
   function rid() { return (Date.now().toString(36) + Math.random().toString(36).slice(2, 12)).slice(0, 24); }
   function hoje() { var t = new Date(); t.setMinutes(t.getMinutes() - t.getTimezoneOffset()); return t.toISOString().slice(0, 10); }
-  function desligado() { return ls('orst_t_off') === '1'; }
+  function desligado() { var hn = w.location.hostname || ''; return ls('orst_t_off') === '1' || hn === 'localhost' || hn.indexOf('--teste') >= 0; }
   function vid() { var v = ls('orst_t_vid'); if (!v) { v = rid(); ls('orst_t_vid', v); } return v; }
   function plat() { return /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? 'mobile' : 'desktop'; }
   function pwa() { try { return w.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } }
