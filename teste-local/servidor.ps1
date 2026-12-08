@@ -2,6 +2,7 @@
 # Abre o Hub em http://localhost:5500 usando os arquivos desta pasta.
 # Para parar: feche esta janela.
 $ErrorActionPreference = 'Stop'
+trap { Write-Host ""; Write-Host "ERRO: $_" -ForegroundColor Red; Read-Host "Tire um print desta janela e aperte Enter para fechar"; exit 1 }
 $raiz  = Split-Path -Parent $PSScriptRoot
 $porta = 5500
 $tipos = @{
