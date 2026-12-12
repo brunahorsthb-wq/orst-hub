@@ -783,6 +783,7 @@ html,body{height:100%;font-family:var(--fn);color:var(--ink);background:var(--nu
                   </div>
                 </div>
               </div>
+              <div class="panel" id="orc-p"><div class="ph"><div class="pt">Orçamento do mês</div><button class="btn btn-sm" onclick="orcForm()">Definir orçamento</button></div><div id="orc-list"></div></div>
               <div class="panel">
                 <div class="ph"><div class="pt">Últimas transações</div><button class="btn btn-sm" onclick="goFPid('f-lanc')">Ver todas</button></div>
                 <div class="txl" id="fd-tx"><div style="text-align:center;padding:20px;color:var(--ink3)">Carregando...</div></div>
@@ -2877,7 +2878,8 @@ function loadFDash(){
   if(!dataLoaded){ loadAllData().then(loadFDash); return; }
   var mes = parseInt($('month-sel').value);
   var ano = parseInt($('year-sel') ? $('year-sel').value : hoje.getFullYear());
-  var doMes = lancamentos.filter(function(l){ var d=new Date(l.data+'T12:00'); return d.getMonth()===mes && d.getFullYear()===ano; });
+  var _res = anResLista().lista;   // caixinhas e transferências não são gasto nem renda
+  var doMes = lancamentos.filter(function(l){ var d=new Date(l.data+'T12:00'); return d.getMonth()===mes && d.getFullYear()===ano && !ehTransf(l) && _res.indexOf(anCat(l))<0; });
   var ent = doMes.filter(function(l){ return l.tipo==='Entrada'; }).reduce(function(a,l){ return a+Number(l.valor); },0);
   var sai = doMes.filter(function(l){ return l.tipo==='Saida'; }).reduce(function(a,l){ return a+Number(l.valor); },0);
   var parcMes = 0;
@@ -2891,13 +2893,15 @@ function loadFDash(){
   else { tx.innerHTML = lancamentos.slice(0,6).map(function(l){ var pos=l.tipo==='Entrada'; return '<div class="txi"><div class="txi-l"><div class="txi-av" style="background:' + (pos?'var(--green-bg)':'var(--red-bg)') + ';font-size:14px">' + (pos?'E':'S') + '</div><div><div class="txi-name">' + esc(l.desc) + '</div><div class="txi-det">' + l.cat + ' - ' + (l.inst||'') + '</div></div></div><span class="' + (pos?'tv-p':'tv-n') + '">' + (pos?'+':'-') + fmt(l.valor) + '</span></div>'; }).join(''); }
   updateCharts(ent, sai, doMes, ano);
   if(typeof fxBanner==='function') fxBanner();
+  if(typeof renderOrc==='function') renderOrc(doMes,mes,ano);
 }
 
 var MES_C=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
 var MES_L=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
 // Visão anual — só LÊ os lançamentos (não altera nenhum dado)
 function anDoAnoTudo(ano){ return lancamentos.filter(function(l){ return l.data && new Date(l.data+'T12:00').getFullYear()===ano; }); }
-function anDoAno(ano){ var R=anResLista().lista; return anDoAnoTudo(ano).filter(function(l){ return R.indexOf(anCat(l))<0; }); }
+function ehTransf(l){ return /^transfer[eê]ncia/i.test(String(l.cat||'').trim())||l.forma==='Transferencia'; }
+function anDoAno(ano){ var R=anResLista().lista; return anDoAnoTudo(ano).filter(function(l){ return R.indexOf(anCat(l))<0&&!ehTransf(l); }); }
 function anCat(l){ return (l.cat&&String(l.cat).trim())||'Sem categoria'; }
 function anPorCat(lst,tipo){ var c={}; lst.forEach(function(l){ if(l.tipo===tipo){ var k=anCat(l); c[k]=(c[k]||0)+Number(l.valor||0); } }); return c; }
 function anPct(v,t){ if(!t) return '0%'; var p=v/t*100; return (p>0&&p<1?'<1':Math.round(p))+'%'; }
@@ -2926,8 +2930,10 @@ var AN_RES_AUTO=/caixinha|cofrinho|reserva|poupan|guardad|guardar|aplica|invest|
 function anTodasCats(){ var c={}; lancamentos.forEach(function(l){ if(l.tipo==='Entrada'||l.tipo==='Saida') c[anCat(l)]=1; }); return Object.keys(c).sort(function(a,b){ return a.localeCompare(b,'pt'); }); }
 function anResLista(){ var v=null; try{ v=JSON.parse(localStorage.getItem('orst_fin_reservas')||'null'); }catch(e){}
   if(Array.isArray(G.finReservas)) v=G.finReservas;
-  if(Array.isArray(v)) return {lista:v,auto:false};
-  return {lista:anTodasCats().filter(function(k){ return AN_RES_AUTO.test(k); }),auto:true}; }
+  var mc=(typeof metasFin!=='undefined'?metasFin:[]).filter(function(m){ return m.cat; }).map(function(m){ return m.cat; });
+  function junta(l){ mc.forEach(function(c){ if(l.indexOf(c)<0) l.push(c); }); return l; }
+  if(Array.isArray(v)) return {lista:junta(v.slice()),auto:false};
+  return {lista:junta(anTodasCats().filter(function(k){ return AN_RES_AUTO.test(k); })),auto:true}; }
 function anResForm(){
   var cats=anTodasCats(), r=anResLista(), ov=$('m-an-det');
   if(!ov){ anAbrir('Saida',-1); anFechar(); ov=$('m-an-det'); }
@@ -3110,6 +3116,87 @@ function anCopiarRel(){ if(!_anRelTxt) return; var ok=function(){ if(typeof toas
 function anImprimirRel(){ var el=$('an-rel'); if(!el) return; var w=window.open('','_blank'); if(!w){ alert('Libere as janelas (pop-up) para imprimir.'); return; }
   w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Relatório financeiro '+_anAno+'</title><style>body{font-family:system-ui,sans-serif;max-width:720px;margin:24px auto;padding:0 16px;color:#1a1612;line-height:1.55;font-size:14px}h1{font-size:20px}h4{text-transform:uppercase;font-size:12px;color:#7a6f64;margin:16px 0 4px}.an-nota{padding:10px 14px;border:1px solid #ddd;border-radius:8px}.an-nota b{font-size:18px;margin-right:8px}</style></head><body><h1>Relatório financeiro '+_anAno+'</h1>'+el.innerHTML+'<p style="color:#999;font-size:11px;margin-top:20px">ORST Finanças · gerado em '+new Date().toLocaleDateString('pt-BR')+'</p></body></html>');
   w.document.close(); setTimeout(function(){ w.print(); },300); }
+
+// =====================================================
+// ORÇAMENTO POR CATEGORIA · METAS COM CAIXINHA · SALDO DAS CONTAS
+// =====================================================
+var orcamento=[], _orcCarregado=false;
+function orcCarregar(){ if(_orcCarregado) return Promise.resolve(); return DB.getAll('orcamento').then(function(r){ orcamento=r||[]; _orcCarregado=true; }); }
+function renderOrc(doMes,mes,ano){
+  var el=$('orc-list'); if(!el) return;
+  if(!_orcCarregado){ orcCarregar().then(function(){ renderOrc(doMes,mes,ano); }); return; }
+  var R=anResLista().lista, g={};
+  doMes.forEach(function(l){ if(l.tipo!=='Saida') return; var k=anCat(l); if(R.indexOf(k)>=0) return; g[k]=(g[k]||0)+Number(l.valor||0); });
+  var itens=orcamento.filter(function(o){ return Number(o.limite)>0; }).map(function(o){ return {cat:o.cat,lim:Number(o.limite),g:g[o.cat]||0}; }).sort(function(a,b){ return b.g/b.lim-a.g/a.lim; });
+  window._orcItens=itens;
+  if(!itens.length){ el.innerHTML='<div style="font-size:12px;color:var(--ink3)">Defina um limite por categoria (ex.: Mercado até R$ 800 por mês) e acompanhe aqui quanto já gastou. Clique em <b>Definir orçamento</b>.</div>'; return; }
+  var tl=itens.reduce(function(s,x){ return s+x.lim; },0), tg=itens.reduce(function(s,x){ return s+x.g; },0);
+  var hj=new Date(), corrente=hj.getMonth()===mes&&hj.getFullYear()===ano, frac=corrente?hj.getDate()/new Date(ano,mes+1,0).getDate():1;
+  el.innerHTML='<div style="font-size:12px;color:var(--ink3);margin-bottom:6px">Gasto '+fmt(tg)+' de '+fmt(tl)+' orçados'+(corrente?' · já passou '+Math.round(frac*100)+'% do mês':'')+'</div>'+itens.map(function(x,i){
+    var p=x.g/x.lim, cor=p>1?'var(--red)':p>=0.8?'#c98a1a':'var(--green)', est=p>1?'passou '+fmt(x.g-x.lim):p>=0.8?'atenção: '+Math.round(p*100)+'%':'restam '+fmt(x.lim-x.g);
+    return '<div class="an-li an-ck" onclick="orcAbrir('+i+','+mes+','+ano+')" title="Ver os lançamentos"><div style="flex:1;min-width:0"><div class="n"><b>'+esc(x.cat)+'</b><span class="p">'+est+'</span></div>'+
+      '<div class="an-bar" style="height:7px"><i style="width:'+Math.min(100,p*100)+'%;background:'+cor+'"></i></div></div><div class="v">'+fmt(x.g)+'<small>de '+fmt(x.lim)+'</small></div></div>'; }).join('');
+}
+function orcAbrir(i,mes,ano){ var x=(window._orcItens||[])[i]; if(!x) return; _anAno=ano; _anKeys.Saida=[x.cat]; anAbrir('Saida',0,mes); }
+function fxJanela(){ var ov=$('m-fx'); if(!ov){ ov=document.createElement('div'); ov.id='m-fx'; ov.className='modal-ov'; ov.onclick=function(e){ if(e.target===ov) ov.classList.remove('open'); }; document.body.appendChild(ov); } return ov; }
+function orcForm(){
+  orcCarregar().then(function(){
+    var cs=(categorias||[]).filter(function(c){ return c.tipo!=='Entrada'; }).map(function(c){ return c.nome; });
+    orcamento.forEach(function(o){ if(cs.indexOf(o.cat)<0) cs.push(o.cat); });
+    var lim={}; orcamento.forEach(function(o){ lim[o.cat]=o.limite; });
+    var ov=fxJanela();
+    ov.innerHTML='<div class="modal"><div style="font-size:16px;font-weight:600;margin-bottom:4px">Orçamento do mês</div><p style="font-size:12px;color:var(--ink3);margin:0 0 10px">Quanto você quer gastar, no máximo, por mês em cada categoria. Deixe em branco as que não quer controlar.</p>'+
+      cs.map(function(c,i){ return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--border)"><span style="font-size:13px">'+esc(c)+'</span><input type="number" min="0" step="10" class="fi2" data-oc="'+i+'" value="'+(lim[c]||'')+'" placeholder="R$" style="width:110px;font-size:12px;padding:4px 6px"></div>'; }).join('')+
+      '<div class="mf" style="display:flex;justify-content:flex-end;gap:8px;margin-top:10px"><button class="btn" onclick="$(\'m-fx\').classList.remove(\'open\')">Cancelar</button><button class="btn btn-p" id="oc-ok">Salvar</button></div></div>';
+    ov.classList.add('open');
+    $('oc-ok').onclick=function(){ var b=this; b.disabled=true; var p=Promise.resolve();
+      ov.querySelectorAll('input[data-oc]').forEach(function(inp){ var c=cs[+inp.getAttribute('data-oc')], v=parseFloat(inp.value)||0, o=orcamento.find(function(x){ return x.cat===c; });
+        p=p.then(function(){ if(o&&!v) return DB.delete('orcamento',o.id).then(function(){ orcamento=orcamento.filter(function(x){ return x!==o; }); });
+          if(o&&v!==Number(o.limite)) return DB.update('orcamento',o.id,{limite:v}).then(function(){ o.limite=v; });
+          if(!o&&v) return DB.save('orcamento',{cat:c,limite:v}).then(function(id){ if(id) orcamento.push({id:id,cat:c,limite:v}); }); }); });
+      p.then(function(){ ov.classList.remove('open'); toast('Orçamento salvo'); loadFDash(); }); };
+  });
+}
+// Metas ligadas a uma categoria (caixinha): o valor guardado é calculado pelos lançamentos
+function metaAtual(m){ if(!m.cat) return Number(m.atual||0);
+  return Number(m.atual||0)+lancamentos.reduce(function(s,l){ if(anCat(l)!==m.cat||(m.desde&&(l.data||'')<m.desde)) return s; var v=Number(l.valor||0); return s+(l.tipo==='Saida'?v:l.tipo==='Entrada'?-v:0); },0); }
+function metaLigar(id){
+  var m=metasFin.find(function(x){ return x.id===id; }); if(!m) return; var cs=anTodasCats();
+  var ov=fxJanela();
+  var prim=function(c){ var d=lancamentos.filter(function(l){ return anCat(l)===c; }).map(function(l){ return l.data; }).sort()[0]; return d||hojeStr; };
+  ov.innerHTML='<div class="modal"><div style="font-size:16px;font-weight:600;margin-bottom:4px">🔗 Ligar “'+esc(m.nome)+'” a uma caixinha</div>'+
+    '<p style="font-size:12px;color:var(--ink3);margin:0 0 10px">Escolha a categoria que você usa nos lançamentos para guardar dinheiro para esta meta. O valor guardado passa a ser calculado sozinho: <b>saídas</b> nessa categoria = guardou, <b>entradas</b> = tirou. Essa categoria também deixa de contar como gasto nos relatórios.</p>'+
+    '<div class="fg2"><label class="fl2">Categoria da caixinha</label><select class="fsel" id="ml-c"><option value="">(não ligar — valor digitado à mão)</option>'+cs.map(function(c){ return '<option'+(c===m.cat?' selected':'')+'>'+esc(c)+'</option>'; }).join('')+'</select></div>'+
+    '<div class="fgrid"><div class="fg2"><label class="fl2">Contar a partir de</label><input type="date" class="fi2" id="ml-d" value="'+(m.desde||'')+'"></div>'+
+    '<div class="fg2"><label class="fl2">Valor que já tinha antes (R$)</label><input type="number" step="0.01" class="fi2" id="ml-v" value="'+(m.cat?Number(m.atual||0):0)+'"></div></div>'+
+    '<div id="ml-prev" style="font-size:12px;margin:6px 0"></div>'+
+    '<div class="mf" style="display:flex;justify-content:flex-end;gap:8px"><button class="btn" onclick="$(\'m-fx\').classList.remove(\'open\')">Cancelar</button><button class="btn btn-p" id="ml-ok">Salvar</button></div></div>';
+  ov.classList.add('open');
+  function prev(){ var c=$('ml-c').value; if(c&&!$('ml-d').value) $('ml-d').value=prim(c); $('ml-prev').innerHTML=c?'Guardado agora: <b>'+fmt(metaAtual({cat:c,desde:$('ml-d').value,atual:parseFloat($('ml-v').value)||0}))+'</b> de '+fmt(m.alvo):''; }
+  $('ml-c').onchange=prev; $('ml-d').onchange=prev; $('ml-v').oninput=prev; prev();
+  $('ml-ok').onclick=function(){ var c=$('ml-c').value, o=c?{cat:c,desde:$('ml-d').value||prim(c),atual:parseFloat($('ml-v').value)||0}:{cat:'',desde:'',atual:metaAtual(m)};
+    DB.update('metas-fin',id,o).then(function(ok){ if(!ok){ aviso('Não consegui salvar.'); return; } Object.assign(m,o); ov.classList.remove('open'); toast('Meta atualizada'); renderMetasFin(); }); };
+}
+// Saldo das contas calculado pelos lançamentos (a partir de um saldo conferido com o banco)
+function contaSaldo(c){ if(!c.dataBase) return Number(c.saldo||0); var ins=[c.inst,c.nome].filter(Boolean), hojeIds=c.baseIds||[];
+  return Number(c.saldoBase||0)+lancamentos.reduce(function(s,l){ if(l.status==='Pendente'||ins.indexOf(l.inst)<0) return s; var d=l.data||'';
+    if(d<c.dataBase||(d===c.dataBase&&hojeIds.indexOf(l.id)>=0)) return s; var v=Number(l.valor||0); return s+(l.tipo==='Entrada'?v:l.tipo==='Saida'?-v:0); },0); }
+function contaBaseIds(c,data){ var ins=[c.inst,c.nome].filter(Boolean); return lancamentos.filter(function(l){ return l.data===data&&ins.indexOf(l.inst)>=0; }).map(function(l){ return l.id; }); }
+function contaLigar(id){
+  var c=contas.find(function(x){ return x.id===id; }); if(!c) return;
+  var ov=fxJanela();
+  var bs=(typeof bancos!=='undefined'?bancos:[]).map(function(b){ return b.nome; });
+  ov.innerHTML='<div class="modal"><div style="font-size:16px;font-weight:600;margin-bottom:4px">Saldo automático — '+esc(c.nome)+'</div>'+
+    '<p style="font-size:12px;color:var(--ink3);margin:0 0 10px">Escolha a instituição que você usa nos lançamentos desta conta e digite o saldo que está no banco <b>hoje</b>. A partir daí, cada entrada soma e cada saída paga desconta sozinha. Quando quiser conferir com o banco, é só editar o saldo de novo.</p>'+
+    '<div class="fg2"><label class="fl2">Instituição nos lançamentos</label><select class="fsel" id="cl-i"><option value="">(desligar — saldo digitado à mão)</option>'+bs.map(function(b){ return '<option'+(b===c.inst?' selected':'')+'>'+esc(b)+'</option>'; }).join('')+'</select></div>'+
+    '<div class="fg2"><label class="fl2">Saldo no banco hoje (R$)</label><input type="number" step="0.01" class="fi2" id="cl-v" value="'+(Math.round(contaSaldo(c)*100)/100)+'"></div>'+
+    '<div class="mf" style="display:flex;justify-content:flex-end;gap:8px"><button class="btn" onclick="$(\'m-fx\').classList.remove(\'open\')">Cancelar</button><button class="btn btn-p" id="cl-ok">Salvar</button></div></div>';
+  ov.classList.add('open');
+  $('cl-ok').onclick=function(){ var inst=$('cl-i').value, v=parseFloat($('cl-v').value)||0, o;
+    if(inst){ o={inst:inst,saldoBase:v,dataBase:hojeStr,saldo:v}; var tmp=Object.assign({},c,o); o.baseIds=contaBaseIds(tmp,hojeStr); }
+    else o={inst:'',dataBase:'',saldoBase:0,baseIds:[],saldo:v};
+    DB.update('contas',id,o).then(function(ok){ if(!ok){ aviso('Não consegui salvar.'); return; } Object.assign(c,o); ov.classList.remove('open'); toast('Conta atualizada'); renderContas(); }); };
+}
 
 // =====================================================
 // LANÇAR O MÊS — fixos mensais, parcelas e contas a pagar
@@ -3475,7 +3562,7 @@ async function delMetaFin(id){
 function renderMetasFin(){
   var el=$('fmetas-list');
   if(!metasFin.length){ el.innerHTML='<div style="text-align:center;padding:24px;color:var(--ink3)">Nenhuma meta.</div>'; return; }
-  el.innerHTML=metasFin.map(function(m){ var pct=Math.min(100,Math.round((m.atual/m.alvo)*100)); return '<div style="margin-bottom:14px;"><div style="display:flex;justify-content:space-between;margin-bottom:5px;"><span style="font-size:13px;font-weight:500">' + esc(m.nome) + '</span><div style="display:flex;align-items:center;gap:8px;"><span style="font-size:11px;color:var(--ink3)">Meta: ' + fmt(m.alvo) + '</span><button class="btn btn-d btn-sm" onclick="delMetaFin(\'' + m.id + '\')">x</button></div></div><div class="pbar"><div class="pfill" style="width:' + pct + '%;background:' + m.cor + '"></div></div><div style="display:flex;justify-content:space-between;margin-top:4px;font-size:11px;color:var(--ink3);"><span>' + fmt(m.atual) + ' - faltam ' + fmt(m.alvo-m.atual) + '</span><span style="color:' + m.cor + ';font-weight:500">' + pct + '%</span></div></div>'; }).join('');
+  el.innerHTML=metasFin.map(function(m){ var _at=metaAtual(m); m={id:m.id,nome:m.nome+(m.cat?' 🔗':''),alvo:m.alvo,atual:_at,cor:m.cor,cat:m.cat}; var pct=Math.max(0,Math.min(100,Math.round((m.atual/m.alvo)*100))); return '<div style="margin-bottom:14px;"><div style="display:flex;justify-content:space-between;margin-bottom:5px;"><span style="font-size:13px;font-weight:500">' + esc(m.nome) + '</span><div style="display:flex;align-items:center;gap:8px;"><span style="font-size:11px;color:var(--ink3)">Meta: ' + fmt(m.alvo) + '</span><button class="btn btn-sm" title="Ligar a uma caixinha (categoria)" onclick="metaLigar(\'' + m.id + '\')">🔗</button><button class="btn btn-d btn-sm" onclick="delMetaFin(\'' + m.id + '\')">x</button></div></div><div class="pbar"><div class="pfill" style="width:' + pct + '%;background:' + m.cor + '"></div></div><div style="display:flex;justify-content:space-between;margin-top:4px;font-size:11px;color:var(--ink3);"><span>' + fmt(m.atual) + ' - faltam ' + fmt(m.alvo-m.atual) + '</span><span style="color:' + m.cor + ';font-weight:500">' + pct + '%</span></div></div>'; }).join('');
 }
 
 // =====================================================
@@ -3494,8 +3581,9 @@ function editConta(){
   var id=$('ec-id').value, nome=($('ec-nome').value||'').trim(), saldo=parseFloat($('ec-saldo').value)||0;
   if(!nome){ aviso('Digite o nome.'); return; }
   var c=contas.find(function(x){ return x.id===id; }); if(!c) return;
-  c.nome=nome; c.saldo=saldo;
-  DB.update('contas',id,{nome:nome,saldo:saldo}).then(function(){ closeM('m-edit-conta'); toast('Conta atualizada!'); renderContas(); });
+  c.nome=nome; c.saldo=saldo; var _up={nome:nome,saldo:saldo};
+  if(c.dataBase){ c.saldoBase=saldo; c.dataBase=hojeStr; c.baseIds=contaBaseIds(c,hojeStr); _up.saldoBase=saldo; _up.dataBase=hojeStr; _up.baseIds=c.baseIds; }
+  DB.update('contas',id,_up).then(function(){ closeM('m-edit-conta'); toast('Conta atualizada!'); renderContas(); });
 }
 async function delConta(id){
   if(!await confirmar('Excluir esta conta?')) return;
@@ -3518,6 +3606,7 @@ function addTransferencia(){
   });
 }
 function renderContas(){
+  contas.forEach(function(c){ if(c.dataBase) c.saldo=contaSaldo(c); });
   var total=contas.reduce(function(a,c){ return a+(c.saldo||0); },0);
   var ct=$('contas-total'); if(ct) ct.textContent=fmt(total);
   var ce=$('contas-cards');
@@ -3525,7 +3614,7 @@ function renderContas(){
   var list=$('contas-list');
   if(!list) return;
   if(!contas.length){ list.innerHTML='<div style="text-align:center;padding:24px;color:var(--ink3)">Nenhuma conta. Clique em + Nova conta.</div>'; ['tr-orig','tr-dest'].forEach(function(id){ var el=$(id); if(el) el.innerHTML='<option value="">Selecione...</option>'; }); return; }
-  list.innerHTML=contas.map(function(c){ return '<div class="txi"><div class="txi-l"><div class="txi-av" style="background:' + (c.cor||'var(--blue)') + ';color:#fff;font-size:11px;font-weight:700">' + c.nome.substring(0,2).toUpperCase() + '</div><div><div class="txi-name">' + esc(c.nome) + '</div><div class="txi-det">' + (c.tipo||'Conta') + '</div></div></div><div class="txi-r"><span style="font-size:15px;font-weight:500;color:' + (c.saldo>=0?'var(--blue)':'var(--red)') + '">' + fmt(c.saldo) + '</span><button class="btn btn-sm" onclick="abrirEditConta(\'' + c.id + '\')">Editar</button><button class="btn btn-d btn-sm" onclick="delConta(\'' + c.id + '\')">x</button></div></div>'; }).join('');
+  list.innerHTML=contas.map(function(c){ return '<div class="txi"><div class="txi-l"><div class="txi-av" style="background:' + (c.cor||'var(--blue)') + ';color:#fff;font-size:11px;font-weight:700">' + c.nome.substring(0,2).toUpperCase() + '</div><div><div class="txi-name">' + esc(c.nome) + '</div><div class="txi-det">' + (c.tipo||'Conta') + (c.dataBase?' · saldo automático ('+esc(c.inst)+')':'') + '</div></div></div><div class="txi-r"><span style="font-size:15px;font-weight:500;color:' + (c.saldo>=0?'var(--blue)':'var(--red)') + '">' + fmt(c.saldo) + '</span><button class="btn btn-sm" title="Saldo automático pelos lançamentos" onclick="contaLigar(\'' + c.id + '\')">' + (c.dataBase?'⚙':'Automático') + '</button><button class="btn btn-sm" onclick="abrirEditConta(\'' + c.id + '\')">Editar</button><button class="btn btn-d btn-sm" onclick="delConta(\'' + c.id + '\')">x</button></div></div>'; }).join('');
   var opts=contas.map(function(c){ return '<option value="' + c.id + '">' + esc(c.nome) + ' - ' + fmt(c.saldo) + '</option>'; }).join('');
   ['tr-orig','tr-dest'].forEach(function(id){ var el=$(id); if(el) el.innerHTML=opts; });
   var td=$('tr-data'); if(td) td.value=hojeStr;
@@ -4670,9 +4759,10 @@ function updateCharts(ent,sai,doMes,ano){
     +'</div>';
   }).join(''):'<div style="color:var(--ink3);font-size:12px">Sem saídas este mês</div>';
   if(!ano) ano=parseInt($('year-sel')?$('year-sel').value:hoje.getFullYear());
+  var _resL=anResLista().lista;
   var entD=[], saiD=[];
   for(var m=0;m<12;m++){
-    var dm=lancamentos.filter(function(l){ var d=new Date(l.data+'T12:00'); return d.getMonth()===m&&d.getFullYear()===ano; });
+    var dm=lancamentos.filter(function(l){ var d=new Date(l.data+'T12:00'); return d.getMonth()===m&&d.getFullYear()===ano&&!ehTransf(l)&&_resL.indexOf(anCat(l))<0; });
     entD.push(dm.filter(function(l){ return l.tipo==='Entrada'; }).reduce(function(a,l){ return a+Number(l.valor); },0));
     saiD.push(dm.filter(function(l){ return l.tipo==='Saida'; }).reduce(function(a,l){ return a+Number(l.valor); },0));
   }
