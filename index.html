@@ -167,6 +167,7 @@ html,body{height:100%;font-family:var(--fn);color:var(--ink);background:var(--nu
 .an-t tr.tot td{font-weight:700;border-top:2px solid var(--border)}
 .an-t td.z{color:var(--ink3)}
 .an-up{color:var(--red)} .an-dn{color:var(--green)}
+.an-ck{cursor:pointer} .an-li.an-ck:hover,.an-t td.an-ck:hover{background:var(--nude2,rgba(0,0,0,.04))}
 .g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;}
 .g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;}
 .mc{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:15px;}
@@ -2869,25 +2870,59 @@ function anCat(l){ return (l.cat&&String(l.cat).trim())||'Sem categoria'; }
 function anPorCat(lst,tipo){ var c={}; lst.forEach(function(l){ if(l.tipo===tipo){ var k=anCat(l); c[k]=(c[k]||0)+Number(l.valor||0); } }); return c; }
 function anPct(v,t){ if(!t) return '0%'; var p=v/t*100; return (p>0&&p<1?'<1':Math.round(p))+'%'; }
 function anVar(a,b){ if(!b) return a?'novo':''; var p=Math.round((a-b)/b*100); return (p>0?'+':'')+p+'%'; }
-function anPie(id,key,cats,keys){
+function anPie(id,key,cats,keys,tipo){
   var el=$(id); if(!el||typeof Chart==='undefined') return;
   var data=keys.length?keys.map(function(k){ return cats[k]; }):[1], cor=keys.length?keys.map(function(_,i){ return getColor(i); }):['#ede6d8'];
   var tot=keys.reduce(function(s,k){ return s+cats[k]; },0);
   if(charts[key]){ charts[key].data.labels=keys.length?keys:['Sem dados']; charts[key].data.datasets[0].data=data; charts[key].data.datasets[0].backgroundColor=cor; charts[key].update(); return; }
   charts[key]=new Chart(el.getContext('2d'),{type:'doughnut',data:{labels:keys.length?keys:['Sem dados'],datasets:[{data:data,backgroundColor:cor,borderWidth:2,borderColor:getComputedStyle(document.body).backgroundColor||'#fff'}]},
-    options:{responsive:true,maintainAspectRatio:false,cutout:'62%',plugins:{legend:{display:false},tooltip:{callbacks:{label:function(c){ var t=c.dataset.data.reduce(function(a,b){return a+b;},0); return ' '+c.label+': '+fmt(c.raw)+' ('+anPct(c.raw,t)+')'; }}}}}});
+    options:{responsive:true,maintainAspectRatio:false,cutout:'62%',onClick:function(e,els){ if(els&&els.length&&(_anKeys[tipo]||[]).length) anAbrir(tipo,els[0].index); },onHover:function(e,els){ if(e.native&&e.native.target) e.native.target.style.cursor=els.length?'pointer':'default'; },plugins:{legend:{display:false},tooltip:{callbacks:{label:function(c){ var t=c.dataset.data.reduce(function(a,b){return a+b;},0); return ' '+c.label+': '+fmt(c.raw)+' ('+anPct(c.raw,t)+')'; }}}}}});
 }
-function anLeg(id,cats,keys,ant,meses,vazio){
+function anLeg(id,cats,keys,ant,meses,vazio,tipo){
   var el=$(id); if(!el) return;
   var tot=keys.reduce(function(s,k){ return s+cats[k]; },0);
   if(!keys.length){ el.innerHTML='<div style="color:var(--ink3);padding:8px 0">'+vazio+'</div>'; return; }
   el.innerHTML=keys.map(function(k,i){
     var v=cats[k], va=anVar(v,ant[k]||0);
-    return '<div class="an-li"><div style="flex:1;min-width:0"><div class="n"><span class="q" style="background:'+getColor(i)+'"></span><b title="'+esc(k)+'">'+esc(k)+'</b><span class="p">'+anPct(v,tot)+'</span></div>'+
+    return '<div class="an-li an-ck" onclick="anAbrir(\''+tipo+'\','+i+')" title="Ver os lançamentos"><div style="flex:1;min-width:0"><div class="n"><span class="q" style="background:'+getColor(i)+'"></span><b title="'+esc(k)+'">'+esc(k)+'</b><span class="p">'+anPct(v,tot)+'</span></div>'+
       '<div class="an-bar"><i style="width:'+(tot?Math.max(2,v/tot*100):0)+'%;background:'+getColor(i)+'"></i></div></div>'+
       '<div class="v">'+fmt(v)+'<small>'+fmt(v/meses)+'/mês'+(va?' · '+va+' vs ano ant.':'')+'</small></div></div>';
   }).join('')+'<div class="an-li" style="border-bottom:0"><div class="n"><b>Total</b></div><div class="v">'+fmt(tot)+'</div></div>';
 }
+var _anKeys={Saida:[],Entrada:[]}, _anAno=0, _anUlt=null;
+// Abre os lançamentos de uma categoria (i = posição na lista; -1 = todas) e, se quiser, de um mês
+function anAbrir(tipo,i,mes){
+  _anUlt=[tipo,i,mes];
+  var cat=i>=0?(_anKeys[tipo]||[])[i]:null, ano=_anAno;
+  var L=anDoAno(ano).filter(function(l){ return l.tipo===tipo&&(cat===null||anCat(l)===cat)&&(mes==null||new Date(l.data+'T12:00').getMonth()===mes); })
+    .sort(function(a,b){ return a.data<b.data?-1:a.data>b.data?1:0; });
+  var tot=L.reduce(function(s,l){ return s+Number(l.valor||0); },0), pos=tipo==='Entrada';
+  var tit=(pos?'Entradas':'Despesas')+' · '+(cat===null?'todas as categorias':cat), sub=(mes!=null?MES_L[mes]+' de ':'Ano de ')+ano;
+  var ov=$('m-an-det');
+  if(!ov){ ov=document.createElement('div'); ov.id='m-an-det'; ov.className='modal-ov'; ov.onclick=function(e){ if(e.target===ov) anFechar(); }; document.body.appendChild(ov);
+    document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&ov.classList.contains('open')) anFechar(); }); }
+  ov.innerHTML='<div class="modal" style="width:620px"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px">'+
+    '<div><div style="font-size:16px;font-weight:600">'+esc(tit)+'</div><div style="font-size:12px;color:var(--ink3)">'+sub+' · '+L.length+(L.length===1?' lançamento':' lançamentos')+'</div></div>'+
+    '<button type="button" class="btn btn-sm" onclick="anFechar()">Fechar</button></div>'+
+    '<div style="display:flex;justify-content:space-between;padding:8px 10px;border-radius:8px;background:'+(pos?'var(--green-bg)':'var(--red-bg)')+';font-weight:600;margin-bottom:8px"><span>Total</span><span>'+fmt(tot)+'</span></div>'+
+    (L.length?L.map(function(l){ var d=l.data.split('-'), bc=l.status==='Pago'?'bg':l.status==='Pendente'?'ba':'br';
+      return '<div class="txi" style="gap:8px"><div class="txi-l" style="min-width:0"><div style="font-size:11px;color:var(--ink3);width:42px;flex-shrink:0">'+d[2]+'/'+d[1]+'</div>'+
+        '<div style="min-width:0"><div class="txi-name">'+esc(l.desc||'(sem descrição)')+'</div><div class="txi-det">'+esc(anCat(l))+(l.inst?' · '+esc(l.inst):'')+'</div></div></div>'+
+        '<div class="txi-r" style="gap:6px;flex-wrap:wrap;justify-content:flex-end">'+(l.status?'<span class="badge '+bc+'">'+esc(l.status)+'</span>':'')+
+        '<span class="'+(pos?'tv-p':'tv-n')+'" style="white-space:nowrap">'+fmt(l.valor)+'</span>'+
+        '<button type="button" class="btn btn-sm" title="Editar este lançamento" onclick="anEditar(\''+esc(l.id)+'\')">✎</button></div></div>';
+    }).join(''):'<div style="color:var(--ink3);padding:12px 0">Nenhum lançamento.</div>')+'</div>';
+  ov.classList.add('open');
+}
+function anFechar(){ var ov=$('m-an-det'); if(ov) ov.classList.remove('open'); _anUlt=null; }
+function anEditar(id){ var u=_anUlt; anFechar(); _anVolta=u; if(typeof abrirEditLanc==='function') abrirEditLanc(id); if(typeof openM==='function'&&$('m-edit-lanc')&&!$('m-edit-lanc').classList.contains('open')) openM('m-edit-lanc'); }
+var _anVolta=null;
+// Depois de editar um lançamento aberto por aqui, a Visão anual atualiza e a lista volta a abrir
+(function(){ if(typeof salvarEditLanc!=='function') return; var orig=salvarEditLanc;
+  salvarEditLanc=function(){ var r=orig.apply(this,arguments);
+    var n=0, t=setInterval(function(){ n++; var me=$('m-edit-lanc'); if(me&&me.classList.contains('open')&&n<40) return; clearInterval(t); if(me&&me.classList.contains('open')) return;
+      var pg=$('page-f-anual'); if(pg&&pg.classList.contains('active')){ renderAnual(); if(_anVolta){ var v=_anVolta; _anVolta=null; anAbrir(v[0],v[1],v[2]); } } },300);
+    return r; }; })();
 function renderAnual(){
   if(typeof dataLoaded!=='undefined'&&!dataLoaded&&typeof loadAllData==='function'){ loadAllData().then(renderAnual); return; }
   var ano=parseInt($('year-sel')?$('year-sel').value:hoje.getFullYear());
@@ -2915,16 +2950,17 @@ function renderAnual(){
   // pizzas e legendas
   var cS=anPorCat(doAno,'Saida'), cE=anPorCat(doAno,'Entrada'), aS=anPorCat(anoAnt,'Saida'), aE=anPorCat(anoAnt,'Entrada');
   var kS=Object.keys(cS).sort(function(a,b){ return cS[b]-cS[a]; }), kE=Object.keys(cE).sort(function(a,b){ return cE[b]-cE[a]; });
-  anPie('anPieSai','anSai',cS,kS); anPie('anPieEnt','anEnt',cE,kE);
-  anLeg('an-leg-sai',cS,kS,aS,meses,'Sem despesas neste ano'); anLeg('an-leg-ent',cE,kE,aE,meses,'Sem entradas neste ano');
+  _anKeys={Saida:kS,Entrada:kE}; _anAno=ano;
+  anPie('anPieSai','anSai',cS,kS,'Saida'); anPie('anPieEnt','anEnt',cE,kE,'Entrada');
+  anLeg('an-leg-sai',cS,kS,aS,meses,'Sem despesas neste ano','Saida'); anLeg('an-leg-ent',cE,kE,aE,meses,'Sem entradas neste ano','Entrada');
   // tabela mês a mês
   var tipo=$('an-tab-tipo')?$('an-tab-tipo').value:'Saida', cats=tipo==='Entrada'?cE:cS, ks=tipo==='Entrada'?kE:kS, mm={};
   doAno.forEach(function(l){ if(l.tipo!==tipo) return; var k=anCat(l), m=new Date(l.data+'T12:00').getMonth(); (mm[k]=mm[k]||[0,0,0,0,0,0,0,0,0,0,0,0])[m]+=Number(l.valor||0); });
   var tm=tipo==='Entrada'?entD:saiD, tt=tipo==='Entrada'?tE:tS;
   var tab=$('an-tab');
   if(tab) tab.innerHTML=ks.length?'<table class="an-t"><thead><tr><th>Categoria</th>'+MES_C.map(function(x){ return '<th>'+x+'</th>'; }).join('')+'<th>Total</th><th>%</th></tr></thead><tbody>'+
-    ks.map(function(k){ return '<tr><td>'+esc(k)+'</td>'+mm[k].map(function(v){ return v?'<td>'+fmt(v)+'</td>':'<td class="z">–</td>'; }).join('')+'<td><b>'+fmt(cats[k])+'</b></td><td>'+anPct(cats[k],tt)+'</td></tr>'; }).join('')+
-    '<tr class="tot"><td>Total</td>'+tm.map(function(v){ return v?'<td>'+fmt(v)+'</td>':'<td class="z">–</td>'; }).join('')+'<td>'+fmt(tt)+'</td><td>100%</td></tr></tbody></table>'
+    ks.map(function(k,i){ return '<tr><td class="an-ck" onclick="anAbrir(\''+tipo+'\','+i+')">'+esc(k)+'</td>'+mm[k].map(function(v,m){ return v?'<td class="an-ck" onclick="anAbrir(\''+tipo+'\','+i+','+m+')">'+fmt(v)+'</td>':'<td class="z">–</td>'; }).join('')+'<td class="an-ck" onclick="anAbrir(\''+tipo+'\','+i+')"><b>'+fmt(cats[k])+'</b></td><td>'+anPct(cats[k],tt)+'</td></tr>'; }).join('')+
+    '<tr class="tot"><td class="an-ck" onclick="anAbrir(\''+tipo+'\',-1)">Total</td>'+tm.map(function(v,m){ return v?'<td class="an-ck" onclick="anAbrir(\''+tipo+'\',-1,'+m+')">'+fmt(v)+'</td>':'<td class="z">–</td>'; }).join('')+'<td class="an-ck" onclick="anAbrir(\''+tipo+'\',-1)">'+fmt(tt)+'</td><td>100%</td></tr></tbody></table>'
     :'<div style="color:var(--ink3);padding:8px 0;font-size:12px">Nenhum lançamento deste tipo em '+ano+'.</div>';
   // comparação com o ano anterior
   var aTE=0, aTS=0; anoAnt.forEach(function(l){ if(l.tipo==='Entrada') aTE+=Number(l.valor||0); else if(l.tipo==='Saida') aTS+=Number(l.valor||0); });
@@ -2941,7 +2977,7 @@ function renderAnual(){
   // maiores gastos
   var top=doAno.filter(function(l){ return l.tipo==='Saida'; }).sort(function(a,b){ return Number(b.valor||0)-Number(a.valor||0); }).slice(0,10), te=$('an-top');
   if(te) te.innerHTML=top.length?top.map(function(l){ var d=new Date(l.data+'T12:00');
-    return '<div class="an-li"><div style="min-width:0"><div class="n"><b>'+esc(l.desc||l.descricao||l.nome||anCat(l))+'</b></div><div class="p" style="font-size:10px;color:var(--ink3)">'+esc(anCat(l))+' · '+d.getDate()+' '+MES_C[d.getMonth()]+'</div></div><div class="v">'+fmt(l.valor)+'</div></div>'; }).join('')
+    return '<div class="an-li an-ck" onclick="anEditar(\''+esc(l.id)+'\')" title="Abrir o lançamento"><div style="min-width:0"><div class="n"><b>'+esc(l.desc||l.descricao||l.nome||anCat(l))+'</b></div><div class="p" style="font-size:10px;color:var(--ink3)">'+esc(anCat(l))+' · '+d.getDate()+' '+MES_C[d.getMonth()]+'</div></div><div class="v">'+fmt(l.valor)+'</div></div>'; }).join('')
     :'<div style="color:var(--ink3);font-size:12px">Sem despesas neste ano.</div>';
 }
 
