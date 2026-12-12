@@ -147,6 +147,26 @@ html,body{height:100%;font-family:var(--fn);color:var(--ink);background:var(--nu
 .ph{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
 .pt{font-family:var(--fs);font-size:18px;font-weight:400;color:var(--ink);}
 .two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.an-pz{display:flex;align-items:flex-start;gap:14px;flex-wrap:wrap}
+.an-pc{height:160px;width:160px;flex-shrink:0;margin:0 auto}
+.an-leg{flex:1;min-width:200px;font-size:12px}
+.an-li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid var(--border)}
+.an-li .n{display:flex;align-items:center;gap:6px;min-width:0}
+.an-li .n b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.an-li .q{width:10px;height:10px;border-radius:3px;flex-shrink:0}
+.an-li .p{font-size:10px;color:var(--ink3)}
+.an-li .v{text-align:right;white-space:nowrap;font-weight:600;color:var(--ink2)}
+.an-li .v small{display:block;font-weight:400;font-size:10px;color:var(--ink3)}
+.an-bar{height:4px;border-radius:2px;background:var(--border);margin-top:3px;overflow:hidden}
+.an-bar i{display:block;height:100%}
+.an-tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.an-t{border-collapse:collapse;font-size:11px;min-width:100%;white-space:nowrap}
+.an-t th,.an-t td{padding:6px 8px;text-align:right;border-bottom:1px solid var(--border)}
+.an-t th{font-weight:600;color:var(--ink3);font-size:10px;text-transform:uppercase}
+.an-t td:first-child,.an-t th:first-child{text-align:left;position:sticky;left:0;background:var(--card,#fff);font-weight:500}
+.an-t tr.tot td{font-weight:700;border-top:2px solid var(--border)}
+.an-t td.z{color:var(--ink3)}
+.an-up{color:var(--red)} .an-dn{color:var(--green)}
 .g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;}
 .g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;}
 .mc{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:15px;}
@@ -981,12 +1001,36 @@ html,body{height:100%;font-family:var(--fn);color:var(--ink);background:var(--nu
 
             <div class="page" id="page-f-anual">
               <div class="g4" id="anual-cards">
-                <div class="mc"><div class="mc-l">Melhor mês</div><div class="mc-v g" style="font-size:16px" id="an-best">-</div></div>
-                <div class="mc"><div class="mc-l">Total entradas</div><div class="mc-v g" id="an-ent">R$ 0</div></div>
-                <div class="mc"><div class="mc-l">Total saídas</div><div class="mc-v r" id="an-sai">R$ 0</div></div>
-                <div class="mc"><div class="mc-l">Saldo do ano</div><div class="mc-v b" id="an-sal">R$ 0</div></div>
+                <div class="mc"><div class="mc-l">Total entradas</div><div class="mc-v g" id="an-ent">R$ 0</div><div class="mc-s" id="an-ent-s">No ano</div></div>
+                <div class="mc"><div class="mc-l">Total saídas</div><div class="mc-v r" id="an-sai">R$ 0</div><div class="mc-s" id="an-sai-s">No ano</div></div>
+                <div class="mc"><div class="mc-l">Saldo do ano</div><div class="mc-v b" id="an-sal">R$ 0</div><div class="mc-s">Entradas menos saídas</div></div>
+                <div class="mc"><div class="mc-l">Quanto sobrou</div><div class="mc-v a" id="an-pou">0%</div><div class="mc-s">Das entradas do ano</div></div>
+              </div>
+              <div class="g4">
+                <div class="mc"><div class="mc-l">Gasto médio por mês</div><div class="mc-v r" style="font-size:18px" id="an-med">R$ 0</div><div class="mc-s" id="an-med-s">-</div></div>
+                <div class="mc"><div class="mc-l">Melhor mês</div><div class="mc-v g" style="font-size:16px" id="an-best">-</div><div class="mc-s" id="an-best-s">Maior saldo</div></div>
+                <div class="mc"><div class="mc-l">Mês que mais gastou</div><div class="mc-v r" style="font-size:16px" id="an-pior">-</div><div class="mc-s" id="an-pior-s">-</div></div>
+                <div class="mc"><div class="mc-l">Parcelas no ano</div><div class="mc-v a" style="font-size:18px" id="an-par">R$ 0</div><div class="mc-s" id="an-par-s">-</div></div>
               </div>
               <div class="panel"><div class="ph"><div class="pt">Entradas vs Saídas</div></div><div style="height:240px"><canvas id="anualChart"></canvas></div></div>
+              <div class="two-col">
+                <div class="panel"><div class="ph"><div class="pt" style="color:var(--red)">Despesas por categoria</div></div>
+                  <div class="an-pz"><div class="an-pc"><canvas id="anPieSai"></canvas></div><div class="an-leg" id="an-leg-sai"></div></div>
+                </div>
+                <div class="panel"><div class="ph"><div class="pt" style="color:var(--green)">Entradas por categoria</div></div>
+                  <div class="an-pz"><div class="an-pc"><canvas id="anPieEnt"></canvas></div><div class="an-leg" id="an-leg-ent"></div></div>
+                </div>
+              </div>
+              <div class="panel">
+                <div class="ph"><div class="pt">Mês a mês por categoria</div>
+                  <select id="an-tab-tipo" onchange="renderAnual()" style="font:inherit;font-size:12px;padding:4px 8px;border-radius:8px;border:1px solid var(--border);background:var(--card,#fff);color:var(--ink)"><option value="Saida">Despesas</option><option value="Entrada">Entradas</option></select>
+                </div>
+                <div class="an-tw" id="an-tab"></div>
+              </div>
+              <div class="two-col">
+                <div class="panel"><div class="ph"><div class="pt">Comparação com o ano anterior</div></div><div id="an-comp"></div></div>
+                <div class="panel"><div class="ph"><div class="pt">Maiores gastos do ano</div></div><div id="an-top"></div></div>
+              </div>
             </div>
 
             <div class="page" id="page-f-pat">
@@ -2817,22 +2861,88 @@ function loadFDash(){
   updateCharts(ent, sai, doMes, ano);
 }
 
+var MES_C=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+var MES_L=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+// Visão anual — só LÊ os lançamentos (não altera nenhum dado)
+function anDoAno(ano){ return lancamentos.filter(function(l){ return l.data && new Date(l.data+'T12:00').getFullYear()===ano; }); }
+function anCat(l){ return (l.cat&&String(l.cat).trim())||'Sem categoria'; }
+function anPorCat(lst,tipo){ var c={}; lst.forEach(function(l){ if(l.tipo===tipo){ var k=anCat(l); c[k]=(c[k]||0)+Number(l.valor||0); } }); return c; }
+function anPct(v,t){ if(!t) return '0%'; var p=v/t*100; return (p>0&&p<1?'<1':Math.round(p))+'%'; }
+function anVar(a,b){ if(!b) return a?'novo':''; var p=Math.round((a-b)/b*100); return (p>0?'+':'')+p+'%'; }
+function anPie(id,key,cats,keys){
+  var el=$(id); if(!el||typeof Chart==='undefined') return;
+  var data=keys.length?keys.map(function(k){ return cats[k]; }):[1], cor=keys.length?keys.map(function(_,i){ return getColor(i); }):['#ede6d8'];
+  var tot=keys.reduce(function(s,k){ return s+cats[k]; },0);
+  if(charts[key]){ charts[key].data.labels=keys.length?keys:['Sem dados']; charts[key].data.datasets[0].data=data; charts[key].data.datasets[0].backgroundColor=cor; charts[key].update(); return; }
+  charts[key]=new Chart(el.getContext('2d'),{type:'doughnut',data:{labels:keys.length?keys:['Sem dados'],datasets:[{data:data,backgroundColor:cor,borderWidth:2,borderColor:getComputedStyle(document.body).backgroundColor||'#fff'}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'62%',plugins:{legend:{display:false},tooltip:{callbacks:{label:function(c){ var t=c.dataset.data.reduce(function(a,b){return a+b;},0); return ' '+c.label+': '+fmt(c.raw)+' ('+anPct(c.raw,t)+')'; }}}}}});
+}
+function anLeg(id,cats,keys,ant,meses,vazio){
+  var el=$(id); if(!el) return;
+  var tot=keys.reduce(function(s,k){ return s+cats[k]; },0);
+  if(!keys.length){ el.innerHTML='<div style="color:var(--ink3);padding:8px 0">'+vazio+'</div>'; return; }
+  el.innerHTML=keys.map(function(k,i){
+    var v=cats[k], va=anVar(v,ant[k]||0);
+    return '<div class="an-li"><div style="flex:1;min-width:0"><div class="n"><span class="q" style="background:'+getColor(i)+'"></span><b title="'+esc(k)+'">'+esc(k)+'</b><span class="p">'+anPct(v,tot)+'</span></div>'+
+      '<div class="an-bar"><i style="width:'+(tot?Math.max(2,v/tot*100):0)+'%;background:'+getColor(i)+'"></i></div></div>'+
+      '<div class="v">'+fmt(v)+'<small>'+fmt(v/meses)+'/mês'+(va?' · '+va+' vs ano ant.':'')+'</small></div></div>';
+  }).join('')+'<div class="an-li" style="border-bottom:0"><div class="n"><b>Total</b></div><div class="v">'+fmt(tot)+'</div></div>';
+}
 function renderAnual(){
-  var ano = parseInt($('year-sel') ? $('year-sel').value : hoje.getFullYear());
+  if(typeof dataLoaded!=='undefined'&&!dataLoaded&&typeof loadAllData==='function'){ loadAllData().then(renderAnual); return; }
+  var ano=parseInt($('year-sel')?$('year-sel').value:hoje.getFullYear());
+  var doAno=anDoAno(ano), anoAnt=anDoAno(ano-1);
   var entD=[], saiD=[];
-  for(var m=0;m<12;m++){
-    var dm = lancamentos.filter(function(l){ var d=new Date(l.data+'T12:00'); return d.getMonth()===m&&d.getFullYear()===ano; });
-    entD.push(dm.filter(function(l){ return l.tipo==='Entrada'; }).reduce(function(a,l){ return a+Number(l.valor); },0));
-    saiD.push(dm.filter(function(l){ return l.tipo==='Saida'; }).reduce(function(a,l){ return a+Number(l.valor); },0));
-  }
+  for(var m=0;m<12;m++){ entD.push(0); saiD.push(0); }
+  doAno.forEach(function(l){ var m=new Date(l.data+'T12:00').getMonth(), v=Number(l.valor||0); if(l.tipo==='Entrada') entD[m]+=v; else if(l.tipo==='Saida') saiD[m]+=v; });
   if(charts.anual){ charts.anual.data.datasets[0].data=entD; charts.anual.data.datasets[1].data=saiD; charts.anual.update(); }
-  var tE=entD.reduce(function(a,v){ return a+v; },0);
-  var tS=saiD.reduce(function(a,v){ return a+v; },0);
-  var best=entD.indexOf(Math.max.apply(null,entD));
-  var ab=$('an-best'); if(ab) ab.textContent=tE>0?MESES[best]:'-';
-  var ae=$('an-ent'); if(ae) ae.textContent=fmt(tE);
-  var as=$('an-sai'); if(as) as.textContent=fmt(tS);
-  var asl=$('an-sal'); if(asl) asl.textContent=fmt(tE-tS);
+  var tE=entD.reduce(function(a,v){ return a+v; },0), tS=saiD.reduce(function(a,v){ return a+v; },0);
+  // meses considerados: com movimento (ou até o mês atual no ano corrente)
+  var comMov=0; for(var i=0;i<12;i++) if(entD[i]||saiD[i]) comMov++;
+  var meses=Math.max(1,comMov);
+  function put(id,t){ var e=$(id); if(e) e.textContent=t; }
+  put('an-ent',fmt(tE)); put('an-sai',fmt(tS)); put('an-sal',fmt(tE-tS));
+  put('an-pou',tE>0?Math.round((tE-tS)/tE*100)+'%':'-');
+  put('an-ent-s',fmt(tE/meses)+' por mês em média'); put('an-sai-s',comMov+(comMov===1?' mês':' meses')+' com lançamentos');
+  put('an-med',fmt(tS/meses)); put('an-med-s','Média de '+comMov+(comMov===1?' mês':' meses'));
+  var bi=-1, pi=-1;
+  for(var j=0;j<12;j++){ if(!(entD[j]||saiD[j])) continue; if(bi<0||entD[j]-saiD[j]>entD[bi]-saiD[bi]) bi=j; if(pi<0||saiD[j]>saiD[pi]) pi=j; }
+  put('an-best',bi>=0?MES_L[bi]:'-'); put('an-best-s',bi>=0?'Sobrou '+fmt(entD[bi]-saiD[bi]):'Maior saldo');
+  put('an-pior',pi>=0?MES_L[pi]:'-'); put('an-pior-s',pi>=0?'Gastou '+fmt(saiD[pi]):'-');
+  var pPag=0, pPend=0;
+  (typeof parceladas!=='undefined'?parceladas:[]).forEach(function(p){ (p.parcelas||[]).forEach(function(pa){ if(!pa.data||new Date(pa.data+'T12:00').getFullYear()!==ano) return; if(pa.status==='Pendente') pPend+=Number(pa.valor||0); else pPag+=Number(pa.valor||0); }); });
+  put('an-par',fmt(pPag+pPend)); put('an-par-s',fmt(pPag)+' pagas · '+fmt(pPend)+' pendentes');
+  // pizzas e legendas
+  var cS=anPorCat(doAno,'Saida'), cE=anPorCat(doAno,'Entrada'), aS=anPorCat(anoAnt,'Saida'), aE=anPorCat(anoAnt,'Entrada');
+  var kS=Object.keys(cS).sort(function(a,b){ return cS[b]-cS[a]; }), kE=Object.keys(cE).sort(function(a,b){ return cE[b]-cE[a]; });
+  anPie('anPieSai','anSai',cS,kS); anPie('anPieEnt','anEnt',cE,kE);
+  anLeg('an-leg-sai',cS,kS,aS,meses,'Sem despesas neste ano'); anLeg('an-leg-ent',cE,kE,aE,meses,'Sem entradas neste ano');
+  // tabela mês a mês
+  var tipo=$('an-tab-tipo')?$('an-tab-tipo').value:'Saida', cats=tipo==='Entrada'?cE:cS, ks=tipo==='Entrada'?kE:kS, mm={};
+  doAno.forEach(function(l){ if(l.tipo!==tipo) return; var k=anCat(l), m=new Date(l.data+'T12:00').getMonth(); (mm[k]=mm[k]||[0,0,0,0,0,0,0,0,0,0,0,0])[m]+=Number(l.valor||0); });
+  var tm=tipo==='Entrada'?entD:saiD, tt=tipo==='Entrada'?tE:tS;
+  var tab=$('an-tab');
+  if(tab) tab.innerHTML=ks.length?'<table class="an-t"><thead><tr><th>Categoria</th>'+MES_C.map(function(x){ return '<th>'+x+'</th>'; }).join('')+'<th>Total</th><th>%</th></tr></thead><tbody>'+
+    ks.map(function(k){ return '<tr><td>'+esc(k)+'</td>'+mm[k].map(function(v){ return v?'<td>'+fmt(v)+'</td>':'<td class="z">–</td>'; }).join('')+'<td><b>'+fmt(cats[k])+'</b></td><td>'+anPct(cats[k],tt)+'</td></tr>'; }).join('')+
+    '<tr class="tot"><td>Total</td>'+tm.map(function(v){ return v?'<td>'+fmt(v)+'</td>':'<td class="z">–</td>'; }).join('')+'<td>'+fmt(tt)+'</td><td>100%</td></tr></tbody></table>'
+    :'<div style="color:var(--ink3);padding:8px 0;font-size:12px">Nenhum lançamento deste tipo em '+ano+'.</div>';
+  // comparação com o ano anterior
+  var aTE=0, aTS=0; anoAnt.forEach(function(l){ if(l.tipo==='Entrada') aTE+=Number(l.valor||0); else if(l.tipo==='Saida') aTS+=Number(l.valor||0); });
+  function linha(n,a,b,ruimSobe){ var va=anVar(a,b), cls=''; if(b&&a!==b) cls=((a>b)===ruimSobe)?'an-up':'an-dn';
+    return '<div class="an-li"><div class="n"><b>'+n+'</b></div><div class="v">'+fmt(a)+'<small>'+(ano-1)+': '+fmt(b)+(va?' · <span class="'+cls+'">'+va+'</span>':'')+'</small></div></div>'; }
+  var comp=$('an-comp');
+  if(comp){
+    var h=linha('Entradas',tE,aTE,false)+linha('Saídas',tS,aTS,true)+linha('Saldo',tE-tS,aTE-aTS,false);
+    var difs=Object.keys(cS).concat(Object.keys(aS)).filter(function(k,i,arr){ return arr.indexOf(k)===i; }).map(function(k){ return {k:k,d:(cS[k]||0)-(aS[k]||0)}; }).filter(function(x){ return x.d; }).sort(function(a,b){ return Math.abs(b.d)-Math.abs(a.d); }).slice(0,5);
+    if(aTE||aTS){ if(difs.length) h+='<div style="font-size:10px;text-transform:uppercase;color:var(--ink3);font-weight:600;margin:12px 0 2px">Despesas que mais mudaram</div>'+difs.map(function(x){ return '<div class="an-li"><div class="n"><b>'+esc(x.k)+'</b></div><div class="v '+(x.d>0?'an-up':'an-dn')+'">'+(x.d>0?'+ ':'− ')+fmt(Math.abs(x.d))+'</div></div>'; }).join(''); }
+    else h+='<div style="color:var(--ink3);font-size:12px;padding-top:8px">Sem lançamentos em '+(ano-1)+' para comparar.</div>';
+    comp.innerHTML=h;
+  }
+  // maiores gastos
+  var top=doAno.filter(function(l){ return l.tipo==='Saida'; }).sort(function(a,b){ return Number(b.valor||0)-Number(a.valor||0); }).slice(0,10), te=$('an-top');
+  if(te) te.innerHTML=top.length?top.map(function(l){ var d=new Date(l.data+'T12:00');
+    return '<div class="an-li"><div style="min-width:0"><div class="n"><b>'+esc(l.desc||l.descricao||l.nome||anCat(l))+'</b></div><div class="p" style="font-size:10px;color:var(--ink3)">'+esc(anCat(l))+' · '+d.getDate()+' '+MES_C[d.getMonth()]+'</div></div><div class="v">'+fmt(l.valor)+'</div></div>'; }).join('')
+    :'<div style="color:var(--ink3);font-size:12px">Sem despesas neste ano.</div>';
 }
 
 // =====================================================
