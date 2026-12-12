@@ -574,7 +574,7 @@ function aplicarAmb(){ var p=AMB==='pessoal'; document.documentElement.classList
   var sb=document.querySelector('.top .sub'); if(sb) sb.textContent=p?'// 🚀 ORST · clientes · projetos':'// tecnologia · processos · lojas'; }
 
 // ================= PERSISTENCIA (v4: dados separados em partes + cópias automáticas) =================
-var PARTE_MAX=250000, BKP_DIAS=14, _salvoNuvem={}, _sincErro=false;
+var PARTE_MAX=250000, BKP_DIAS=30, BKP_MESES=24, _salvoNuvem={}, _sincErro=false;
 function setSync(t){ $('sync').textContent=t; }
 function loadLocal(){ try{ var r=localStorage.getItem(LS_KEY); return r?JSON.parse(r):null; }catch(e){ return null; } }
 function saveLocal(){ try{ localStorage.setItem(LS_KEY,JSON.stringify(juntar())); return true; }catch(e){ console.warn(e); setSync('⚠ Memória do aparelho cheia — salvando só na nuvem'); return false; } }
@@ -640,7 +640,12 @@ function backupDiario(forcar,rotulo){ if(!user) return Promise.resolve(); var id
       for(var i=0;i<n;i++) b.set(col.doc(id+'_'+i),{d:id,parte:i,total:n,gz:o.gz,tam:txt.length,data:o.data.slice(i*700000,(i+1)*700000),_ts:firebase.firestore.FieldValue.serverTimestamp()});
       return b.commit(); }).then(limparBackups); }).catch(function(e){ console.warn('backup',e); }); }
 function limparBackups(){ return bkpRef().get().then(function(q){ var dias={}; q.forEach(function(d){ var x=d.data(); if(/^\d{4}-\d{2}-\d{2}$/.test(x.d)) (dias[x.d]=dias[x.d]||[]).push(d.ref); });
-  var ks=Object.keys(dias).sort().reverse(); if(ks.length<=BKP_DIAS) return; var b=db.batch(); ks.slice(BKP_DIAS).forEach(function(k){ dias[k].forEach(function(r){ b.delete(r); }); }); return b.commit(); }); }
+  // guarda: as cópias dos últimos BKP_DIAS dias + a primeira cópia de cada mês por BKP_MESES meses
+  var ks=Object.keys(dias).sort().reverse(); if(ks.length<=BKP_DIAS) return; var fica={}, meses={};
+  ks.slice(0,BKP_DIAS).forEach(function(k){ fica[k]=1; });
+  ks.slice().reverse().forEach(function(k){ var m=k.slice(0,7); if(!meses[m]) meses[m]=k; });
+  Object.keys(meses).sort().reverse().slice(0,BKP_MESES).forEach(function(m){ fica[meses[m]]=1; });
+  var b=db.batch(), n=0; ks.forEach(function(k){ if(fica[k]) return; dias[k].forEach(function(r){ if(n<450){ b.delete(r); n++; } }); }); return n?b.commit():null; }); }
 function listarBackups(){ return bkpRef().get().then(function(q){ var m={}; q.forEach(function(d){ var x=d.data(); (m[x.d]=m[x.d]||{d:x.d,total:x.total,tam:x.tam,ps:[]}).ps[x.parte]=x; });
   return Object.keys(m).sort().reverse().map(function(k){return m[k];}); }); }
 function lerBackup(b){ if(b.ps.filter(Boolean).length!==b.total) return Promise.reject(new Error('Cópia incompleta'));
@@ -664,7 +669,7 @@ function formDados(){
     '<div class="sec">Onde seus dados estão</div><p class="meta" style="margin-bottom:8px">'+(user?'Na sua conta (nuvem, separados em '+Object.keys(partesDe(juntar())).length+' partes, sem limite de tamanho) e uma cópia neste aparelho.':'Só neste aparelho. Entre no ORST Hub para guardar na nuvem.')+' Total: <b>'+kb(tot)+'</b>.</p>'+
     gBarras(t.slice(0,8).map(function(x){return {nome:NOMES_PARTE[x.k]||x.k,v:x.n,txt:kb(x.n),tip:(NOMES_PARTE[x.k]||x.k)+': '+kb(x.n)};}),{titulo:'Tamanho por parte'})+
     '<div class="sec" style="margin-top:14px">Conferência dos dados</div>'+(prob.length?'<div class="nok" style="margin-bottom:6px">⚠ '+prob.length+' problema(s): '+esc(prob.slice(0,4).join('; '))+(prob.length>4?'…':'')+'</div><button class="btn sm" onclick="corrigirDados()">Corrigir automaticamente</button>':'<div class="ok">✔ Tudo certo: nenhum item repetido ou ligado a algo que não existe.</div>')+
-    '<div class="sec" style="margin-top:14px">Cópias de segurança automáticas</div><p class="meta" style="margin-bottom:8px">Uma cópia por dia na nuvem, guardando os últimos '+BKP_DIAS+' dias.</p><div id="bk-list"><div class="meta">'+(user?'Carregando…':'Disponível quando estiver conectada.')+'</div></div>'+
+    '<div class="sec" style="margin-top:14px">Cópias de segurança automáticas</div><p class="meta" style="margin-bottom:8px">Uma cópia por dia na nuvem: guarda os últimos '+BKP_DIAS+' dias e mais uma cópia de cada mês por '+BKP_MESES+' meses.</p><div id="bk-list"><div class="meta">'+(user?'Carregando…':'Disponível quando estiver conectada.')+'</div></div>'+
     '<div class="row" style="margin-top:10px">'+(user?'<button class="btn sm" onclick="backupAgora()">Fazer cópia agora</button>':'')+'<button class="btn sm" onclick="exportar()">Baixar arquivo (JSON)</button><label class="btn sm">Restaurar de arquivo<input type="file" accept=".json" style="display:none" onchange="fecha();importar(this)"></label></div>',
     function(){});
   $('m-ok').style.display='none'; $('md').querySelector('.mf .btn').textContent='Fechar';
