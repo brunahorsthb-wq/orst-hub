@@ -717,6 +717,7 @@ html,body{height:100%;font-family:var(--fn);color:var(--ink);background:var(--nu
             <div class="sb-i active" data-page="f-dash"   onclick="goFP(this)"><span class="sb-ic">+</span><span>Dashboard</span></div>
             <div class="sb-i"        data-page="f-pat" onclick="goFP(this)"><span class="sb-ic">&#127968;</span><span>Patrimônio</span></div>
             <div class="sb-i"        data-page="f-lanc"   onclick="goFP(this)"><span class="sb-ic">$</span><span>Lançamentos</span></div>
+            <div class="sb-i"        data-page="f-fixos"  onclick="goFP(this)"><span class="sb-ic">&#128197;</span><span>Lançar o mês</span></div>
             <div class="sb-i"        data-page="f-formas" onclick="goFP(this)"><span class="sb-ic">&#128179;</span><span>Por Forma</span></div>
             <div class="sb-i"        data-page="f-contas" onclick="goFP(this)"><span class="sb-ic">@</span><span>Contas</span></div>
             <div class="sb-i"        data-page="f-parc"   onclick="goFP(this)"><span class="sb-ic">#</span><span>Parceladas</span></div>
@@ -752,7 +753,7 @@ html,body{height:100%;font-family:var(--fn);color:var(--ink);background:var(--nu
             <button class="mob-menu-btn" onclick="abrirMobSidebar('fin')" title="Menu">&#9776;</button>
             <span class="sys-ttl" id="f-ttl">Dashboard</span>
             <select id="month-sel" onchange="loadFDash(); if(document.getElementById('page-f-lanc').classList.contains('active')) renderLanc(); if(document.getElementById('page-f-anual').classList.contains('active')) renderAnual();" style="border:1px solid var(--border2);border-radius:var(--r-sm);padding:4px 10px;font-size:12px;background:var(--nude);cursor:pointer;">
-              <option value="0">Janeiro</option><option value="1">Fevereiro</option><option value="2">Marco</option>
+              <option value="0">Janeiro</option><option value="1">Fevereiro</option><option value="2">Março</option>
               <option value="3">Abril</option><option value="4">Maio</option><option value="5">Junho</option>
               <option value="6">Julho</option><option value="7">Agosto</option><option value="8">Setembro</option>
               <option value="9">Outubro</option><option value="10">Novembro</option><option value="11">Dezembro</option>
@@ -768,6 +769,7 @@ html,body{height:100%;font-family:var(--fn);color:var(--ink);background:var(--nu
                 <div class="mc"><div class="mc-l">Saldo</div><div class="mc-v b" id="fd-sal">R$ 0</div><div class="mc-s">Entradas menos saídas</div></div>
                 <div class="mc"><div class="mc-l">Parcelas mês</div><div class="mc-v a" id="fd-par">R$ 0</div><div class="mc-s">Pendentes</div></div>
               </div>
+              <div id="fx-banner"></div>
               <div id="free-banner" style="display:none">
                 <div class="up-band"><div><h3>Desbloqueie o Premium</h3><p>Metas, Investimentos, Visão Anual, Patrimônio e Planner completo</p></div>
                 <button class="btn-up" onclick="goFPid('f-planos')">Ver planos</button></div>
@@ -856,6 +858,7 @@ html,body{height:100%;font-family:var(--fn);color:var(--ink);background:var(--nu
 
             <div class="page" id="page-f-lanc">
               <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;">
+                <input type="search" class="fi2" id="fl-busca" placeholder="🔎 Buscar (descrição ou valor) em todos os meses" oninput="clearTimeout(window._flbT);window._flbT=setTimeout(renderLanc,250)" style="flex:1 1 220px;min-width:180px;font-size:12px;padding:6px 10px">
                 <select class="fsel" style="width:auto;font-size:12px;" id="fl-tipo"><option value="">Todos tipos</option><option>Entrada</option><option>Saida</option></select>
                 <select class="fsel" style="width:auto;font-size:12px;" id="fl-cat"><option value="">Todas categorias</option></select>
                 <select class="fsel" style="width:auto;font-size:12px;" id="fl-st"><option value="">Todos status</option><option>Pago</option><option>Pendente</option></select>
@@ -1003,6 +1006,20 @@ html,body{height:100%;font-family:var(--fn);color:var(--ink);background:var(--nu
               <div class="panel">
                 <div class="ph"><div class="pt">Carteira de investimentos</div><button class="btn btn-p btn-sm" onclick="openM('m-invest')">+ Investimento</button></div>
                 <div class="txl" id="invest-list"></div>
+              </div>
+            </div>
+
+            <div class="page" id="page-f-fixos">
+              <div class="panel">
+                <div class="ph"><div class="pt" id="fx-tit">Para lançar neste mês</div><button class="btn btn-p btn-sm" id="fx-lancar" onclick="fxLancarSel()">Lançar selecionados</button></div>
+                <p style="font-size:12px;color:var(--ink3);margin:0 0 8px">Aqui aparecem os <b>fixos mensais</b>, as <b>parcelas</b> e as <b>contas a pagar</b> do mês escolhido no topo. Confira o valor e a categoria e clique em <b>Lançar</b>. O que já foi lançado não aparece de novo, e o que parece que você já lançou à mão vem desmarcado.</p>
+                <div id="fx-lista"></div>
+              </div>
+              <div class="panel">
+                <div class="ph"><div class="pt">Meus fixos mensais</div><button class="btn btn-sm" onclick="fxForm()">+ Novo fixo</button></div>
+                <p style="font-size:12px;color:var(--ink3);margin:0 0 8px">Ex.: salário, aluguel, internet, assinaturas. Todo mês eles aparecem na lista acima para você lançar.</p>
+                <div id="fx-meus"></div>
+                <div id="fx-sug"></div>
               </div>
             </div>
 
@@ -2472,7 +2489,7 @@ var $ = function(id){ return document.getElementById(id); };
 var hoje  = new Date();
 var hojeStr = hoje.toISOString().slice(0,10);
 var DIAS  = ['Domingo','Segunda','Terca','Quarta','Quinta','Sexta','Sabado'];
-var MESES = ['Janeiro','Fevereiro','Marco','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+var MESES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
 var COLORS = [
   '#1e6faa','#5a7a5a','#c94040','#9a6010','#7c3aed','#b5537a',
   '#c87941','#2d8a8a','#6b7c32','#8b4513','#4a4a8a','#a0522d',
@@ -2718,7 +2735,7 @@ function goFP(el){
   $('page-' + pid).classList.add('active'); el.classList.add('active');
   var _pa=document.querySelector('#sis-financas .pg-area'); if(_pa) _pa.scrollTop=0;
   var T = {'f-dash':'Dashboard','f-pat':'Patrim\u00F4nio','f-lanc':'Lançamentos','f-formas':'Por Forma de Pagamento','f-contas':'Contas','f-parc':'Parceladas',
-    'f-metas':'Metas','f-apagar':'A pagar','f-receber':'A receber','f-invest':'Investimentos','f-anual':'Visão anual',
+    'f-fixos':'Lançar o mês','f-metas':'Metas','f-apagar':'A pagar','f-receber':'A receber','f-invest':'Investimentos','f-anual':'Visão anual',
     'f-pat':'Patrimônio','f-planos':'Planos','f-cats':'Categorias','f-admin':'Painel Admin'};
   $('f-ttl').textContent = T[pid] || pid;
   if(pid==='f-lanc')    renderLanc();
@@ -2727,6 +2744,7 @@ function goFP(el){
   if(pid==='f-admin')   loadAdminUsers();
   if(pid==='f-contas')  renderContas();
   if(pid==='f-anual')   renderAnual();
+  if(pid==='f-fixos')   renderFixos();
   if(pid==='f-apagar'){ if(!apagar.length) loadApagar(); else renderApagar(); }
   if(pid==='f-receber'){ if(!receber.length) loadReceber(); else renderReceber(); }
   if(pid==='f-invest'){ if(!investimentos.length) loadInvest(); else renderInvest(); }
@@ -2872,6 +2890,7 @@ function loadFDash(){
   if(!lancamentos.length){ tx.innerHTML = '<div style="text-align:center;padding:24px;color:var(--ink3)">Nenhum lançamento. Clique em + Lançamento.</div>'; }
   else { tx.innerHTML = lancamentos.slice(0,6).map(function(l){ var pos=l.tipo==='Entrada'; return '<div class="txi"><div class="txi-l"><div class="txi-av" style="background:' + (pos?'var(--green-bg)':'var(--red-bg)') + ';font-size:14px">' + (pos?'E':'S') + '</div><div><div class="txi-name">' + esc(l.desc) + '</div><div class="txi-det">' + l.cat + ' - ' + (l.inst||'') + '</div></div></div><span class="' + (pos?'tv-p':'tv-n') + '">' + (pos?'+':'-') + fmt(l.valor) + '</span></div>'; }).join(''); }
   updateCharts(ent, sai, doMes, ano);
+  if(typeof fxBanner==='function') fxBanner();
 }
 
 var MES_C=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
@@ -3093,6 +3112,129 @@ function anImprimirRel(){ var el=$('an-rel'); if(!el) return; var w=window.open(
   w.document.close(); setTimeout(function(){ w.print(); },300); }
 
 // =====================================================
+// LANÇAR O MÊS — fixos mensais, parcelas e contas a pagar
+// (só CRIA lançamentos quando você confirma; nada é apagado)
+// =====================================================
+var fixos=[], _fxCarregado=false, _fxItens=[];
+function fxCarregar(){ if(_fxCarregado) return Promise.resolve(); return DB.getAll('fixos').then(function(r){ fixos=r||[]; _fxCarregado=true; }); }
+function fxMesSel(){ var m=parseInt($('month-sel')?$('month-sel').value:hoje.getMonth()), a=parseInt($('year-sel')?$('year-sel').value:hoje.getFullYear()); return {m:m,a:a,k:a+'-'+String(m+1).padStart(2,'0')}; }
+function fxNorm(t){ return String(t||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim(); }
+function fxParecido(it,L){
+  // procura um lançamento do mesmo mês, mesmo tipo e valor parecido (±2%) com descrição ou categoria parecida
+  var w=fxNorm(it.desc).split(' ').filter(function(x){ return x.length>=3; });
+  return L.find(function(l){ if(l.origem) return false; if(l.tipo!==it.tipo) return false; var v=Number(l.valor||0);
+    if(Math.abs(v-it.valor)>Math.max(1,it.valor*0.02)) return false;
+    var d=fxNorm(l.desc); return (it.cat&&l.cat===it.cat)||w.some(function(x){ return d.indexOf(x)>=0; }); });
+}
+function fxItensDoMes(){
+  var M=fxMesSel(), doMes=lancamentos.filter(function(l){ return (l.data||'').slice(0,7)===M.k; }), it=[];
+  var porOrigem={}; lancamentos.forEach(function(l){ if(l.origem) porOrigem[l.origem]=l; });
+  fixos.forEach(function(f){ if(f.ativo===false) return; if(f.inicio&&f.inicio>M.k) return; if(f.fim&&f.fim<M.k) return;
+    var dia=Math.min(parseInt(f.dia)||1,new Date(M.a,M.m+1,0).getDate());
+    it.push({o:'fixo:'+f.id+':'+M.k,tipo:f.tipo||'Saida',desc:f.desc,valor:Number(f.valor||0),cat:f.cat||'',forma:f.forma||'',inst:f.inst||'',data:M.k+'-'+String(dia).padStart(2,'0'),rot:'Fixo'}); });
+  (typeof parceladas!=='undefined'?parceladas:[]).forEach(function(p){ (p.parcelas||[]).forEach(function(pa,i){ if((pa.data||'').slice(0,7)!==M.k) return;
+    it.push({o:'parc:'+p.id+':'+i,tipo:'Saida',desc:p.nome+' ('+(pa.num||i+1)+'/'+(p.qtd||(p.parcelas||[]).length)+')',valor:Number(pa.valor||0),cat:p.cat||'',forma:'Credito',inst:p.inst||'',data:pa.data,rot:'Parcela',pid:p.id,pi:i,pagoAntes:pa.status==='Pago'}); }); });
+  (typeof apagar!=='undefined'?apagar:[]).forEach(function(a){ if((a.venc||'').slice(0,7)!==M.k) return;
+    it.push({o:'apagar:'+a.id,tipo:'Saida',desc:a.desc,valor:Number(a.valor||0),cat:a.cat||'',forma:'',inst:'',data:a.venc,rot:'A pagar',aid:a.id,pagoAntes:a.status==='Pago'}); });
+  it.forEach(function(x){ x.ja=porOrigem[x.o]||null; x.par=x.ja?null:fxParecido(x,doMes); });
+  it.sort(function(a,b){ return (a.ja?1:0)-(b.ja?1:0)||(a.data<b.data?-1:a.data>b.data?1:0); });
+  return it;
+}
+function fxOptsCat(sel,tipo){ var cs=(typeof categorias!=='undefined'?categorias:[]).filter(function(c){ return !c.tipo||!tipo||c.tipo===tipo||c.tipo==='Ambos'; }); if(!cs.length) cs=categorias||[];
+  var tem=cs.some(function(c){ return c.nome===sel; });
+  return (sel&&!tem?'<option selected>'+esc(sel)+'</option>':'')+(sel?'':'<option value="">(escolher)</option>')+cs.map(function(c){ return '<option'+(c.nome===sel?' selected':'')+'>'+esc(c.nome)+'</option>'; }).join(''); }
+function renderFixos(){
+  if(!_fxCarregado){ fxCarregar().then(renderFixos); return; }
+  if((typeof apagar!=='undefined')&&!apagar.length&&typeof loadApagar==='function'&&!window._fxApg){ window._fxApg=1; DB.getAll('apagar').then(function(r){ apagar=r||[]; renderFixos(); }); }
+  var M=fxMesSel(); $('fx-tit').textContent='Para lançar em '+MESES[M.m]+' de '+M.a;
+  _fxItens=fxItensDoMes(); var el=$('fx-lista');
+  var pend=_fxItens.filter(function(x){ return !x.ja; });
+  el.innerHTML=_fxItens.length?_fxItens.map(function(x,i){
+    var pos=x.tipo==='Entrada', d=x.data.split('-');
+    if(x.ja) return '<div class="txi" style="opacity:.6"><div class="txi-l"><div style="font-size:11px;width:42px">'+d[2]+'/'+d[1]+'</div><div><div class="txi-name">'+esc(x.desc)+'</div><div class="txi-det">'+x.rot+' · ✓ já lançado</div></div></div><div class="txi-r"><span class="'+(pos?'tv-p':'tv-n')+'">'+fmt(x.ja.valor)+'</span></div></div>';
+    return '<div class="txi" style="flex-wrap:wrap;gap:6px"><div class="txi-l" style="min-width:0;flex:1 1 220px"><input type="checkbox" data-fx="'+i+'"'+(x.par?'':' checked')+' style="width:18px;height:18px;flex-shrink:0">'+
+      '<div style="font-size:11px;width:42px;flex-shrink:0">'+d[2]+'/'+d[1]+'</div><div style="min-width:0"><div class="txi-name">'+esc(x.desc)+'</div><div class="txi-det">'+x.rot+(pos?' · entrada':'')+
+      (x.par?' · <span style="color:var(--amber,#9a6010)">⚠ parece já lançado: “'+esc(x.par.desc)+'” '+fmt(x.par.valor)+'</span> <button class="btn btn-sm" style="padding:1px 8px;font-size:11px" onclick="fxEhEste('+i+')">Sim, já lancei</button>':'')+'</div></div></div>'+
+      '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><select class="fsel" data-fxc="'+i+'" style="width:auto;font-size:12px;padding:4px 6px">'+fxOptsCat(x.cat,x.tipo)+'</select>'+
+      '<input type="number" step="0.01" min="0" class="fi2" data-fxv="'+i+'" value="'+(Math.round(x.valor*100)/100)+'" style="width:100px;font-size:12px;padding:4px 6px"></div></div>';
+  }).join(''):'<div style="color:var(--ink3);font-size:13px;padding:8px 0">Nada para lançar neste mês. Cadastre seus fixos mensais abaixo.</div>';
+  $('fx-lancar').style.display=pend.length?'':'none';
+  // meus fixos
+  var mf=$('fx-meus');
+  mf.innerHTML=fixos.length?fixos.slice().sort(function(a,b){ return (parseInt(a.dia)||0)-(parseInt(b.dia)||0); }).map(function(f){ var pos=(f.tipo||'Saida')==='Entrada';
+    return '<div class="txi" style="'+(f.ativo===false?'opacity:.5':'')+'"><div class="txi-l"><div class="txi-av" style="background:'+(pos?'var(--green-bg)':'var(--red-bg)')+';font-size:11px">dia '+(parseInt(f.dia)||1)+'</div><div><div class="txi-name">'+esc(f.desc)+(f.ativo===false?' (pausado)':'')+'</div><div class="txi-det">'+esc(f.cat||'')+(f.forma?' · '+esc(f.forma):'')+'</div></div></div>'+
+      '<div class="txi-r" style="gap:6px"><span class="'+(pos?'tv-p':'tv-n')+'">'+fmt(f.valor)+'</span><button class="btn btn-sm" onclick="fxForm(\''+f.id+'\')">✎</button></div></div>'; }).join('')
+    :'<div style="color:var(--ink3);font-size:13px;padding:6px 0">Nenhum fixo ainda.</div>';
+  fxSugestoes();
+}
+// lançamentos que se repetem em 3 dos últimos 4 meses viram sugestão de fixo
+function fxSugestoes(){
+  var el=$('fx-sug'); if(!el) return;
+  var base=new Date(), ks=[]; for(var i=1;i<=4;i++){ var d=new Date(base.getFullYear(),base.getMonth()-i,1); ks.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')); }
+  var g={}; lancamentos.forEach(function(l){ var k=(l.data||'').slice(0,7); if(ks.indexOf(k)<0||l.origem) return; var n=fxNorm(l.desc); if(!n) return; var c=l.tipo+'|'+n;
+    (g[c]=g[c]||{l:l,m:{},v:[]}); g[c].m[k]=1; g[c].v.push(Number(l.valor||0)); });
+  var ja=fixos.map(function(f){ return (f.tipo||'Saida')+'|'+fxNorm(f.desc); });
+  var sug=Object.keys(g).filter(function(c){ return Object.keys(g[c].m).length>=3&&ja.indexOf(c)<0; }).map(function(c){ return g[c]; }).slice(0,8);
+  window._fxSug=sug;
+  el.innerHTML=sug.length?'<div style="font-size:11px;text-transform:uppercase;color:var(--ink3);font-weight:600;margin:12px 0 4px">Sugestões: se repetem quase todo mês</div>'+sug.map(function(x,i){ var v=x.v[x.v.length-1];
+    return '<div class="txi"><div class="txi-l"><div><div class="txi-name">'+esc(x.l.desc)+'</div><div class="txi-det">'+esc(x.l.cat||'')+' · lançado em '+Object.keys(x.m).length+' dos últimos 4 meses</div></div></div><div class="txi-r" style="gap:6px"><span>'+fmt(v)+'</span><button class="btn btn-sm" onclick="fxDaSugestao('+i+')">Virar fixo</button></div></div>'; }).join(''):'';
+}
+function fxDaSugestao(i){ var x=(window._fxSug||[])[i]; if(!x) return; var l=x.l; fxForm(null,{desc:l.desc,tipo:l.tipo,valor:Number(l.valor||0),cat:l.cat,forma:l.forma,inst:l.inst,dia:parseInt((l.data||'').slice(8,10))||1}); }
+function fxForm(id,pre){
+  var f=id?fixos.find(function(x){ return x.id===id; }):(pre||{tipo:'Saida',dia:5}); if(!f) return;
+  var ov=$('m-fx'); if(!ov){ ov=document.createElement('div'); ov.id='m-fx'; ov.className='modal-ov'; ov.onclick=function(e){ if(e.target===ov) ov.classList.remove('open'); }; document.body.appendChild(ov); }
+  var inst=(typeof bancos!=='undefined'?bancos:[]).map(function(b){ return '<option'+(b.nome===f.inst?' selected':'')+'>'+esc(b.nome)+'</option>'; }).join('');
+  ov.innerHTML='<div class="modal"><div class="mh" style="font-size:16px;font-weight:600;margin-bottom:10px">'+(id?'Editar fixo':'Novo fixo mensal')+'</div>'+
+    '<div class="fg2"><label class="fl2">Descrição</label><input class="fi2" id="fx-d" value="'+esc(f.desc||'').replace(/"/g,'&quot;')+'" placeholder="Ex.: Aluguel"></div>'+
+    '<div class="fgrid"><div class="fg2"><label class="fl2">Tipo</label><select class="fsel" id="fx-t"><option'+((f.tipo||'Saida')==='Saida'?' selected':'')+' value="Saida">Saída</option><option'+(f.tipo==='Entrada'?' selected':'')+' value="Entrada">Entrada</option></select></div>'+
+    '<div class="fg2"><label class="fl2">Valor R$</label><input type="number" step="0.01" class="fi2" id="fx-v" value="'+(f.valor||'')+'"></div>'+
+    '<div class="fg2"><label class="fl2">Categoria</label><select class="fsel" id="fx-c">'+fxOptsCat(f.cat||'',null)+'</select></div>'+
+    '<div class="fg2"><label class="fl2">Dia do mês</label><input type="number" min="1" max="31" class="fi2" id="fx-dia" value="'+(parseInt(f.dia)||5)+'"></div>'+
+    '<div class="fg2"><label class="fl2">Forma</label><select class="fsel" id="fx-f">'+['','Pix','Debito','Credito','Dinheiro','Boleto'].map(function(x){ return '<option'+(x===(f.forma||'')?' selected':'')+'>'+x+'</option>'; }).join('')+'</select></div>'+
+    '<div class="fg2"><label class="fl2">Instituição</label><select class="fsel" id="fx-i"><option></option>'+inst+'</select></div></div>'+
+    (id?'<label style="display:flex;gap:8px;align-items:center;font-size:13px;margin:6px 0"><input type="checkbox" id="fx-pausa"'+(f.ativo===false?' checked':'')+'> Pausado (não aparece para lançar)</label>':'')+
+    '<div id="fx-err" style="color:var(--red);font-size:12px;min-height:14px"></div>'+
+    '<div class="mf" style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">'+(id?'<button class="btn" style="color:var(--red)" onclick="fxApagar(\''+id+'\')">Apagar fixo</button>':'<span></span>')+
+    '<span style="display:flex;gap:8px"><button class="btn" onclick="$(\'m-fx\').classList.remove(\'open\')">Cancelar</button><button class="btn btn-p" id="fx-ok">Salvar</button></span></div></div>';
+  ov.classList.add('open');
+  $('fx-ok').onclick=function(){
+    var o={desc:($('fx-d').value||'').trim(),tipo:$('fx-t').value,valor:parseFloat($('fx-v').value)||0,cat:$('fx-c').value,dia:Math.min(31,Math.max(1,parseInt($('fx-dia').value)||1)),forma:$('fx-f').value,inst:$('fx-i').value};
+    if(!o.desc){ $('fx-err').textContent='Digite a descrição.'; return; } if(!o.valor){ $('fx-err').textContent='Digite o valor.'; return; }
+    if(id){ o.ativo=!($('fx-pausa')&&$('fx-pausa').checked); DB.update('fixos',id,o).then(function(ok){ if(ok){ Object.assign(f,o); ov.classList.remove('open'); toast('Fixo salvo'); renderFixos(); } else $('fx-err').textContent='Erro ao salvar.'; }); }
+    else { var M=fxMesSel(); o.ativo=true; o.inicio=M.k; DB.save('fixos',o).then(function(nid){ if(nid){ o.id=nid; fixos.push(o); ov.classList.remove('open'); toast('Fixo criado'); renderFixos(); } else $('fx-err').textContent='Erro ao salvar.'; }); }
+  };
+}
+async function fxApagar(id){ if(!await confirmar('Apagar este fixo? Os lançamentos já feitos continuam.')) return;
+  DB.delete('fixos',id).then(function(){ fixos=fixos.filter(function(f){ return f.id!==id; }); $('m-fx').classList.remove('open'); toast('Fixo apagado'); renderFixos(); }); }
+function fxEhEste(i){ var x=_fxItens[i]; if(!x||!x.par) return; var l=x.par;
+  // liga o lançamento que você fez à mão a este item (só acrescenta a marcação; não muda valor nem data)
+  DB.update('lancamentos',l.id,{origem:x.o}).then(function(ok){ if(!ok){ aviso('Não consegui salvar. Verifique a conexão.'); return; } l.origem=x.o;
+    if(x.rot==='Parcela'){ var pr=parceladas.find(function(q){ return q.id===x.pid; }); if(pr&&pr.parcelas[x.pi]&&pr.parcelas[x.pi].status!=='Pago'){ pr.parcelas[x.pi].status='Pago'; DB.update('parceladas',pr.id,{parcelas:pr.parcelas}); } }
+    if(x.rot==='A pagar'){ var a=apagar.find(function(q){ return q.id===x.aid; }); if(a&&a.status!=='Pago'){ a.status='Pago'; DB.update('apagar',a.id,{status:'Pago'}); } }
+    toast('Marcado como já lançado'); renderFixos(); }); }
+function fxLancarSel(){
+  var sel=[]; document.querySelectorAll('#fx-lista input[data-fx]').forEach(function(c){ if(!c.checked) return; var i=+c.getAttribute('data-fx'), x=_fxItens[i]; if(!x||x.ja) return;
+    var v=parseFloat(document.querySelector('[data-fxv="'+i+'"]').value)||0, cat=document.querySelector('[data-fxc="'+i+'"]').value; if(v>0) sel.push({x:x,v:v,cat:cat}); });
+  if(!sel.length){ aviso('Marque pelo menos um item.'); return; }
+  var b=$('fx-lancar'); b.disabled=true; b.textContent='Lançando…';
+  var feitos=0, p=Promise.resolve();
+  sel.forEach(function(s){ p=p.then(function(){ var x=s.x;
+    var lanc={data:x.data,tipo:x.tipo,cat:s.cat,valor:s.v,desc:x.desc,forma:x.forma||'',inst:x.inst||'',status:'Pago',origem:x.o};
+    return DB.save('lancamentos',lanc).then(function(id){ if(!id) return; lanc.id=id; lancamentos.unshift(lanc); feitos++;
+      if(x.rot==='Parcela'){ var pr=parceladas.find(function(q){ return q.id===x.pid; }); if(pr&&pr.parcelas&&pr.parcelas[x.pi]&&pr.parcelas[x.pi].status!=='Pago'){ pr.parcelas[x.pi].status='Pago'; return DB.update('parceladas',pr.id,{parcelas:pr.parcelas}); } }
+      if(x.rot==='A pagar'){ var a=apagar.find(function(q){ return q.id===x.aid; }); if(a&&a.status!=='Pago'){ a.status='Pago'; return DB.update('apagar',a.id,{status:'Pago'}); } }
+    }); }); });
+  p.then(function(){ b.disabled=false; b.textContent='Lançar selecionados'; toast(feitos+(feitos===1?' lançamento feito':' lançamentos feitos')); renderFixos(); loadFDash(); })
+   .catch(function(e){ console.error(e); b.disabled=false; b.textContent='Lançar selecionados'; aviso('Alguns itens não foram lançados. Verifique a conexão.'); renderFixos(); });
+}
+function fxBanner(){
+  var el=$('fx-banner'); if(!el) return;
+  if(!_fxCarregado){ fxCarregar().then(fxBanner); return; }
+  var n=fxItensDoMes().filter(function(x){ return !x.ja&&!x.par; }).length, M=fxMesSel();
+  el.innerHTML=n?'<div class="panel" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 16px"><span>📅 <b>'+n+'</b> '+(n===1?'item':'itens')+' de '+MESES[M.m]+' para lançar (fixos, parcelas e contas)</span><button class="btn btn-p btn-sm" onclick="goFPid(\'f-fixos\')">Lançar o mês</button></div>':'';
+}
+
+// =====================================================
 // LANCAMENTOS
 // =====================================================
 function renderLanc(){
@@ -3102,7 +3244,12 @@ function renderLanc(){
   // Usa o mes e ano da sys-tb (seletor do topo) para filtrar lancamentos
   var mesSel = $('month-sel') ? parseInt($('month-sel').value) : -1; // 0-11
   var anoSel = $('year-sel')  ? parseInt($('year-sel').value)  : -1;
+  var busca = $('fl-busca') ? ($('fl-busca').value||'').trim().toLowerCase() : '';
+  var bNum = busca ? parseFloat(busca.replace(/\./g,'').replace(',','.')) : NaN;
+  if(busca){ mesSel=-1; anoSel=-1; }   // a busca procura em todos os meses
   var filt = lancamentos.filter(function(l){
+    if(busca){ var txt=((l.desc||'')+' '+(l.cat||'')+' '+(l.inst||'')+' '+(l.forma||'')).toLowerCase();
+      if(txt.indexOf(busca)<0 && !(isFinite(bNum) && Math.abs(Number(l.valor||0)-bNum)<0.01)) return false; }
     if(tipo && l.tipo !== tipo) return false;
     if(cat  && l.cat  !== cat)  return false;
     if(st   && l.status !== st) return false;
@@ -3400,10 +3547,14 @@ async function delApagar(id){
   if(!await confirmar('Excluir?')) return;
   DB.delete('apagar',id).then(function(){ apagar=apagar.filter(function(a){ return a.id!==id; }); toast('Excluido.'); renderApagar(); });
 }
-function pagarConta(id){
+async function pagarConta(id){
   var a=apagar.find(function(x){ return x.id===id; }); if(!a) return;
+  var o='apagar:'+a.id, ja=lancamentos.some(function(l){ return l.origem===o; });
+  var lancar=!ja && await confirmar('Marcar “'+a.desc+'” como paga e lançar '+fmt(a.valor)+' como despesa nos Lançamentos?\n\n(Se você já lançou à mão, clique em Cancelar: aí eu só marco como paga.)','Pagar e lançar');
   a.status='Pago';
   DB.update('apagar',id,{status:'Pago'}).then(function(){ renderApagar(); });
+  if(lancar){ var lanc={data:hojeStr,tipo:'Saida',cat:a.cat||'',valor:Number(a.valor||0),desc:a.desc,forma:'',inst:'',status:'Pago',origem:o};
+    DB.save('lancamentos',lanc).then(function(nid){ if(nid){ lanc.id=nid; lancamentos.unshift(lanc); toast('Paga e lançada'); loadFDash(); } }); }
 }
 function renderApagar(){
   var list=$('apagar-list'); if(!list) return;
@@ -4556,7 +4707,7 @@ goSis = function(s){
 // Telemetria: páginas do Finanças
 (function(){
   var NOMES={'f-dash':'Dashboard','f-lanc':'Lançamentos','f-formas':'Por forma de pagamento','f-contas':'Contas','f-parc':'Parceladas',
-    'f-metas':'Metas','f-apagar':'A pagar','f-receber':'A receber','f-invest':'Investimentos','f-anual':'Visão anual','f-pat':'Patrimônio',
+    'f-fixos':'Lançar o mês','f-metas':'Metas','f-apagar':'A pagar','f-receber':'A receber','f-invest':'Investimentos','f-anual':'Visão anual','f-pat':'Patrimônio',
     'f-planos':'Planos','f-cats':'Categorias','f-admin':'Painel admin'};
   function reg(pid){ if(window.orstTelemetria && NOMES[pid]) orstTelemetria.evento(NOMES[pid],'financas'); }
   var _fp=goFP; goFP=function(el){ var r=_fp.apply(this,arguments); try{ reg(el&&el.dataset&&el.dataset.page); }catch(e){} return r; };
@@ -4988,7 +5139,7 @@ function populateFiltroAno(){
   }
 }
 
-function limparFiltrosLanc(){
+function limparFiltrosLanc(){ var _b=$('fl-busca'); if(_b) _b.value='';
   if($('fl-tipo')) $('fl-tipo').value = '';
   if($('fl-cat'))  $('fl-cat').value  = '';
   if($('fl-st'))   $('fl-st').value   = '';
@@ -5766,7 +5917,7 @@ function renderFormas(){
   var ano = parseInt($('year-sel')  ? $('year-sel').value  : hoje.getFullYear());
   var stFil = $('ff-status') ? $('ff-status').value : '';
   var tpFil = $('ff-tipo')   ? $('ff-tipo').value   : '';
-  var MESES = ['Janeiro','Fevereiro','Marco','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+  var MESES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
   var plEl = $('ff-periodo-label');
   if(plEl) plEl.textContent = MESES[mes] + ' ' + ano;
 
@@ -6034,7 +6185,7 @@ function iaEnviar(){
 function iaResponderLocal(pergunta){
   var p=pergunta.toLowerCase().replace(/[\u00E1\u00E0\u00E3\u00E2]/g,'a').replace(/[\u00E9\u00EA]/g,'e').replace(/[\u00ED]/g,'i').replace(/[\u00F3\u00F5\u00F4]/g,'o').replace(/[\u00FA]/g,'u').replace(/\u00E7/g,'c');
   var mes=parseInt($('month-sel')?$('month-sel').value:hoje.getMonth()), ano=parseInt($('year-sel')?$('year-sel').value:hoje.getFullYear());
-  var MN=['Janeiro','Fevereiro','Marco','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+  var MN=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
   var nome=G.name?G.name.split(' ')[0]:'';
   var lM=lancamentos.filter(function(l){ var d=new Date((l.data||'2000-01-01')+'T12:00'); return d.getMonth()===mes&&d.getFullYear()===ano; });
   var lAnt=lancamentos.filter(function(l){ var d=new Date((l.data||'2000-01-01')+'T12:00'); var ma=mes===0?11:mes-1,aa=mes===0?ano-1:ano; return d.getMonth()===ma&&d.getFullYear()===aa; });
@@ -6246,6 +6397,7 @@ function planosFaq(el) {
       <div class="sb-l">Principal</div>
       <div class="sb-i" data-page="f-dash"   onclick="mobGoFP(this,'fin')"><span class="sb-ic">+</span><span>Dashboard</span></div>
       <div class="sb-i" data-page="f-lanc"   onclick="mobGoFP(this,'fin')"><span class="sb-ic">$</span><span>Lançamentos</span></div>
+      <div class="sb-i" data-page="f-fixos"  onclick="mobGoFP(this,'fin')"><span class="sb-ic">&#128197;</span><span>Lançar o mês</span></div>
       <div class="sb-i" data-page="f-formas" onclick="mobGoFP(this,'fin')"><span class="sb-ic">&#128179;</span><span>Por Forma</span></div>
       <div class="sb-i" data-page="f-contas" onclick="mobGoFP(this,'fin')"><span class="sb-ic">@</span><span>Contas</span></div>
       <div class="sb-i" data-page="f-parc"   onclick="mobGoFP(this,'fin')"><span class="sb-ic">#</span><span>Parceladas</span></div>

@@ -19,7 +19,7 @@
  */
 (function (w) {
   var COLS_HUB = ['lancamentos', 'contas', 'categorias', 'parceladas', 'receber', 'apagar', 'investimentos', 'ativos', 'passivos',
-    'eventos', 'habitos', 'treinos', 'sono', 'refeicoes', 'metas', 'orcamentos', 'planner', 'tarefas', 'notas'];
+    'eventos', 'habitos', 'treinos', 'sono', 'refeicoes', 'metas', 'orcamentos', 'planner', 'tarefas', 'notas', 'fixos', 'caixinhas', 'bancos-custom', 'metas-fin', 'metas-vida', 'orcamento'];
   var K_ULT = 'orst_bkp_ult', K_ADIAR = 'orst_bkp_adiar';
 
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
