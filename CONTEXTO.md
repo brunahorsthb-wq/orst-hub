@@ -118,6 +118,7 @@ Marcas usadas nos lançamentos: `origem` = `fixo:<id>:<AAAA-MM>`, `parc:<id>:<n>
 | 12/2026 | Botão "Backup de tudo" e lembrete (v77); cópias automáticas na nuvem e restaurar (v81) |
 | 12/2026 | Visão anual completa: categorias com %, conferência por clique, caixinhas, relatório (v78–v80) |
 | 12/2026 | Lançar o mês, fixos, busca (v82); orçamento, metas com caixinha, saldo automático (v83) |
+| 28/12/2026 | Implantação em separação para o `orst-implantacao`; a variável `IMPLANTACAO_SEPARADA` liga a troca. Até a virada há duas cópias do `implantacao.html`: mudou uma, atualize a outra. Plano no `orst-docs` |
 | 12/2026 | Adotar o padrão "hub + repositórios": `CONTEXTO.md` em cada repo e hub privado `orst-docs` |
 
 ## 9. Bugs conhecidos / dívida técnica

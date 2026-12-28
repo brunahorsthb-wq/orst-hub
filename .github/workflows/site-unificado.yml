@@ -14,6 +14,10 @@ name: Site unificado ORST
 # Segredos necessários neste repositório (Settings → Secrets and variables → Actions):
 #   FIREBASE_SERVICE_ACCOUNT_ORST_HUB  chave da conta de serviço do projeto orst-hub
 #   ORST_REPOS_TOKEN                   token do GitHub com "Actions: read" em orst-cafe e orst-dona
+#                                      e "Contents: read" em orst-implantacao
+# Variável (mesma tela, aba Variables):
+#   IMPLANTACAO_SEPARADA               "sim" = usa o implantacao.html do repositório orst-implantacao
+#                                      (ramo teste ou main). Sem ela, usa a cópia deste repositório.
 
 on:
   workflow_dispatch:
@@ -35,6 +39,17 @@ jobs:
     steps:
       - name: Checkout do Hub
         uses: actions/checkout@v4
+
+      # Se falhar, a execução para aqui e o site no ar continua como está.
+      - name: Buscar a Implantação
+        if: vars.IMPLANTACAO_SEPARADA == 'sim'
+        uses: actions/checkout@v4
+        with:
+          repository: brunahorsthb-wq/orst-implantacao
+          ref: ${{ github.ref_name == 'teste' && 'teste' || 'main' }}
+          token: ${{ secrets.ORST_REPOS_TOKEN }}
+          path: _implantacao
+          persist-credentials: false
 
       - name: Ver as versões mais recentes do CAFÉ e do Dona
         id: versoes
@@ -58,6 +73,9 @@ jobs:
         if: env.TESTE != 'true'
         run: |
           novo='{"hub":"${{ github.sha }}","cafe":"${{ steps.versoes.outputs.cafe }}","dona":"${{ steps.versoes.outputs.dona }}"}'
+          if [ -d _implantacao ]; then
+            novo="${novo%\}},\"implantacao\":\"$(git -C _implantacao rev-parse HEAD)\"}"
+          fi
           echo "$novo" > /tmp/versao.json
           atual=$(curl -fsS --max-time 20 https://orst-hub.web.app/versao.json 2>/dev/null || echo '{}')
           echo "No ar:  $atual"
@@ -75,6 +93,7 @@ jobs:
           mkdir -p site
           cp index.html implantacao.html usabilidade.html vendas.html manifest*.json sw.js \
              orst-*.js *.png site/
+          if [ -d _implantacao ]; then cp _implantacao/implantacao.html site/implantacao.html; fi
           if [ -f /tmp/versao.json ]; then cp /tmp/versao.json site/versao.json; fi
           if [ "$TESTE" = true ]; then cp manifest-teste.json site/manifest.json; fi
 

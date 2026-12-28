@@ -5,6 +5,8 @@ $ErrorActionPreference = 'Stop'
 trap { Write-Host ""; Write-Host "ERRO: $_" -ForegroundColor Red; Read-Host "Tire um print desta janela e aperte Enter para fechar"; exit 1 }
 $raiz  = Split-Path -Parent $PSScriptRoot
 $porta = 5500
+# Implantacao: se a pasta orst-implantacao estiver ao lado do orst-hub, usa o arquivo de la
+$implantacao = Join-Path (Split-Path -Parent $raiz) 'orst-implantacao\implantacao.html'
 $tipos = @{
   '.html'='text/html; charset=utf-8'; '.js'='application/javascript; charset=utf-8'; '.json'='application/json; charset=utf-8'
   '.css'='text/css; charset=utf-8'; '.png'='image/png'; '.jpg'='image/jpeg'; '.jpeg'='image/jpeg'; '.svg'='image/svg+xml'
@@ -19,6 +21,7 @@ try { $ouvinte.Start() } catch {
 Write-Host ""
 Write-Host "  TESTE ORST ligado em http://localhost:$porta/" -ForegroundColor Green
 Write-Host "  Pasta: $raiz"
+if (Test-Path $implantacao -PathType Leaf) { Write-Host "  Implantacao: $implantacao" }
 Write-Host "  Para desligar, feche esta janela."
 Write-Host ""
 Start-Process "http://localhost:$porta/"
@@ -34,7 +37,8 @@ while ($true) {
     $caminho = [Uri]::UnescapeDataString(($linha.Split(' ')[1]).Split('?')[0])
     if ($caminho.EndsWith('/')) { $caminho += 'index.html' }
     $arq = [System.IO.Path]::GetFullPath((Join-Path $raiz $caminho.TrimStart('/')))
-    if ($arq.StartsWith($raiz) -and (Test-Path $arq -PathType Leaf)) {
+    if ($arq -eq (Join-Path $raiz 'implantacao.html') -and (Test-Path $implantacao -PathType Leaf)) { $arq = $implantacao }
+    if (($arq -eq $implantacao -or $arq.StartsWith($raiz)) -and (Test-Path $arq -PathType Leaf)) {
       $corpo = [System.IO.File]::ReadAllBytes($arq)
       $tipo = $tipos[[System.IO.Path]::GetExtension($arq).ToLower()]; if (-not $tipo) { $tipo = 'application/octet-stream' }
       $cab = "HTTP/1.1 200 OK`r`nContent-Type: $tipo`r`nContent-Length: $($corpo.Length)`r`nCache-Control: no-store`r`nConnection: close`r`n`r`n"
