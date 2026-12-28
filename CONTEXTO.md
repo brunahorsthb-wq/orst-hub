@@ -44,7 +44,7 @@
 | Endereço de teste | canal `teste` do Firebase Hosting (`orst-hub--teste-….web.app`), publicado pelo ramo `teste` |
 | Teste no PC | `ABRIR TESTE.bat` → `http://localhost:5500` |
 | Ramos | `main` = oficial · `teste` = ambiente de teste · `claude/…` = trabalho das sessões |
-| Versão do app | `sw.js` → `orst-hub-v83` (sobe 1 a cada publicação) |
+| Versão do app | `sw.js` → `orst-hub-v84` (sobe 1 a cada publicação) |
 
 ## 4. Estrutura do repositório
 
