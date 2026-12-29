@@ -2375,7 +2375,8 @@ auth.onAuthStateChanged(function(user) {
     DB.getUser(user.uid).then(function(ud) {
       if (ud) {
         G.role      = ud.role || 'free';
-        G.finReservas = Array.isArray(ud.finReservas) ? ud.finReservas : null;
+        G.finReservas2 = Array.isArray(ud.finReservas2) ? ud.finReservas2 : null;
+        G.finSemTransf = typeof ud.finSemTransf==='boolean' ? ud.finSemTransf : undefined;
         G.name      = ud.name || user.displayName || user.email.split('@')[0];
         G.avatarUrl = ud.avatarUrl || '';
         G.guiaNovo  = !ud.guiaVisto && !!ud.createdAt && (Date.now() - new Date(ud.createdAt).getTime()) < 14*864e5;
@@ -2909,7 +2910,9 @@ var MES_C=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','De
 var MES_L=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
 // Visão anual — só LÊ os lançamentos (não altera nenhum dado)
 function anDoAnoTudo(ano){ return lancamentos.filter(function(l){ return l.data && new Date(l.data+'T12:00').getFullYear()===ano; }); }
-function ehTransf(l){ return /^transfer[eê]ncia/i.test(String(l.cat||'').trim())||l.forma==='Transferencia'; }
+function ehTransfLanc(l){ return /^transfer[eê]ncia/i.test(String(l.cat||'').trim())||l.forma==='Transferencia'; }
+function tirarTransf(){ if(typeof G!=='undefined'&&typeof G.finSemTransf==='boolean') return G.finSemTransf; try{ return localStorage.getItem('orst_fin_semtransf')==='1'; }catch(e){ return false; } }
+function ehTransf(l){ return tirarTransf()&&ehTransfLanc(l); }
 function anDoAno(ano){ var R=anResLista().lista; return anDoAnoTudo(ano).filter(function(l){ return R.indexOf(anCat(l))<0&&!ehTransf(l); }); }
 function anCat(l){ return (l.cat&&String(l.cat).trim())||'Sem categoria'; }
 function anPorCat(lst,tipo){ var c={}; lst.forEach(function(l){ if(l.tipo===tipo){ var k=anCat(l); c[k]=(c[k]||0)+vNum(l.valor); } }); return c; }
@@ -2937,25 +2940,27 @@ function anLeg(id,cats,keys,ant,meses,vazio,tipo){
 // ---------- Caixinhas e reservas: dinheiro guardado não é gasto ----------
 var AN_RES_AUTO=/caixinha|cofrinho|reserva|poupan|guardad|guardar|aplica|invest|resgate|porquinho/i;
 function anTodasCats(){ var c={}; lancamentos.forEach(function(l){ if(l.tipo==='Entrada'||l.tipo==='Saida') c[anCat(l)]=1; }); return Object.keys(c).sort(function(a,b){ return a.localeCompare(b,'pt'); }); }
-function anResLista(){ var v=null; try{ v=JSON.parse(localStorage.getItem('orst_fin_reservas')||'null'); }catch(e){}
-  if(Array.isArray(G.finReservas)) v=G.finReservas;
-  var mc=(typeof metasFin!=='undefined'?metasFin:[]).filter(function(m){ return m.cat; }).map(function(m){ return m.cat; });
-  function junta(l){ mc.forEach(function(c){ if(l.indexOf(c)<0) l.push(c); }); return l; }
-  if(Array.isArray(v)) return {lista:junta(v.slice()),auto:false};
-  return {lista:junta(anTodasCats().filter(function(k){ return AN_RES_AUTO.test(k); })),auto:true}; }
+// Categorias que ficam FORA dos totais. Padrão: nenhuma (tudo conta, como sempre foi).
+// Só vale o que a Bruna escolher a partir de agora (orst_fin_reservas2 / finReservas2); escolhas antigas e metas ligadas não tiram nada sozinhas.
+function anResLista(){ var v=null; try{ v=JSON.parse(localStorage.getItem('orst_fin_reservas2')||'null'); }catch(e){}
+  if(typeof G!=='undefined'&&Array.isArray(G.finReservas2)) v=G.finReservas2;
+  return {lista:Array.isArray(v)?v.slice():[],auto:false}; }
 function anResForm(){
   var cats=anTodasCats(), r=anResLista(), ov=$('m-an-det');
   if(!ov){ anAbrir('Saida',-1); anFechar(); ov=$('m-an-det'); }
   ov.innerHTML='<div class="modal" style="width:520px"><div style="font-size:16px;font-weight:600;margin-bottom:4px">💰 Caixinhas e reservas</div>'+
     '<p style="font-size:12px;color:var(--ink3);margin:0 0 10px">Marque as categorias usadas para <b>guardar</b> dinheiro (ex.: caixinha da viagem) ou para <b>tirar</b> dinheiro da caixinha. '+
     'Elas <b>não contam</b> como despesa nem como entrada na Visão anual — só o gasto de verdade (ex.: a passagem) conta. Assim nada soma 2 vezes. Seus lançamentos não são alterados.</p>'+
-    (cats.length?cats.map(function(k,i){ return '<label style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--border);font-size:13px;cursor:pointer"><input type="checkbox" data-k="'+i+'"'+(r.lista.indexOf(k)>=0?' checked':'')+'> '+esc(k)+'</label>'; }).join(''):'<p>Nenhuma categoria ainda.</p>')+
+    '<p style="font-size:12px;margin:0 0 8px">Se nada estiver marcado, <b>tudo conta</b> nos totais, como sempre foi.</p>'+
+    (cats.length?cats.map(function(k,i){ return '<label style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--border);font-size:13px;cursor:pointer"><input type="checkbox" data-k="'+i+'"'+(r.lista.indexOf(k)>=0?' checked':'')+'> '+esc(k)+(AN_RES_AUTO.test(k)&&r.lista.indexOf(k)<0?' <span style="font-size:10px;color:var(--ink3)">(parece caixinha pelo nome)</span>':'')+'</label>'; }).join(''):'<p>Nenhuma categoria ainda.</p>')+
+    '<label style="display:flex;align-items:center;gap:8px;padding:10px 0 4px;font-size:13px;cursor:pointer"><input type="checkbox" id="an-semtransf"'+(tirarTransf()?' checked':'')+'> Tirar dos totais as <b>transferências entre contas</b> (categoria Transferência)</label>'+
     '<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px"><button class="btn btn-sm" onclick="anFechar()">Cancelar</button><button class="btn btn-p btn-sm" id="an-res-ok">Salvar</button></div></div>';
   ov.classList.add('open');
   $('an-res-ok').onclick=function(){ var sel=[]; ov.querySelectorAll('input[data-k]').forEach(function(c){ if(c.checked) sel.push(cats[+c.getAttribute('data-k')]); });
-    G.finReservas=sel; try{ localStorage.setItem('orst_fin_reservas',JSON.stringify(sel)); }catch(e){}
-    if(G.user&&DB.setUser) DB.setUser(G.user.uid,{finReservas:sel}).catch(function(){});
-    anFechar(); renderAnual(); if(typeof toast==='function') toast('Caixinhas salvas'); };
+    var st=!!($('an-semtransf')&&$('an-semtransf').checked); G.finSemTransf=st;
+    G.finReservas2=sel; try{ localStorage.setItem('orst_fin_reservas2',JSON.stringify(sel)); localStorage.setItem('orst_fin_semtransf',st?'1':'0'); }catch(e){}
+    if(G.user&&DB.setUser) DB.setUser(G.user.uid,{finReservas2:sel,finSemTransf:st}).catch(function(){});
+    anFechar(); renderAnual(); if(typeof loadFDash==='function') loadFDash(); if(typeof toast==='function') toast('Caixinhas salvas'); };
 }
 var _anKeys={Saida:[],Entrada:[]}, _anAno=0, _anUlt=null;
 // Abre os lançamentos de uma categoria (i = posição na lista; -1 = todas) e, se quiser, de um mês
@@ -2989,7 +2994,7 @@ function anChave(l){ return [l.data,l.tipo,Math.round(vNum(l.valor)*100),fxNorm(
 function anConferencia(ano,mes,elId){
   var el=$(elId||'an-conf'); if(!el) return;
   var T=anDoAnoTudo(ano).filter(function(l){ return mes==null||new Date(l.data+'T12:00').getMonth()===mes; }), quando=(mes==null?'':MESES[mes]+' de ')+ano, R=anResLista(), soma=function(L,t){ return L.filter(function(l){ return l.tipo===t; }).reduce(function(s,l){ return s+(isFinite(vNum(l.valor))?vNum(l.valor):0); },0); };
-  var transf=T.filter(ehTransf), cx=T.filter(function(l){ return !ehTransf(l)&&R.lista.indexOf(anCat(l))>=0; });
+  var transf=T.filter(ehTransf), transfTodas=T.filter(ehTransfLanc), cx=T.filter(function(l){ return !ehTransf(l)&&R.lista.indexOf(anCat(l))>=0; });
   var usados=T.filter(function(l){ return !ehTransf(l)&&R.lista.indexOf(anCat(l))<0; });
   var pend=usados.filter(function(l){ return l.status==='Pendente'; });
   var ruins=T.filter(function(l){ var v=vNum(l.valor); return !isFinite(v)||v<=0||(l.tipo!=='Entrada'&&l.tipo!=='Saida'); });
@@ -2997,15 +3002,16 @@ function anConferencia(ano,mes,elId){
   var orig=T.filter(function(l){ return l.origem; });
   var semAno=lancamentos.filter(function(l){ return !l.data||isNaN(new Date(l.data+'T12:00')); });
   var pre=elId?'m':'';
-  _anConfL[pre+'todos']=T; _anConfL[pre+'transf']=transf; _anConfL[pre+'cx']=cx; _anConfL[pre+'pend']=pend; _anConfL[pre+'dup']=dup; _anConfL[pre+'ruins']=ruins; _anConfL[pre+'orig']=orig; _anConfL[pre+'semAno']=semAno;
+  _anConfL[pre+'todos']=T; _anConfL[pre+'transf']=transf; _anConfL[pre+'transfT']=transfTodas; _anConfL[pre+'cx']=cx; _anConfL[pre+'pend']=pend; _anConfL[pre+'dup']=dup; _anConfL[pre+'ruins']=ruins; _anConfL[pre+'orig']=orig; _anConfL[pre+'semAno']=semAno;
   var _old={todos:T,transf:transf,cx:cx,pend:pend,dup:dup,ruins:ruins,orig:orig,semAno:semAno};
   function lin(k,tit,L,extra,alerta){ var e=soma(L,'Entrada'), sd=soma(L,'Saida');
     return '<div class="an-li'+(L.length?' an-ck':'')+'"'+(L.length?' onclick="anConfAbrir(\''+pre+k+'\',\''+tit.replace(/'/g,'')+'\')"':'')+'><div style="min-width:0;flex:1"><div class="n"><b>'+(alerta&&L.length?'⚠ ':'')+tit+'</b><span class="p">'+L.length+(L.length===1?' lançamento':' lançamentos')+'</span></div>'+(extra?'<div style="font-size:11px;color:var(--ink3)">'+extra+'</div>':'')+'</div>'+
       '<div class="v">'+(e?'<span class="tv-p">+'+fmt(e)+'</span> ':'')+(sd?'<span class="tv-n">−'+fmt(sd)+'</span>':'')+(!e&&!sd?'—':'')+'</div></div>'; }
   el.innerHTML=
     lin('todos','Tudo o que foi lançado em '+quando,T,'Soma de todos os lançamentos do período, sem tirar nada.')+
-    lin('transf','Fora: transferências entre contas',transf,'Não são gasto nem renda (o dinheiro só mudou de conta).')+
-    lin('cx','Fora: caixinhas e reservas',cx,R.lista.length?('Categorias: '+R.lista.map(esc).join(', ')+(R.auto?' — <b>escolhidas automaticamente pelo nome</b>, confira em “Escolher categorias”':'')):'Nenhuma categoria marcada como caixinha.',R.auto)+
+    (tirarTransf()?lin('transf','Fora: transferências entre contas',transf,'Não são gasto nem renda (o dinheiro só mudou de conta). Para voltar a contar: Escolher categorias.')
+      :lin('transfT','Transferências entre contas (contam nos totais)',transfTodas,'Somam como entrada e saída. Se quiser tirar, use “Escolher categorias”.'))+
+    lin('cx','Fora: caixinhas e reservas',cx,R.lista.length?('Categorias que você marcou: '+R.lista.map(esc).join(', ')+' — para voltar a contar, desmarque em “Escolher categorias”'):'Nenhuma: tudo conta nos totais.',true)+
     '<div class="an-li" style="background:var(--nude2,rgba(0,0,0,.04));padding:8px 6px"><div class="n"><b>= Usado nos totais '+(mes==null?'da Visão anual':'do Dashboard')+'</b></div><div class="v"><span class="tv-p">+'+fmt(soma(usados,'Entrada'))+'</span> <span class="tv-n">−'+fmt(soma(usados,'Saida'))+'</span></div></div>'+
     '<div style="font-size:11px;text-transform:uppercase;color:var(--ink3);font-weight:600;margin:12px 0 2px">Pontos para conferir</div>'+
     lin('pend','Pendentes (entram nos totais)',pend,'Lançamentos com status Pendente: ainda não pagos, mas contam no ano.',true)+
@@ -3217,7 +3223,7 @@ function metaLigar(id){
   var ov=fxJanela();
   var prim=function(c){ var d=lancamentos.filter(function(l){ return anCat(l)===c; }).map(function(l){ return l.data; }).sort()[0]; return d||hojeStr; };
   ov.innerHTML='<div class="modal"><div style="font-size:16px;font-weight:600;margin-bottom:4px">🔗 Ligar “'+esc(m.nome)+'” a uma caixinha</div>'+
-    '<p style="font-size:12px;color:var(--ink3);margin:0 0 10px">Escolha a categoria que você usa nos lançamentos para guardar dinheiro para esta meta. O valor guardado passa a ser calculado sozinho: <b>saídas</b> nessa categoria = guardou, <b>entradas</b> = tirou. Essa categoria também deixa de contar como gasto nos relatórios.</p>'+
+    '<p style="font-size:12px;color:var(--ink3);margin:0 0 10px">Escolha a categoria que você usa nos lançamentos para guardar dinheiro para esta meta. O valor guardado passa a ser calculado sozinho: <b>saídas</b> nessa categoria = guardou, <b>entradas</b> = tirou.</p>'+
     '<div class="fg2"><label class="fl2">Categoria da caixinha</label><select class="fsel" id="ml-c"><option value="">(não ligar — valor digitado à mão)</option>'+cs.map(function(c){ return '<option'+(c===m.cat?' selected':'')+'>'+esc(c)+'</option>'; }).join('')+'</select></div>'+
     '<div class="fgrid"><div class="fg2"><label class="fl2">Contar a partir de</label><input type="date" class="fi2" id="ml-d" value="'+(m.desde||'')+'"></div>'+
     '<div class="fg2"><label class="fl2">Valor que já tinha antes (R$)</label><input type="number" step="0.01" class="fi2" id="ml-v" value="'+(m.cat?Number(m.atual||0):0)+'"></div></div>'+
