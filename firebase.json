@@ -18,7 +18,7 @@
     ],
     "headers": [
       {
-        "source": "**/@(index.html|sw.js|manifest.json|manifest.webmanifest|implantacao.html|usabilidade.html|versao.json)",
+        "source": "**/@(index.html|sw.js|manifest.json|manifest.webmanifest|implantacao.html|financas.html|planner.html|usabilidade.html|versao.json)",
         "headers": [
           {
             "key": "Cache-Control",

@@ -42,12 +42,18 @@ O workflow não publica as regras: `firestore.rules` é a cópia do que está no
 
 ## Arquitetura (o que só se percebe lendo vários arquivos)
 
-**`index.html` tem mais de 1 MB**, com o SDK do Firebase minificado embutido no meio. Não leia inteiro: use busca e
-leia trechos. O código do app começa depois de `<script src="orst-teste.js">`. As outras páginas carregam o SDK do gstatic.
+**Um repositório por sistema; o Hub monta o site.** Aqui ficam o Hub (`index.html`: login, tela inicial, perfil), a
+Usabilidade, Vendas e os pacotes comuns. O workflow busca `financas.html`, `planner.html` e `implantacao.html` nos
+repositórios `orst-financas`, `orst-planner` e `orst-implantacao` (ramo `teste` ou `main`) e publica tudo no mesmo endereço.
+
+**Base comum do Hub, Finanças e Planner:** `orst-firebase.js` (SDK minificado: não leia) → `orst-teste.js` →
+`orst-base.js` → código da página; visual em `orst-base.css`. Mexer na base afeta os três: teste os três. Cada página define
+`aoEntrar()` e `aoAbrirSis(nome)`. O login só existe no `index.html`; as outras mandam para `index.html#entrar-<pagina>`.
+A Implantação não usa essa base: tem o próprio código e carrega o SDK do gstatic.
 
 **Dois modelos de dados diferentes no mesmo Firestore:**
 
-- **Finanças e Planner (`index.html`):** um documento por item, pelo objeto `DB` (`save`, `getAll`, `update`, `delete`)
+- **Finanças e Planner:** um documento por item, pelo objeto `DB` do `orst-base.js` (`save`, `getAll`, `update`, `delete`)
   em `users/{uid}/<coleção>`. O `DB` **engole erros**: `save` devolve `null`, `update`/`delete` devolvem `false` e
   `getAll` devolve `[]`. Confira o retorno antes de mostrar sucesso; lista vazia pode ser falha de leitura.
 - **Implantação (`implantacao.html`):** um estado único `S`, gravado no `localStorage` e depois na nuvem, dividido em
@@ -58,9 +64,9 @@ leia trechos. O código do app começa depois de `<script src="orst-teste.js">`.
 fica em `OUT`. Para o estado completo (salvar, exportar, copiar) use `juntar()`, nunca `S`; ao trocar `S` inteiro, chame
 `particionar()`. Uma lista nova que deva ser separada por ambiente precisa entrar em `PART_KEYS` e ser tratada em `envDe`.
 
-**Navegação do `index.html`:** `goSis` troca de sistema; `goFP` (Finanças) e `goPP` (Planner) trocam de página. Página nova
-precisa de `id="page-<pid>"`, item de menu com `data-page="<pid>"`, título no mapa `T` e a chamada de render. O bloqueio
-Premium também fica em `goSis`/`goFP`: é só de tela, as regras do Firestore não o impõem.
+**Navegação:** `goSis` abre o sistema na própria página ou vai para a página dele. `goFP` (Finanças) e `goPP` (Planner)
+trocam de tela: tela nova precisa de `id="page-<pid>"`, item de menu com `data-page="<pid>"` (lateral e celular), título no
+mapa `T` e a chamada de render. O bloqueio Premium é só de tela, as regras do Firestore não o impõem.
 
 **Modo teste (`orst-teste.js`):** troca os métodos de gravação do SDK compat por funções vazias. Por isso precisa ser
 carregado **depois do Firebase e antes do código do app**. Só cobre o SDK: gravação por REST escaparia. Como nada é
@@ -69,13 +75,14 @@ gravado, recarregar a página de teste não prova que Finanças/Planner salvou.
 **Telemetria:** na Implantação e no menu do Planner, a Usabilidade lê o código-fonte das páginas (`orst-funcoes.js`) para
 montar o catálogo; botão com `onclick="funcao(...)"` entra sozinho, mas `addEventListener` não. Nome bonito vai em `NOMES`;
 função só de tela, em `IGNORAR`. Página nova de Finanças é manual:
-entra no `NOMES` do `index.html` e, com o mesmo nome, na lista de `orst-apps.js`. Detalhes em `TELEMETRIA.md`.
+entra no `NOMES` do `financas.html` e, com o mesmo nome, na lista de `orst-apps.js`. Detalhes em `TELEMETRIA.md`.
 
 **CAFÉ e Dona** não estão aqui: o workflow busca os artefatos prontos de `orst-cafe` e `orst-dona` e monta `/cafe` e
 `/dona` no site oficial. Ver `SITE-UNIFICADO.md`.
 
 **Implantação em separação:** o destino é o repositório `orst-implantacao`. Até a virada existem duas cópias do
-`implantacao.html`; mudou uma, atualize a outra. O teste no PC usa a de `../orst-implantacao`, se a pasta existir.
+`implantacao.html`; mudou uma, atualize a outra. O teste no PC usa os arquivos de `../orst-implantacao`,
+`../orst-financas` e `../orst-planner`: as pastas precisam estar lado a lado.
 
 ## Ao acrescentar
 

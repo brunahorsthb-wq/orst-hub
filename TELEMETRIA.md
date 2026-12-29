@@ -70,9 +70,9 @@ Sem isso, os apps não conseguem gravar e o painel mostra o aviso de configuraç
 | App              | `id`          | Onde está instrumentado                                                  |
 | ---------------- | ------------- | ------------------------------------------------------------------------ |
 | ORST Hub         | `hub`         | `index.html` (cliques nos cards)                                         |
-| ORST Finanças    | `financas`    | `index.html` (entrada no sistema, páginas, login, assistente IA)         |
+| ORST Finanças    | `financas`    | `financas.html` (páginas, assistente IA) e `index.html` (login)         |
 | Gestão de Implantação e TI | `implantacao` | `implantacao.html` — **automático**: toda aba e todo botão (`onclick`/`onchange`) é medido pelo nome da função, e a Usabilidade lê o catálogo do próprio arquivo (`orst-funcoes.js`) |
-| Planner e Rotina | `planner` | `index.html` (páginas do menu; catálogo lido automaticamente dos itens `pl-`) |
+| Planner e Rotina | `planner` | `planner.html` (páginas do menu; catálogo lido automaticamente dos itens `pl-`) |
 | ORST CAFÉ        | `cafe`        | repositório orst-cafe: `index.html` + `src/services/analytics.ts`        |
 | ORST Dona        | `dona`        | repositório orst-dona: `index.html`                                      |
 

@@ -15,9 +15,9 @@
 
 - **O que é:** a porta de entrada da ORST. Um site/app (PWA) que reúne:
   - **Hub** (tela inicial, `index.html`), com acesso a todos os sistemas;
-  - **Finanças** (dentro do `index.html`): lançamentos, Lançar o mês, contas, parceladas, a pagar/receber,
+  - **Finanças** (`financas.html`, repositório `orst-financas`): lançamentos, Lançar o mês, contas, parceladas, a pagar/receber,
     metas, orçamento, investimentos, patrimônio, Visão anual;
-  - **Planner e Rotina** (dentro do `index.html`): agenda, hábitos, metas de vida, treino, sono, alimentação;
+  - **Planner e Rotina** (`planner.html`, repositório `orst-planner`): agenda, hábitos, metas de vida, treino, sono, alimentação;
   - **Gestão de Implantação e TI** (`implantacao.html`), com dois ambientes: 🏢 **Centrão** e 🚀 **ORST**;
   - **Usabilidade** (`usabilidade.html`): painel de uso dos apps (telemetria);
   - **Vendas** (`vendas.html`): página do plano Premium;
@@ -44,12 +44,14 @@
 | Endereço de teste | canal `teste` do Firebase Hosting (`orst-hub--teste-….web.app`), publicado pelo ramo `teste` |
 | Teste no PC | `ABRIR TESTE.bat` → `http://localhost:5500` |
 | Ramos | `main` = oficial · `teste` = ambiente de teste · `claude/…` = trabalho das sessões |
-| Versão do app | `sw.js` → `orst-hub-v84` (sobe 1 a cada publicação) |
+| Versão do app | `sw.js` → `orst-hub-v87` (sobe 1 a cada publicação) |
 
 ## 4. Estrutura do repositório
 
 ```
-index.html          Hub + Finanças + Planner (um arquivo grande, com o SDK do Firebase embutido)
+index.html          Hub: login, tela inicial e perfil
+orst-base.js/.css   Base comum do Hub, Finanças e Planner (login, DB, janelas, datas, visual)
+orst-firebase.js    SDK do Firebase
 implantacao.html    Gestão de Implantação e TI (Centrão e ORST)
 usabilidade.html    Painel de uso dos apps
 vendas.html         Página do plano Premium
@@ -91,7 +93,7 @@ Tudo fica em `users/{uid}/…` (só o próprio usuário ou admin acessa). **Só 
 | Planner | `eventos`, `habitos`, `treinos`, `sono`, `refeicoes`, `metas-vida` |
 | Implantação | `implantacao` (estado em partes + `meta4`), `impl_backup` (cópias diárias), `impl_midia` (fotos) |
 | Hub | `hub_backup` (cópias semanais de Finanças e Planner) |
-| Perfil | documento `users/{uid}` (`role`, `name`, `finReservas`…) |
+| Perfil | documento `users/{uid}` (`role`, `name`, `finReservas2`, `finSemTransf`…) |
 | Telemetria | `telemetria/{id}` (só criar; só admin lê) |
 
 Marcas usadas nos lançamentos: `origem` = `fixo:<id>:<AAAA-MM>`, `parc:<id>:<n>` ou `apagar:<id>` (evita lançar duas vezes).
@@ -118,12 +120,12 @@ Marcas usadas nos lançamentos: `origem` = `fixo:<id>:<AAAA-MM>`, `parc:<id>:<n>
 | 12/2026 | Botão "Backup de tudo" e lembrete (v77); cópias automáticas na nuvem e restaurar (v81) |
 | 12/2026 | Visão anual completa: categorias com %, conferência por clique, caixinhas, relatório (v78–v80) |
 | 12/2026 | Lançar o mês, fixos, busca (v82); orçamento, metas com caixinha, saldo automático (v83) |
+| 28/12/2026 | Finanças e Planner separados em `orst-financas` e `orst-planner`, com base comum no Hub (v87, já com as correções de totais da v86). Consertos: totais de Parceladas; no Planner, trocar semana, metas de vida e os dados da Missão da semana |
 | 28/12/2026 | Implantação em separação para o `orst-implantacao`; a variável `IMPLANTACAO_SEPARADA` liga a troca. Até a virada há duas cópias do `implantacao.html`: mudou uma, atualize a outra. Plano no `orst-docs` |
 | 12/2026 | Adotar o padrão "hub + repositórios": `CONTEXTO.md` em cada repo e hub privado `orst-docs` |
 
 ## 9. Bugs conhecidos / dívida técnica
 
-- `index.html` é muito grande (Hub + Finanças + Planner + SDK embutido). Separar só se trouxer ganho real.
 - O teste no PC (`ABRIR TESTE.bat`) ainda não foi confirmado funcionando no Windows da Bruna.
 - Testes automáticos (Playwright) ficam fora do repositório; vale versionar os principais.
 

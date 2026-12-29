@@ -1514,6 +1514,13 @@ var DIA=null;
 function diaSel(){ return DIA||hojeISO(); }
 function mudaDia(n){ var d=new Date(diaSel()+'T12:00:00'); d.setDate(d.getDate()+n); DIA=d.toISOString().slice(0,10); if(DIA===hojeISO()) DIA=null; renderDiario(); }
 function rotFeita(d){ return S.rotinaFeita[d]||[]; }
+// Item semanal: a linha começa com o dia ("Sexta: ..."). Aparece no dia e continua nos seguintes até ser feito.
+var DIAS_ROT=['domingo','segunda','terca','quarta','quinta','sexta','sabado'];
+function semRot(r){ var m=/^\s*([^\s:]+?)(?:-feira)?\s*:/i.exec(r.txt||''); return m?DIAS_ROT.indexOf(m[1].toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')):-1; }
+function refRot(r,d){ var s=semRot(r); return s<0?d:somaDias(d,-((new Date(d+'T12:00:00').getDay()-s+7)%7)); }
+function rotDo(d){ return S.rotina.filter(function(r){ var ref=refRot(r,d); if(ref===d) return true; if(r.desde&&ref<r.desde) return false;
+  for(var x=ref;x<d;x=somaDias(x,1)) if(rotFeita(x).indexOf(r.id)>=0) return false; return true; }); }
+var ROT_TRILHA='Sexta: Baixar a planilha da Trilha e conferir quem falta treinar';
 function togRot(id){ var d=diaSel(), l=rotFeita(d).slice(), k=l.indexOf(id); if(k<0) l.push(id); else l.splice(k,1); S.rotinaFeita[d]=l; salvar(); }
 function togMsg(id){ var m=acha('msgs',id); m.ok=!m.ok; m.okEm=m.ok?hojeISO():''; salvar(); }
 function msgLinha(m,atraso){
@@ -1525,15 +1532,15 @@ function msgLinha(m,atraso){
 function renderDiario(){
   var d=diaSel(), hoje=d===hojeISO(), feitas=rotFeita(d), doDia=S.msgs.filter(function(m){return m.d===d;}),
       atras=hoje?S.msgs.filter(function(m){return !m.ok&&m.d<d;}).sort(function(a,b){return a.d<b.d?-1:1;}):[];
-  var tot=S.rotina.length+doDia.length+atras.length, ok=S.rotina.filter(function(r){return feitas.indexOf(r.id)>=0;}).length+doDia.filter(function(m){return m.ok;}).length;
+  var RT=rotDo(d), tot=RT.length+doDia.length+atras.length, ok=RT.filter(function(r){return feitas.indexOf(r.id)>=0;}).length+doDia.filter(function(m){return m.ok;}).length;
   var pc=tot?Math.round(ok*100/tot):0;
   var h='<div class="card"><div class="row"><button class="btn sm" onclick="mudaDia(-1)">← Dia anterior</button><div class="sp" style="text-align:center"><b>'+(hoje?'Hoje, ':'')+new Date(d+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long'})+'</b></div>'+
     '<button class="btn sm" onclick="mudaDia(1)"'+(hoje?' disabled':'')+'>Próximo dia →</button>'+(hoje?'':'<button class="btn sm" onclick="DIA=null;renderDiario()">Hoje</button>')+'</div>'+
     gBarras([{nome:'Checklist do dia',v:pc,txt:pc+'%',tip:ok+' de '+tot+' itens concluídos'}],{max:100,titulo:'Progresso do checklist do dia'})+'</div>';
   h+=cardEncerrar(d);
-  h+='<div class="grid2"><div class="card"><div class="sec">Rotina diária<span class="sp"></span><button class="btn sm" onclick="formRotina()">Editar rotina</button></div>'+
-    (S.rotina.length?S.rotina.map(function(r){ var f=feitas.indexOf(r.id)>=0; return '<label class="chk'+(f?' done':'')+'"><input type="checkbox" '+(f?'checked':'')+' onchange="togRot(\''+r.id+'\')"><span class="t">'+esc(r.txt)+'</span></label>'; }).join(''):'<div class="empty">Sem rotina. Toque em “Editar rotina”.</div>')+
-    '<p class="meta" style="margin-top:8px">A rotina se repete todo dia e começa desmarcada.</p></div>'+
+  h+='<div class="grid2"><div class="card"><div class="sec">Rotina<span class="sp"></span><button class="btn sm" onclick="formRotina()">Editar rotina</button></div>'+
+    (RT.length?RT.map(function(r){ var f=feitas.indexOf(r.id)>=0, rf=refRot(r,d); return '<label class="chk'+(f?' done':'')+'"><input type="checkbox" '+(f?'checked':'')+' onchange="togRot(\''+r.id+'\')"><span class="t">'+esc(r.txt)+(rf<d&&!f?' <span class="nok">(desde '+fmt(rf).slice(0,5)+')</span>':'')+'</span></label>'; }).join(''):'<div class="empty">Sem rotina. Toque em “Editar rotina”.</div>')+
+    '<p class="meta" style="margin-top:8px">Os itens se repetem todo dia. Os que começam com um dia da semana aparecem nesse dia e ficam até você marcar.</p></div>'+
     '<div class="card"><div class="sec">Sem retorno de dias anteriores<span class="sp"></span><span class="meta" style="font-weight:400">'+atras.length+'</span></div>'+
     (hoje?(atras.length?atras.map(function(m){return msgLinha(m,true);}).join(''):'<div class="empty">Tudo respondido. 👏</div>'):'<div class="empty">Aparece só no dia de hoje.</div>')+'</div></div>';
   h+='<div class="card"><div class="sec">Mensagens enviadas ao TI neste dia<span class="sp"></span><button class="btn sm p" onclick="formMsg()">+ Mensagem</button></div>'+
@@ -1554,12 +1561,13 @@ function formMsg(id){
       if(id) Object.assign(m,d); else { d.id=uid(); d.ok=false; S.msgs.push(d); } });
 }
 function formRotina(){
-  abre('Rotina diária','<p class="meta" style="margin-bottom:10px">Um item por linha. Essa lista aparece todo dia para você ir marcando.</p>'+campo('Itens da rotina',ta('f-ro',S.rotina.map(function(r){return r.txt;}).join('\n'))),
-    function(){ var ant=S.rotina; S.rotina=v('f-ro').split('\n').map(function(t){return t.trim();}).filter(Boolean).map(function(t){ var e=ant.find(function(r){return r.txt===t;}); return {id:e?e.id:uid(),txt:t}; }); });
+  abre('Rotina','<p class="meta" style="margin-bottom:10px">Um item por linha. Para aparecer só uma vez por semana, comece com o dia. Ex.: <b>Sexta: conferir os treinamentos</b>.</p>'+campo('Itens da rotina',ta('f-ro',S.rotina.map(function(r){return r.txt;}).join('\n')))+
+    (AMB==='trabalho'&&!S.rotina.some(function(r){return r.txt===ROT_TRILHA;})?'<button type="button" class="btn sm" onclick="$(\'f-ro\').value=($(\'f-ro\').value.trim()+\'\\n\'+ROT_TRILHA).trim();this.remove()">+ '+esc(ROT_TRILHA)+'</button>':''),
+    function(){ var ant=S.rotina; S.rotina=v('f-ro').split('\n').map(function(t){return t.trim();}).filter(Boolean).map(function(t){ var e=ant.find(function(r){return r.txt===t;}); return e||{id:uid(),txt:t,desde:hojeISO()}; }); });
 }
 function copiarDiario(){
   var d=diaSel(), f=rotFeita(d), t='*Checklist TI — '+fmt(d)+'*\n';
-  if(S.rotina.length) t+='\n*Rotina*\n'+S.rotina.map(function(r){return (f.indexOf(r.id)>=0?'✅ ':'⬜ ')+r.txt;}).join('\n')+'\n';
+  var RT=rotDo(d); if(RT.length) t+='\n*Rotina*\n'+RT.map(function(r){return (f.indexOf(r.id)>=0?'✅ ':'⬜ ')+r.txt;}).join('\n')+'\n';
   var ab=S.msgs.filter(function(m){return !m.ok&&m.d<=d;}), fe=S.msgs.filter(function(m){return m.ok&&m.okEm===d;});
   if(ab.length) t+='\n*Aguardando retorno*\n'+ab.map(function(m){return '⬜ '+(m.para?m.para+': ':'')+m.msg+(m.implId?' ('+nomeImpl(m.implId)+')':'')+(m.d<d?' — desde '+fmt(m.d):'');}).join('\n')+'\n';
   if(fe.length) t+='\n*Resolvido hoje*\n'+fe.map(function(m){return '✅ '+m.msg;}).join('\n')+'\n';
@@ -2430,7 +2438,7 @@ function entregasDoDia(d){ var L=[], TIP=['Etapa','Missão','Treinamento','Decis
   S.pend.filter(function(x){return x.resolvidaEm===d;}).forEach(function(x){ L.push('Pendência resolvida: '+x.desc); });
   S.demandas.forEach(function(x){ (x.hist||[]).filter(function(h){return h.d===d&&/Validada|Comunicada|Enviada ao TI|Entregue/.test(h.txt);}).forEach(function(h){ L.push(x.titulo+' — '+h.txt.replace(/^Situação:\s*/,'')); }); });
   S.msgs.filter(function(m){return m.d===d;}).forEach(function(m){ L.push('Mensagem ao TI'+(m.para?' ('+m.para+')':'')+': '+m.msg.slice(0,80)); });
-  var rf=rotFeita(d).length; if(rf) L.push('Rotina: '+rf+' de '+S.rotina.length+' itens feitos');
+  var rf=rotFeita(d).length; if(rf) L.push('Rotina: '+rf+' de '+rotDo(d).length+' itens feitos');
   return L.filter(function(x,i){return L.indexOf(x)===i;}).slice(0,20); }
 function continuaDoDia(d){ var L=[], fe=rotFeita(d), am=somaDias(d,1);
   S.msgs.filter(function(m){return !m.ok&&m.d<=d;}).forEach(function(m){ L.push('Aguardar retorno'+(m.para?' de '+m.para:'')+': '+m.msg.slice(0,70)); });

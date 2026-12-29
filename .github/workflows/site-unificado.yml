@@ -14,7 +14,8 @@ name: Site unificado ORST
 # Segredos necessários neste repositório (Settings → Secrets and variables → Actions):
 #   FIREBASE_SERVICE_ACCOUNT_ORST_HUB  chave da conta de serviço do projeto orst-hub
 #   ORST_REPOS_TOKEN                   token do GitHub com "Actions: read" em orst-cafe e orst-dona
-#                                      e "Contents: read" em orst-implantacao
+#                                      e "Contents: read" em orst-implantacao (e em orst-financas e
+#                                      orst-planner, se um dia ficarem privados)
 # Variável (mesma tela, aba Variables):
 #   IMPLANTACAO_SEPARADA               "sim" = usa o implantacao.html do repositório orst-implantacao
 #                                      (ramo teste ou main). Sem ela, usa a cópia deste repositório.
@@ -48,7 +49,25 @@ jobs:
           repository: brunahorsthb-wq/orst-implantacao
           ref: ${{ github.ref_name == 'teste' && 'teste' || 'main' }}
           token: ${{ secrets.ORST_REPOS_TOKEN }}
-          path: _implantacao
+          path: _sistemas/orst-implantacao
+          persist-credentials: false
+
+      - name: Buscar o Finanças
+        uses: actions/checkout@v4
+        with:
+          repository: brunahorsthb-wq/orst-financas
+          ref: ${{ github.ref_name == 'teste' && 'teste' || 'main' }}
+          token: ${{ secrets.ORST_REPOS_TOKEN }}
+          path: _sistemas/orst-financas
+          persist-credentials: false
+
+      - name: Buscar o Planner
+        uses: actions/checkout@v4
+        with:
+          repository: brunahorsthb-wq/orst-planner
+          ref: ${{ github.ref_name == 'teste' && 'teste' || 'main' }}
+          token: ${{ secrets.ORST_REPOS_TOKEN }}
+          path: _sistemas/orst-planner
           persist-credentials: false
 
       - name: Ver as versões mais recentes do CAFÉ e do Dona
@@ -73,9 +92,11 @@ jobs:
         if: env.TESTE != 'true'
         run: |
           novo='{"hub":"${{ github.sha }}","cafe":"${{ steps.versoes.outputs.cafe }}","dona":"${{ steps.versoes.outputs.dona }}"}'
-          if [ -d _implantacao ]; then
-            novo="${novo%\}},\"implantacao\":\"$(git -C _implantacao rev-parse HEAD)\"}"
-          fi
+          for r in implantacao financas planner; do
+            if [ -d "_sistemas/orst-$r" ]; then
+              novo="${novo%\}},\"$r\":\"$(git -C "_sistemas/orst-$r" rev-parse HEAD)\"}"
+            fi
+          done
           echo "$novo" > /tmp/versao.json
           atual=$(curl -fsS --max-time 20 https://orst-hub.web.app/versao.json 2>/dev/null || echo '{}')
           echo "No ar:  $atual"
@@ -92,8 +113,9 @@ jobs:
         run: |
           mkdir -p site
           cp index.html implantacao.html usabilidade.html vendas.html manifest*.json sw.js \
-             orst-*.js *.png site/
-          if [ -d _implantacao ]; then cp _implantacao/implantacao.html site/implantacao.html; fi
+             orst-*.js orst-*.css *.png site/
+          if [ -d _sistemas/orst-implantacao ]; then cp _sistemas/orst-implantacao/implantacao.html site/; fi
+          cp _sistemas/orst-financas/financas.html _sistemas/orst-planner/planner.html site/
           if [ -f /tmp/versao.json ]; then cp /tmp/versao.json site/versao.json; fi
           if [ "$TESTE" = true ]; then cp manifest-teste.json site/manifest.json; fi
 

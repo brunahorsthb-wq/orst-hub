@@ -9,7 +9,7 @@
  */
 window.ORST_APPS = [
   {
-    id: 'financas', nome: 'ORST Finanças', icone: 'icon-192.png', url: 'index.html',
+    id: 'financas', nome: 'ORST Finanças', icone: 'icon-192.png', url: 'financas.html',
     funcionalidades: ['Dashboard', 'Lançamentos', 'Por forma de pagamento', 'Contas', 'Parceladas', 'Metas', 'A pagar',
       'A receber', 'Investimentos', 'Visão anual', 'Patrimônio', 'Planos', 'Categorias', 'Painel admin']
   },
@@ -20,7 +20,7 @@ window.ORST_APPS = [
     funcionalidades: ['Painel', 'Implantações', 'Lojas', 'TI e pendências', 'Treinamentos', 'Indicadores']
   },
   {
-    id: 'planner', nome: 'Planner e Rotina', icone: 'icon-192.png', url: 'index.html', fonte: 'index.html', paginas: 'pl-',
+    id: 'planner', nome: 'Planner e Rotina', icone: 'icon-192.png', url: 'planner.html', fonte: 'planner.html', paginas: 'pl-',
     funcionalidades: ['Dashboard', 'Agenda', 'Hábitos', 'Metas', 'Alimentação', 'Sono', 'Treino', 'Evolução']
   },
   {
